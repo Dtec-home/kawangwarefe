@@ -40,8 +40,27 @@ export interface PaymentInstructions {
   text: string;
 }
 
-/** What counts towards a campaign (ADR-0013). */
-export type CampaignCountingMode = "TAGGED" | "DEPARTMENT";
+/** What counts towards a campaign (ADR-0013, ADR-0021). */
+export type CampaignCountingMode = "TAGGED" | "DEPARTMENT" | "PURPOSE";
+
+/** How far back a department or purpose campaign counts (ADR-0021, D8). */
+export type CampaignCountFrom = "START" | "DATE" | "ALL";
+
+/** A campaign named next to another, e.g. one it shares money with (D16). */
+export interface CampaignRef {
+  id: string;
+  title: string;
+}
+
+/** campaignScopePreview: what a campaign would start with, and what its department campaign keeps. */
+export interface CampaignScopePreview {
+  startingTotal: string;
+  startingCount: number;
+  departmentCampaign: CampaignRef | null;
+  departmentTotalNow: string | null;
+  departmentTotalAfter: string | null;
+  conflict: string;
+}
 
 /** The newest automatic WhatsApp group post for a campaign (staff only). */
 export interface LeaderboardPost {
@@ -95,6 +114,13 @@ export interface Campaign {
   countingModeRequestedBy: string | null;
   /** The viewer may approve that change (not the requester, not the creator). */
   canApproveCountingMode: boolean;
+  /** ADR-0021: department and purpose campaigns. */
+  countFromMode: CampaignCountFrom;
+  countFromDate: string | null;
+  takesUntargeted: boolean;
+  alsoInDepartmentCampaign: boolean;
+  /** Campaigns whose totals include the same gifts as this one (D16). */
+  overlapsWith: CampaignRef[];
   lastLeaderboardPost: LeaderboardPost | null;
 }
 
@@ -107,6 +133,10 @@ export interface CampaignInput {
   whatsappGroupId?: string | null;
   /** Draft and awaiting approval only; left out or null = keep. */
   countingMode?: CampaignCountingMode | null;
+  /** ADR-0021; draft and awaiting approval only; left out or null = keep. */
+  countFromMode?: CampaignCountFrom | null;
+  countFromDate?: string | null;
+  alsoInDepartmentCampaign?: boolean | null;
   summary?: string;
   story?: string;
   coverImageUrl?: string;

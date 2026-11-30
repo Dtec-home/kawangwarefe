@@ -30,7 +30,7 @@ const PROGRESS_FIELDS = `
 /** What one row of the campaign list needs. */
 export type CampaignListItem = Pick<
   Campaign,
-  "id" | "title" | "paybillCode" | "categoryId" | "categoryName" | "status" | "endDate" | "progress"
+  "id" | "title" | "paybillCode" | "categoryId" | "categoryName" | "status" | "endDate" | "progress" | "overlapsWith"
 >;
 
 export const GET_CAMPAIGNS = gql`
@@ -44,6 +44,10 @@ export const GET_CAMPAIGNS = gql`
       status
       endDate
       ${PROGRESS_FIELDS}
+      overlapsWith {
+        id
+        title
+      }
     }
   }
 `;
@@ -107,6 +111,14 @@ const CAMPAIGN_FIELDS = `
   requestedCountingMode
   countingModeRequestedBy
   canApproveCountingMode
+  countFromMode
+  countFromDate
+  takesUntargeted
+  alsoInDepartmentCampaign
+  overlapsWith {
+    id
+    title
+  }
   lastLeaderboardPost {
     status
     attempts

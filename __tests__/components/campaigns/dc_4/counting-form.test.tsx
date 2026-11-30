@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import React from 'react'
+import { MockedProvider } from '@apollo/client/testing/react'
 
 vi.mock('@/components/whatsapp/whatsapp-group-picker', () => import('../../whatsapp/picker-stub'))
 vi.mock('@/components/campaigns/admin/form/use-campaign-departments', () => ({
@@ -21,6 +22,13 @@ import {
   type CampaignFormValues,
 } from '@/components/campaigns/admin/form/campaign-form-schema'
 import { countingIsOnForm } from '@/components/campaigns/admin/counting/counting-mode'
+import { GET_CAMPAIGN_SCOPE_ENABLED } from '@/lib/graphql/fundraising/campaign-scope'
+
+/** The form reads the ADR-0021 switch; off here, so it shows the two DC-4 choices. */
+function renderForm(ui: React.ReactElement) {
+  const scopeOff = { request: { query: GET_CAMPAIGN_SCOPE_ENABLED }, result: { data: { campaignScopeEnabled: false } } }
+  return render(<MockedProvider mocks={[scopeOff, scopeOff]}>{ui}</MockedProvider>)
+}
 
 const valid: CampaignFormValues = {
   ...EMPTY_CAMPAIGN_FORM,
@@ -78,7 +86,7 @@ describe('WhatsApp group id', () => {
 describe('CampaignForm counting choice', () => {
   it('names the department and submits the chosen mode', async () => {
     const onSubmit = vi.fn()
-    render(<CampaignForm defaultValues={valid} submitLabel="Save as draft" onSubmit={onSubmit} />)
+    renderForm(<CampaignForm defaultValues={valid} submitLabel="Save as draft" onSubmit={onSubmit} />)
     const department = screen.getByRole('radio', { name: /All Land Purchase giving/ })
     expect(screen.getByRole('radio', { name: /Gifts to this campaign only/ })).toBeChecked()
     fireEvent.click(department)
@@ -89,7 +97,7 @@ describe('CampaignForm counting choice', () => {
 
   it('shows it read-only after approval and sends nothing for it', async () => {
     const onSubmit = vi.fn()
-    render(
+    renderForm(
       <CampaignForm
         defaultValues={{ ...valid, countingMode: 'DEPARTMENT' }}
         submitLabel="Save changes"
@@ -107,7 +115,7 @@ describe('CampaignForm counting choice', () => {
 
   it('refuses a group id that is not a WhatsApp group', async () => {
     const onSubmit = vi.fn()
-    render(<CampaignForm defaultValues={{ ...valid, whatsappGroupId: '254700000000@c.us' }} submitLabel="Save" onSubmit={onSubmit} />)
+    renderForm(<CampaignForm defaultValues={{ ...valid, whatsappGroupId: '254700000000@c.us' }} submitLabel="Save" onSubmit={onSubmit} />)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Paste a group id ending in @g.us')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
