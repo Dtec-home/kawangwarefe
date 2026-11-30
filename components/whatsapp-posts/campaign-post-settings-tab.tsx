@@ -94,7 +94,7 @@ function SwitchRow({ id, label, hint, checked, disabled, onChange }: {
   );
 }
 
-function TaggingSwitch({ campaign }: { campaign: Campaign }) {
+export function TaggingSwitch({ campaign }: { campaign: Campaign }) {
   const [update, { loading }] = useMutation<UpdateCampaignData, UpdateCampaignVars>(UPDATE_CAMPAIGN);
   const enabled = campaign.whatsappMentionsEnabled ?? true;
 

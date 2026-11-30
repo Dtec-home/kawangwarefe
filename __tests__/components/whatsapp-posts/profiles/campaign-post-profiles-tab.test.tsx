@@ -6,6 +6,8 @@ import React from 'react'
 
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('sonner', () => ({ toast }))
+const role = vi.hoisted(() => ({ isAdmin: true, loading: false }))
+vi.mock('@/lib/hooks/use-user-role', () => ({ useUserRole: () => role }))
 
 import { CampaignPostProfilesTab } from '@/components/whatsapp-posts/profiles/campaign-post-profiles-tab'
 import { GET_CAMPAIGN } from '@/lib/graphql/fundraising/campaigns'
@@ -127,6 +129,15 @@ describe('CampaignPostProfilesTab', () => {
     expect(row).toHaveTextContent('400')
     expect(row).toHaveTextContent('120,000')
     expect(row).toHaveTextContent('sent')
+  })
+
+  it('has the campaign tagging switch, says the long list never tags, and links admins to the church cap', async () => {
+    renderTab([campaignMock, stateMock(), profilesMock, historyMock()])
+    const card = await screen.findByTestId('campaign-tagging')
+    expect(await within(card).findByRole('switch', { name: 'Tag givers in group posts' })).toBeChecked()
+    expect(within(card).getByText(/The long list never tags anyone/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'WhatsApp posts' })).toHaveAttribute('href', '/admin/whatsapp-posts')
+    expect(screen.getByTestId('post-card-list')).toHaveTextContent('Givers are named, never tagged.')
   })
 
   it('warns when the campaign has no group', async () => {
