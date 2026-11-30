@@ -7,7 +7,10 @@
 import { nairobiToday } from "@/lib/treasury/entry-dates";
 import type {
   FinancialStatement,
+  InventoryCondition,
   MissingSection,
+  ReportInventoryItem,
+  ReportInventoryItemInput,
   ReportItem,
   ReportItemInput,
   ReportLeader,
@@ -186,6 +189,46 @@ export function adoptItemIds(rows: readonly ItemRow[], saved: readonly ReportIte
     return { ...row, id: match.id };
   });
   return changed ? out : (rows as ItemRow[]);
+}
+
+// ── Inventory rows (S1) ──────────────────────────────────────────────────
+
+/** An inventory row as the editor holds it; quantity stays text while typing. */
+export interface InventoryRow {
+  key: string;
+  item: string;
+  quantity: string;
+  condition: InventoryCondition;
+  note: string;
+}
+
+export function inventoryRowsFrom(items: readonly ReportInventoryItem[]): InventoryRow[] {
+  return items
+    .slice()
+    .sort((a, b) => a.order - b.order)
+    .map((row, index) => ({
+      key: `inventory-${row.id ?? index}`,
+      item: row.item,
+      quantity: String(row.quantity),
+      condition: row.condition,
+      note: row.note,
+    }));
+}
+
+/**
+ * What the Inventory step saves: rows the leader has named, in order. A row
+ * without a name is still being typed and is left out; the server checks the
+ * rest (quantity, condition) and refuses the save with its message.
+ */
+export function toInventoryInputs(rows: readonly InventoryRow[]): ReportInventoryItemInput[] {
+  return rows
+    .filter((row) => row.item.trim())
+    .map((row) => ({
+      item: row.item.trim(),
+      quantity: /^\d+$/.test(row.quantity.trim()) ? Number(row.quantity.trim()) : 0,
+      condition: row.condition,
+      note: row.note.trim(),
+    }));
 }
 
 /** Move the row at `index` by `delta` (−1 up, +1 down); unchanged at the ends. */

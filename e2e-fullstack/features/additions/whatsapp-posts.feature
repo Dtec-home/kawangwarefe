@@ -18,7 +18,7 @@ Feature: WhatsApp posts that thank givers by tag
     And after a reload the church WhatsApp group is "SDA Kawangware Church" and the intro is "Karibu wote! Asante kwa kutoa."
     When I open the "WhatsApp posts" tab of the campaign "Shamba Land"
     And I send a test to the group now
-    Then I am told "Test post sent to the WhatsApp group."
+    Then I am told "Posted to the WhatsApp group."
     And the test post to "120363000000000001@g.us" starts with "Karibu wote! Asante kwa kutoa." and tags the member
     When the member switches off WhatsApp tagging in their profile
     And the 23:50 totals post runs

@@ -52,9 +52,14 @@ const campaignsMock = (items = [listItem({ id: '9', title: 'Church Building' })]
   result: { data: { campaigns: items } },
   maxUsageCount: 5,
 })
-const groupsOk: MockedResponse = { request: { query: GET_WHATSAPP_GROUPS }, result: { data: { whatsappGroups: GROUPS } } }
+const GROUP_VARS = { refresh: false, departmentId: null }
+const groupsOk: MockedResponse = { request: { query: GET_WHATSAPP_GROUPS, variables: GROUP_VARS }, result: { data: { whatsappGroups: GROUPS } } }
+const groupsRefreshed: MockedResponse = {
+  request: { query: GET_WHATSAPP_GROUPS, variables: { refresh: true, departmentId: null } },
+  result: { data: { whatsappGroups: GROUPS } },
+}
 const groupsDown: MockedResponse = {
-  request: { query: GET_WHATSAPP_GROUPS },
+  request: { query: GET_WHATSAPP_GROUPS, variables: GROUP_VARS },
   result: { errors: [{ message: 'The WhatsApp gateway did not answer: timeout' }] } as never,
 }
 const previewMock = (input = toFullOverrideInput(toSettings(church()))): MockedResponse => ({
@@ -85,7 +90,7 @@ describe('Church WhatsApp posts page', () => {
   })
 
   it('says when the gateway is down and retries', async () => {
-    renderPage([settingsMock(), campaignsMock(), groupsDown, groupsOk, previewMock()])
+    renderPage([settingsMock(), campaignsMock(), groupsDown, groupsRefreshed, previewMock()])
     expect(await screen.findByText(/The WhatsApp gateway did not answer: timeout/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('option', { name: 'Kawangware Church' })).toBeInTheDocument()

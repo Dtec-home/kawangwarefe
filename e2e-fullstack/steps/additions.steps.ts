@@ -143,7 +143,9 @@ Then(
 );
 
 When("I send a test to the group now", async ({ page }) => {
-  const button = page.getByRole("button", { name: "Send a test to the group now", exact: true });
+  // S6: the campaign tab sends the totals post now from its profile (the church default here).
+  const card = page.getByTestId("post-card-totals");
+  const button = card.getByRole("button", { name: "Send now", exact: true });
   await expect(button).toBeEnabled();
   await button.click();
 });
@@ -152,7 +154,7 @@ Then(
   "the test post to {string} starts with {string} and tags the {word}",
   async ({ backend, world }, group: string, intro: string, key: string) => {
     const person = seededPerson(world, key);
-    const post = await nthPost(backend, group, "totals-test:", 1);
+    const post = await nthPost(backend, group, "totals-now:", 1);
     expect(post.body.startsWith(intro), post.body).toBe(true);
     expect(post.body).toContain(`@${person.phone}`);
     expect(post.body).not.toContain(person.name);
