@@ -10,8 +10,9 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation } from "@apollo/client/react";
-import { AlertCircle, ChevronDown, Columns3, Download, Landmark } from "lucide-react";
+import { AlertCircle, ChevronDown, Columns3, Download, Landmark, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -201,6 +202,12 @@ export function CashStatementExportCard() {
           >
             <Columns3 className="h-4 w-4 mr-1" />
             Preview columns
+          </Button>
+          <Button asChild variant="link" className="px-0">
+            <Link href="/admin/statement-settings">
+              <Settings2 className="h-4 w-4 mr-1" aria-hidden />
+              Statement settings
+            </Link>
           </Button>
         </div>
 
