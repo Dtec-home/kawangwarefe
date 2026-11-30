@@ -52,7 +52,7 @@ describe('CampaignCountingCard', () => {
   it('asks for department counting after explaining the effect', async () => {
     const { onChanged } = renderCard({}, [
       {
-        request: { query: REQUEST_CAMPAIGN_COUNTING_MODE, variables: { id: '9', mode: 'DEPARTMENT' } },
+        request: { query: REQUEST_CAMPAIGN_COUNTING_MODE, variables: { id: '9', mode: 'DEPARTMENT', countFromMode: 'START' } },
         result: response('requestCampaignCountingMode', true, 'Change sent for approval.', {
           requestedCountingMode: 'DEPARTMENT',
         }),
@@ -65,6 +65,28 @@ describe('CampaignCountingCard', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send for approval' }))
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Change sent for approval.'))
     expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('on a campaign with a purpose, asks for purpose counting from a chosen date (not the old department rule)', async () => {
+    const { onChanged } = renderCard({ purposeId: '99', purposeName: 'Roseline', categoryName: 'Welfare' }, [
+      {
+        request: {
+          query: REQUEST_CAMPAIGN_COUNTING_MODE,
+          variables: { id: '9', mode: 'PURPOSE', countFromMode: 'DATE', countFromDate: '2026-11-29' },
+        },
+        result: response('requestCampaignCountingMode', true, 'Change sent for approval.', { requestedCountingMode: 'PURPOSE' }),
+      },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: /Ask to count all Roseline giving/ }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByRole('radio', { name: 'From the campaign start' })).toBeChecked()
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'From a date I choose' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for approval' }))
+    expect(toastMock.error).toHaveBeenCalledWith('Choose the date to count gifts from.')
+    fireEvent.change(within(dialog).getByLabelText('Count gifts from'), { target: { value: '2026-11-29' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for approval' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(toastMock.success).toHaveBeenCalledWith('Change sent for approval.')
   })
 
   it('shows a waiting request; the requester can only withdraw it, with a reason', async () => {
