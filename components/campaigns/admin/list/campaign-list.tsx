@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useQuery } from "@apollo/client/react";
 import { Plus, Search, Target } from "lucide-react";
 
+import { SharesMoneyNote } from "@/components/campaigns/admin/counting/shares-money-note";
 import { CampaignProgress } from "@/components/campaigns/shared/campaign-progress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -180,6 +181,7 @@ export function CampaignList() {
                       <CampaignStatusBadge status={campaign.status} />
                     </div>
                     <CampaignProgress progress={campaign.progress} />
+                    <SharesMoneyNote campaigns={campaign.overlapsWith} />
                     <p className="text-xs text-muted-foreground">Ends {endDateLabel(campaign.endDate)}</p>
                   </li>
                 ))}
@@ -211,6 +213,7 @@ export function CampaignList() {
                         </td>
                         <td className="p-3">
                           <CampaignProgress progress={campaign.progress} />
+                          <SharesMoneyNote campaigns={campaign.overlapsWith} className="mt-1" />
                         </td>
                         <td className="p-3 whitespace-nowrap">{endDateLabel(campaign.endDate)}</td>
                       </tr>

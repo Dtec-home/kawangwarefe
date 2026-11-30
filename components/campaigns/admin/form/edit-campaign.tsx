@@ -61,6 +61,7 @@ export function EditCampaign({ campaign, onSaved, onCancel }: EditCampaignProps)
       onSubmit={save}
       onCancel={onCancel}
       countingEditable={countingIsOnForm(campaign.status)}
+      campaignId={campaign.id}
     />
   );
 }

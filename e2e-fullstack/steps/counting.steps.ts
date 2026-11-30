@@ -47,6 +47,9 @@ When(
     // The radio itself is visually hidden; people click its card.
     await page.getByText(`All ${department} giving`, { exact: true }).click();
     await expect(page.getByRole("radio", { name: new RegExp(`All ${department} giving`) })).toBeChecked();
+    // ADR-0021 D8: a new department campaign counts from its start unless told otherwise;
+    // this story brings in the department's past giving.
+    await page.getByText("All past giving", { exact: true }).click();
     await page.getByRole("button", { name: "Save as draft" }).click();
     await expect(page).toHaveURL(/\/admin\/campaigns\/\d+/, SLOW);
     const id = page.url().match(/\/admin\/campaigns\/(\d+)/)![1];
@@ -112,7 +115,10 @@ Then("the campaign overview shows KES {int} raised", async ({ page }, raised: nu
 
 When("I rename the campaign to {string} in the campaign form", async ({ page, world }, title: string) => {
   await page.getByRole("button", { name: "Edit" }).click();
-  const radio = page.getByRole("radio", { name: /All .+ giving/ });
+  // The scope choice (not the ADR-0021 count-from choice): the checked one in its group.
+  const radio = page
+    .getByRole("radiogroup", { name: "What counts towards this campaign" })
+    .getByRole("radio", { name: /^All .+ giving/, checked: true });
   await expect(radio).toBeChecked();
   world.values.countingDisabled = String(await radio.isDisabled());
   await page.locator("#campaign-title").fill(title);

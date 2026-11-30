@@ -21,9 +21,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { CampaignInput } from "@/lib/types/fundraising";
-import { cn } from "@/lib/utils";
 
-import { COUNTING_MODES, countingModeHint, countingModeLabel } from "../counting/counting-mode";
+import { useQuery } from "@apollo/client/react";
+
+import { GET_CAMPAIGN_SCOPE_ENABLED, type CampaignScopeEnabledData } from "@/lib/graphql/fundraising/campaign-scope";
+
+import { CampaignScopeFields } from "../counting/campaign-scope-fields";
 import {
   EMPTY_CAMPAIGN_FORM,
   campaignFormSchema,
@@ -69,6 +72,8 @@ export interface CampaignFormProps {
    * approved it is shown read-only; changing it is a request on the Overview.
    */
   countingEditable?: boolean;
+  /** Editing: the campaign's id, for the scope preview (ADR-0021). */
+  campaignId?: string | null;
   onSubmit: (input: CampaignInput) => void | Promise<void>;
   onCancel?: () => void;
 }
@@ -81,6 +86,7 @@ export function CampaignForm({
   onSubmit,
   onCancel,
   countingEditable = true,
+  campaignId = null,
 }: CampaignFormProps) {
   const {
     control,
@@ -98,8 +104,14 @@ export function CampaignForm({
   const purposes = useDepartmentPurposes(categoryId);
   const paybillCode = register("paybillCode");
   const departmentName = departments.find((d) => d.id === categoryId)?.name;
+  const purposeId = useWatch({ control, name: "purposeId" });
+  const purposeName = purposes.find((p) => p.id === purposeId)?.name;
+  const { data: scopeFlag } = useQuery<CampaignScopeEnabledData>(GET_CAMPAIGN_SCOPE_ENABLED);
+  const scopeEnabled = scopeFlag?.campaignScopeEnabled ?? false;
 
-  const submit = handleSubmit((values) => onSubmit(toCampaignInput(values, { countingEditable })));
+  const submit = handleSubmit((values) =>
+    onSubmit(toCampaignInput(values, { countingEditable, scopeEnabled })),
+  );
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
@@ -176,6 +188,7 @@ export function CampaignForm({
                   </Select>
                 )}
               />
+              <FieldError message={errors.purposeId?.message} />
             </div>
           ) : null}
 
@@ -261,39 +274,14 @@ export function CampaignForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Controller
+          <CampaignScopeFields
             control={control}
-            name="countingMode"
-            render={({ field }) => (
-              <div role="radiogroup" aria-label="What counts towards this campaign" className="grid gap-3 sm:grid-cols-2">
-                {COUNTING_MODES.map((mode) => {
-                  const checked = field.value === mode;
-                  return (
-                    <label
-                      key={mode}
-                      className={cn(
-                        "flex flex-col gap-1 rounded-lg border p-3 text-sm transition-colors",
-                        "has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
-                        checked ? "border-primary bg-primary/10" : "hover:bg-muted",
-                        countingEditable ? "cursor-pointer" : "cursor-not-allowed opacity-70",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="countingMode"
-                        value={mode}
-                        checked={checked}
-                        disabled={!countingEditable}
-                        onChange={() => field.onChange(mode)}
-                        className="sr-only"
-                      />
-                      <span className="font-medium">{countingModeLabel(mode, departmentName)}</span>
-                      <span className="text-xs text-muted-foreground">{countingModeHint(mode, departmentName)}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+            setValue={setValue}
+            editable={countingEditable}
+            departmentName={departmentName}
+            purposeName={purposeName}
+            campaignId={campaignId}
+            countFromDateError={errors.countFromDate?.message}
           />
         </CardContent>
       </Card>
