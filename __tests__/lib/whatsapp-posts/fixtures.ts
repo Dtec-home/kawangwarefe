@@ -55,6 +55,8 @@ export function church(o: Partial<ChurchPostSettings> = {}): ChurchPostSettings 
     ...settings(),
     churchWhatsappGroupId: '',
     availableBlocks: available(),
+    maxMentionsPerPost: 1024,
+    maxMentionsCeiling: 1024,
     ...o,
   } as ChurchPostSettings
 }

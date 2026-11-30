@@ -114,6 +114,8 @@ function settingsType(s: ChurchState) {
     ...s,
     layout: s.layout.map(block),
     availableBlocks: BLOCKS.map(([key]) => block({ block: key, enabled: false })),
+    maxMentionsPerPost: (s as { maxMentionsPerPost?: number }).maxMentionsPerPost ?? 1024,
+    maxMentionsCeiling: 1024,
   };
 }
 

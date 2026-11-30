@@ -104,7 +104,7 @@ describe('Church WhatsApp posts page', () => {
 
   it('saves every setting with the chosen group', async () => {
     const draft = toSettings(church())
-    const input = toChurchInput({ ...draft, introText: 'Karibu' }, '120363002@g.us')
+    const input = toChurchInput({ ...draft, introText: 'Karibu' }, '120363002@g.us', 1024)
     const saved = church({ introText: 'Karibu', churchWhatsappGroupId: '120363002@g.us' })
     const save: MockedResponse = {
       request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
@@ -119,7 +119,7 @@ describe('Church WhatsApp posts page', () => {
   })
 
   it('shows the server refusal', async () => {
-    const input = toChurchInput(toSettings(church()), '')
+    const input = toChurchInput(toSettings(church()), '', 1024)
     const save: MockedResponse = {
       request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
       result: { data: { updateWhatsappPostSettings: { __typename: 'WhatsAppPostSettingsResult', success: false, message: 'The window must start before it ends.', settings: null } } },
@@ -128,6 +128,30 @@ describe('Church WhatsApp posts page', () => {
     await screen.findByTestId('schedule-summary')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The window must start before it ends.')
+  })
+
+  it('saves the most people tagged in one post', async () => {
+    const input = toChurchInput(toSettings(church()), '', 200)
+    const saved = church({ maxMentionsPerPost: 200 })
+    const save: MockedResponse = {
+      request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
+      result: { data: { updateWhatsappPostSettings: { __typename: 'WhatsAppPostSettingsResult', success: true, message: 'WhatsApp post settings saved.', settings: saved } } },
+    }
+    renderPage([settingsMock(), campaignsMock(), groupsOk, previewMock(), save])
+    const box = await screen.findByLabelText('Most people tagged in one post')
+    expect(box).toHaveValue(1024)
+    expect(screen.getByText(/The long list never tags anyone/)).toBeInTheDocument()
+    fireEvent.change(box, { target: { value: '200' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('WhatsApp post settings saved.'))
+  })
+
+  it('refuses a tag cap above a full WhatsApp group without calling the server', async () => {
+    renderPage([settingsMock(), campaignsMock(), groupsOk, previewMock()])
+    const box = await screen.findByLabelText('Most people tagged in one post')
+    fireEvent.change(box, { target: { value: '5000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tag between 0 and 1024 people in one post.')
   })
 
   it('explains the preview needs a campaign', async () => {
