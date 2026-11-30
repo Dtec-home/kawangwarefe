@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import type { CampaignTabProps } from "@/components/campaigns/admin/types";
 import { CampaignCountingCard } from "@/components/campaigns/admin/counting/campaign-counting-card";
 import { countingModeLabel, lowerFirst } from "@/components/campaigns/admin/counting/counting-mode";
+import { SharesMoneyNote } from "@/components/campaigns/admin/counting/shares-money-note";
 import { EditCampaign } from "@/components/campaigns/admin/form/edit-campaign";
 import { LeaderboardDeliveryCard } from "@/components/campaigns/admin/leaderboard/leaderboard-delivery-card";
 import { ReturnToDraftDialog } from "@/components/campaigns/admin/form/return-to-draft-dialog";
@@ -204,9 +205,10 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
                 <span data-testid="campaign-status">
                   <CampaignStatusBadge status={campaign.status} />
                 </span>
-                {campaign.countingMode === "DEPARTMENT" ? (
+                {campaign.countingMode === "DEPARTMENT" || campaign.countingMode === "PURPOSE" ? (
                   <StatusBadge variant="info" data-testid="campaign-department-backed">
-                    Counts {lowerFirst(countingModeLabel("DEPARTMENT", campaign.categoryName))}
+                    Counts{" "}
+                    {lowerFirst(countingModeLabel(campaign.countingMode, campaign.categoryName, campaign.purposeName))}
                   </StatusBadge>
                 ) : null}
               </div>
@@ -259,6 +261,7 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
         </CardHeader>
         <CardContent>
           <CampaignProgress progress={campaign.progress} showPledged />
+          <SharesMoneyNote campaigns={campaign.overlapsWith} />
         </CardContent>
       </Card>
 

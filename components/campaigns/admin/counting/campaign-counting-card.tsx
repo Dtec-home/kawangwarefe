@@ -57,15 +57,22 @@ import {
   countingIsOnForm,
   countingModeHint,
   countingModeLabel,
+  countFromLabel,
+  isAutoMode,
   lowerFirst,
 } from "./counting-mode";
+import { SharesMoneyNote } from "./shares-money-note";
 
 type CountingCampaign = Pick<
   Campaign,
   | "id"
   | "status"
   | "categoryName"
+  | "purposeName"
   | "countingMode"
+  | "countFromMode"
+  | "countFromDate"
+  | "overlapsWith"
   | "requestedCountingMode"
   | "countingModeRequestedBy"
   | "canApproveCountingMode"
@@ -78,8 +85,9 @@ interface CampaignCountingCardProps {
   onChanged: () => void;
 }
 
+/** The change offered after approval: an automatic campaign back to its own gifts, a gifts-only one to all department giving. */
 function otherMode(mode: CampaignCountingMode): CampaignCountingMode {
-  return mode === "DEPARTMENT" ? "TAGGED" : "DEPARTMENT";
+  return mode === "TAGGED" ? "DEPARTMENT" : "TAGGED";
 }
 
 export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCardProps) {
@@ -138,10 +146,21 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
     <Card data-testid="campaign-counting">
       <CardHeader>
         <CardTitle>What counts towards this campaign</CardTitle>
-        <CardDescription>{countingModeLabel(campaign.countingMode, department)}</CardDescription>
+        <CardDescription>{countingModeLabel(campaign.countingMode, department, campaign.purposeName)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">{countingModeHint(campaign.countingMode, department)}</p>
+        <p className="text-sm text-muted-foreground">
+          {countingModeHint(campaign.countingMode, department, campaign.purposeName)}
+        </p>
+        {isAutoMode(campaign.countingMode) && campaign.countFromMode ? (
+          <p className="text-xs text-muted-foreground" data-testid="campaign-count-from">
+            Counts {campaign.countFromMode === "DATE" && campaign.countFromDate
+              ? `gifts from ${campaign.countFromDate}`
+              : lowerFirst(countFromLabel(campaign.countFromMode))}
+            .
+          </p>
+        ) : null}
+        <SharesMoneyNote campaigns={campaign.overlapsWith} />
 
         {onForm ? (
           <p className="text-xs text-muted-foreground">

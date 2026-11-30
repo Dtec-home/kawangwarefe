@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import type { Campaign, CampaignInput } from "@/lib/types/fundraising";
 
-import { COUNTING_MODES } from "../counting/counting-mode";
+import { ALL_COUNTING_MODES, COUNT_FROM_MODES, isAutoMode } from "../counting/counting-mode";
 
 export const PAYBILL_CODE_PATTERN = /^[A-Z0-9]{2,10}$/;
 /** The same rule as the backend (CampaignRules): blank, or a group id ending in @g.us. */
@@ -78,7 +78,11 @@ export const campaignFormSchema = z
       .trim()
       .max(100)
       .refine((v) => v === "" || WHATSAPP_GROUP_PATTERN.test(v), "Paste a group id ending in @g.us"),
-    countingMode: z.enum(COUNTING_MODES),
+    countingMode: z.enum(ALL_COUNTING_MODES),
+    /** ADR-0021: how far back a department or purpose campaign counts. */
+    countFromMode: z.enum(COUNT_FROM_MODES),
+    countFromDate: z.string(),
+    alsoInDepartmentCampaign: z.boolean(),
     startDate: z.string(),
     endDate: z.string(),
     summary: z.string().trim(),
@@ -99,6 +103,14 @@ export const campaignFormSchema = z
   .refine((v) => !v.startDate || !v.endDate || v.endDate >= v.startDate, {
     message: "The end date cannot be before the start date",
     path: ["endDate"],
+  })
+  .refine((v) => v.countingMode !== "PURPOSE" || Boolean(v.purposeId), {
+    message: "Choose the purpose this campaign counts",
+    path: ["purposeId"],
+  })
+  .refine((v) => !isAutoMode(v.countingMode) || v.countFromMode !== "DATE" || Boolean(v.countFromDate), {
+    message: "Choose the date to count from",
+    path: ["countFromDate"],
   });
 
 export type CampaignFormValues = z.infer<typeof campaignFormSchema>;
@@ -118,6 +130,10 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
   paybillCode: "",
   whatsappGroupId: "",
   countingMode: "TAGGED",
+  // D8: a new department or purpose campaign counts from its start unless the user picks otherwise.
+  countFromMode: "START",
+  countFromDate: "",
+  alsoInDepartmentCampaign: false,
   startDate: "",
   endDate: "",
   summary: "",
@@ -139,7 +155,7 @@ export const EMPTY_CAMPAIGN_FORM: CampaignFormValues = {
  */
 export function toCampaignInput(
   values: CampaignFormValues,
-  { countingEditable = true }: { countingEditable?: boolean } = {},
+  { countingEditable = true, scopeEnabled = false }: { countingEditable?: boolean; scopeEnabled?: boolean } = {},
 ): CampaignInput {
   return {
     title: values.title.trim(),
@@ -149,6 +165,8 @@ export function toCampaignInput(
     paybillCode: normalisePaybillCode(values.paybillCode),
     whatsappGroupId: values.whatsappGroupId.trim(),
     countingMode: countingEditable ? values.countingMode : null,
+    // ADR-0021 fields only while the switch is on: otherwise the backend keeps today's behaviour.
+    ...(countingEditable && scopeEnabled ? scopeInput(values) : {}),
     startDate: values.startDate || null,
     endDate: values.endDate || null,
     summary: values.summary.trim(),
@@ -161,6 +179,16 @@ export function toCampaignInput(
     dailyTotalEnabled: values.dailyTotalEnabled,
     dailyTotalPostWhenZero: values.dailyTotalPostWhenZero,
     reminderPolicy: { ...values.reminderPolicy },
+  };
+}
+
+/** The ADR-0021 fields, only for department and purpose campaigns (tagged ones leave them out). */
+function scopeInput(values: CampaignFormValues): Pick<CampaignInput, "countFromMode" | "countFromDate" | "alsoInDepartmentCampaign"> {
+  if (!isAutoMode(values.countingMode)) return { countFromMode: null, countFromDate: null, alsoInDepartmentCampaign: null };
+  return {
+    countFromMode: values.countFromMode,
+    countFromDate: values.countFromMode === "DATE" ? values.countFromDate || null : null,
+    alsoInDepartmentCampaign: values.countingMode === "PURPOSE" ? values.alsoInDepartmentCampaign : false,
   };
 }
 
@@ -179,6 +207,9 @@ export function campaignToFormValues(campaign: Campaign): CampaignFormValues {
     paybillCode: campaign.paybillCode,
     whatsappGroupId: campaign.whatsappGroupId ?? "",
     countingMode: campaign.countingMode ?? "TAGGED",
+    countFromMode: campaign.countFromMode ?? "ALL",
+    countFromDate: campaign.countFromDate ?? "",
+    alsoInDepartmentCampaign: campaign.alsoInDepartmentCampaign ?? false,
     startDate: campaign.startDate ?? "",
     endDate: campaign.endDate ?? "",
     summary: campaign.summary,

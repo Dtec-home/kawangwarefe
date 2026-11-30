@@ -13,15 +13,20 @@ import type { ReactNode } from "react";
 
 import { FinancialTable } from "@/components/department-reports/editor/financial-table";
 import { formatAsOf } from "@/components/department-reports/editor/helpers";
-import { DEFAULT_SECTION_SPECS, ITEM_KIND_BY_SECTION, isListSection } from "@/lib/department-reports/sections";
-import type { DepartmentReport, ReportItem, ReportSectionSpec } from "@/lib/department-reports/types";
+import {
+  DEFAULT_SECTION_SPECS,
+  ITEM_KIND_BY_SECTION,
+  conditionLabel,
+  isListSection,
+} from "@/lib/department-reports/sections";
+import type { DepartmentReport, ReportInventoryItem, ReportItem, ReportSectionSpec } from "@/lib/department-reports/types";
 import { cn } from "@/lib/utils";
 
 /** The parts of a report the preview reads. */
 export type ReportPreviewData = Pick<
   DepartmentReport,
   "introduction" | "conclusion" | "financialNote" | "leaders" | "items" | "financial" | "period" | "department"
->;
+> & { inventoryItems?: ReportInventoryItem[] };
 
 export interface ReportPreviewProps {
   report: ReportPreviewData;
@@ -69,6 +74,34 @@ function ItemList({ items, objectives }: { items: ReportItem[]; objectives: Map<
   );
 }
 
+function InventoryTable({ rows }: { rows: ReportInventoryItem[] }) {
+  if (rows.length === 0) return <p className="text-sm italic text-muted-foreground">None recorded.</p>;
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full text-sm" data-testid="dept-report-preview-inventory">
+        <thead className="bg-muted/50 text-left">
+          <tr>
+            <th scope="col" className="p-2 font-semibold">Item</th>
+            <th scope="col" className="p-2 text-right font-semibold">Quantity</th>
+            <th scope="col" className="p-2 font-semibold">Condition</th>
+            <th scope="col" className="p-2 font-semibold">Note</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <td className="p-2 break-words">{row.item}</td>
+              <td className="p-2 text-right tabular-nums">{row.quantity.toLocaleString("en-KE")}</td>
+              <td className="p-2">{conditionLabel(row.condition)}</td>
+              <td className="p-2 break-words text-muted-foreground">{row.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function SectionBody({ spec, report }: { spec: ReportSectionSpec; report: ReportPreviewData }) {
   if (spec.kind === "text") {
     return <Paragraphs text={spec.key === "conclusion" ? report.conclusion : report.introduction} />;
@@ -95,6 +128,10 @@ function SectionBody({ spec, report }: { spec: ReportSectionSpec; report: Report
     const items = report.items.filter((i) => i.kind === kind).sort(byOrder);
     const objectives = new Map(report.items.filter((i) => i.kind === "objective").map((i) => [i.id, i.text]));
     return <ItemList items={items} objectives={objectives} />;
+  }
+  if (spec.kind === "inventory") {
+    const rows = (report.inventoryItems ?? []).slice().sort((a, b) => a.order - b.order);
+    return <InventoryTable rows={rows} />;
   }
   if (spec.kind === "financial") {
     const { financial } = report;

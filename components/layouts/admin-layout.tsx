@@ -33,6 +33,7 @@ import {
   Newspaper,
   MessageSquare,
   MessageCircle,
+  Settings2,
   Heart,
   Receipt,
   UsersRound,
@@ -70,7 +71,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { isStaff, isCategoryAdmin, isGroupAdmin, isContentAdmin, canSendBulkMessage, isPureRecorder, isClerk, canVoidReceipts, canAccessFeature, adminCategories, isAdmin, loading: roleLoading } = useUserRole();
+  const { isStaff, isTreasurer, isCategoryAdmin, isGroupAdmin, isContentAdmin, canSendBulkMessage, isPureRecorder, isClerk, canVoidReceipts, canAccessFeature, adminCategories, isAdmin, loading: roleLoading } = useUserRole();
   // T2.6 — pending receipt void requests (treasurer/admin only)
   const pendingVoidRequests = usePendingVoidRequestCount({ enabled: !!canVoidReceipts });
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -117,6 +118,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         { name: "C2B / M-Pesa", href: "/admin/c2b-transactions", icon: Smartphone, feature: "c2b-transactions" },
         { name: "Catch-up windows", href: "/admin/catch-up-windows", icon: CalendarClock, feature: "catch-up-windows" },
         { name: "Collection sessions", href: "/admin/collection-sessions", icon: Coins, feature: "collection-sessions" },
+        // S2/S4: LCB purpose and column order of the cash statement — treasurer and admin.
+        ...((isAdmin || isTreasurer) ? [{ name: "Statement settings", href: "/admin/statement-settings", icon: Settings2, feature: "reports" as const }] : []),
       ],
     },
     {
@@ -124,6 +127,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       items: [
         { name: "Campaigns", href: "/admin/campaigns", icon: Target,    feature: "campaigns" },
         { name: "Pledges",   href: "/admin/pledges",   icon: HandCoins, feature: "pledges" },
+        // S6 (ADR-0020): reusable totals / long-list post profiles — whoever runs campaigns.
+        { name: "Post profiles", href: "/admin/whatsapp-profiles", icon: MessageCircle, feature: "campaigns" },
       ],
     },
     {
@@ -145,6 +150,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         { name: "Messaging",      href: "/admin/messaging", icon: MessageSquare, feature: "messaging" },
         // WA-3: the church WhatsApp totals posts — admins only (not treasurers or pastors).
         ...(isAdmin ? [{ name: "WhatsApp posts", href: "/admin/whatsapp-posts", icon: MessageCircle, feature: "messaging" as const }] : []),
+        // S5: link the church WhatsApp number (QR) — admins only.
+        ...(isAdmin ? [{ name: "WhatsApp number", href: "/admin/settings/whatsapp", icon: Smartphone, feature: "messaging" as const }] : []),
         { name: "Prayers",        href: "/admin/prayers",   icon: Heart,         feature: "prayers" },
       ],
     },

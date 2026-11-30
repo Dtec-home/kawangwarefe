@@ -15,6 +15,7 @@ import {
 } from "@/lib/department-reports/use-report-draft";
 import {
   GET_DEPARTMENT_REPORT,
+  SAVE_REPORT_INVENTORY,
   SAVE_REPORT_ITEMS,
   SAVE_REPORT_TEXT,
 } from "@/lib/graphql/department-reports";
@@ -31,7 +32,7 @@ function draftFields(overrides: Record<string, unknown> = {}) {
     __typename: "DepartmentReport",
     id: "5", status: "draft", overdue: false, version: 1,
     introduction: "", conclusion: "", financialNote: "",
-    leaders: [], items: [], missing: [], progress: 3,
+    leaders: [], items: [], inventoryItems: [], missing: [], progress: 3,
     canEdit: true, canSubmit: true, canReview: false, canReopen: false,
     ...overrides,
   };
@@ -162,6 +163,34 @@ describe("useReportDraft", () => {
     expect(text).toHaveBeenCalledTimes(1);
     expect(items).toHaveBeenCalledTimes(1);
     expect(result.current.hasUnsaved).toBe(false);
+  });
+
+  it("routes the Inventory step to saveReportInventory (S1)", async () => {
+    const rows = [{ item: "Keyboard", quantity: 1, condition: "good" as const, note: "" }];
+    const inventory = vi.fn(() => ({
+      data: {
+        saveReportInventory: draftFields({
+          inventoryItems: [{ __typename: "ReportInventoryItem", id: "1", order: 0, ...rows[0] }],
+        }),
+      },
+    }));
+    const { result } = setup([
+      loadMock,
+      {
+        request: { query: SAVE_REPORT_INVENTORY, variables: { id: "5", items: rows } },
+        result: inventory as MockedResponse["result"],
+        delay: 0,
+      },
+    ]);
+    await settle();
+
+    act(() => result.current.saveSection("inventory", rows));
+    await advance(AUTOSAVE_DEBOUNCE_MS);
+    await settle();
+
+    expect(inventory).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("saved");
+    expect(result.current.report?.inventoryItems.map((r) => r.item)).toEqual(["Keyboard"]);
   });
 
   it("an edit made while a save is in flight is saved after it, never out of order", async () => {

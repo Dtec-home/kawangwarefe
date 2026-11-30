@@ -1,80 +1,108 @@
 /**
- * Just enough of an .xlsx reader to check report totals (no zip library in the
- * project): an .xlsx is a zip of XML parts; read the central directory and
- * inflate each part with Node's zlib.
+ * A tiny .xlsx reader for the end-to-end checks on downloaded files (no extra
+ * dependency): unzips with Node's zlib and reads cell values from the sheet XML.
+ * Enough for openpyxl output: shared strings, inline strings, numbers and
+ * formulas (a formula cell reads as "=FORMULA" since nothing calculated it).
  */
 
-import { inflateRawSync } from "zlib";
+import { inflateRawSync } from "node:zlib";
 
-function unzip(file: Buffer): Record<string, string> {
-  const eocd = file.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  const entries = file.readUInt16LE(eocd + 10);
-  let offset = file.readUInt32LE(eocd + 16);
-  const parts: Record<string, string> = {};
-  for (let i = 0; i < entries; i++) {
-    const method = file.readUInt16LE(offset + 10);
-    const size = file.readUInt32LE(offset + 20);
-    const nameLength = file.readUInt16LE(offset + 28);
-    const extraLength = file.readUInt16LE(offset + 30);
-    const commentLength = file.readUInt16LE(offset + 32);
-    const local = file.readUInt32LE(offset + 42);
-    const name = file.toString("utf8", offset + 46, offset + 46 + nameLength);
-    const start = local + 30 + file.readUInt16LE(local + 26) + file.readUInt16LE(local + 28);
-    const data = file.subarray(start, start + size);
-    parts[name] = (method === 8 ? inflateRawSync(data) : data).toString("utf8");
+function unzip(bytes: Buffer): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  // End of central directory: signature 0x06054b50, searched from the end.
+  let eocd = bytes.length - 22;
+  while (eocd >= 0 && bytes.readUInt32LE(eocd) !== 0x06054b50) eocd--;
+  if (eocd < 0) throw new Error("not a zip file");
+  const count = bytes.readUInt16LE(eocd + 10);
+  let offset = bytes.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i++) {
+    const method = bytes.readUInt16LE(offset + 10);
+    const compressedSize = bytes.readUInt32LE(offset + 20);
+    const nameLength = bytes.readUInt16LE(offset + 28);
+    const extraLength = bytes.readUInt16LE(offset + 30);
+    const commentLength = bytes.readUInt16LE(offset + 32);
+    const localHeader = bytes.readUInt32LE(offset + 42);
+    const name = bytes.toString("utf8", offset + 46, offset + 46 + nameLength);
+    const localNameLength = bytes.readUInt16LE(localHeader + 26);
+    const localExtraLength = bytes.readUInt16LE(localHeader + 28);
+    const start = localHeader + 30 + localNameLength + localExtraLength;
+    const data = bytes.subarray(start, start + compressedSize);
+    files.set(name, method === 8 ? inflateRawSync(data) : Buffer.from(data));
     offset += 46 + nameLength + extraLength + commentLength;
   }
-  return parts;
+  return files;
 }
 
-const unescape = (s: string) =>
-  s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+const decode = (text: string) =>
+  text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
 export interface Sheet {
-  /** cell reference ("C4") -> displayed value; formula cells without a cached value are skipped */
-  cells: Record<string, string>;
+  name: string;
+  /** Cell value by reference, e.g. cells.get("A1"). */
+  cells: Map<string, string | number>;
 }
 
-export function readWorkbook(file: Buffer): Sheet[] {
-  const parts = unzip(file);
-  const shared = [...(parts["xl/sharedStrings.xml"] ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
-    unescape([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join("")),
+export interface Workbook {
+  sheetNames: string[];
+  sheet(name: string): Sheet;
+}
+
+export function readXlsx(bytes: Buffer): Workbook {
+  const files = unzip(bytes);
+  const text = (path: string) => files.get(path)?.toString("utf8") ?? "";
+  const shared = [...text("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
+    decode([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join("")),
   );
-  return Object.keys(parts)
-    .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
-    .sort((a, b) => Number(a.match(/\d+/g)!.pop()) - Number(b.match(/\d+/g)!.pop()))
-    .map((name) => {
-      const cells: Record<string, string> = {};
-      for (const m of parts[name].matchAll(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-        const [, ref, attrs, body = ""] = m;
-        const inline = body.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/);
-        const value = body.match(/<v>([\s\S]*?)<\/v>/);
-        if (inline) cells[ref] = unescape(inline[1]);
-        else if (value) cells[ref] = /t="s"/.test(attrs) ? shared[Number(value[1])] : unescape(value[1]);
+  const rels = new Map(
+    [...text("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)].map((m) => [
+      /Id="([^"]+)"/.exec(m[0])![1],
+      /Target="([^"]+)"/.exec(m[0])![1].replace(/^\/?xl\//, ""),
+    ]),
+  );
+  const sheets = [...text("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)].map((m) => ({
+    name: decode(/name="([^"]+)"/.exec(m[0])![1]),
+    path: `xl/${rels.get(/r:id="([^"]+)"/.exec(m[0])![1])}`,
+  }));
+  return {
+    sheetNames: sheets.map((s) => s.name),
+    sheet(name: string): Sheet {
+      const found = sheets.find((s) => s.name === name);
+      if (!found) throw new Error(`no sheet "${name}" in ${sheets.map((s) => s.name).join(", ")}`);
+      const cells = new Map<string, string | number>();
+      for (const m of text(found.path).matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = /r="([A-Z]+\d+)"/.exec(m[1])![1];
+        const type = /t="([^"]+)"/.exec(m[1])?.[1];
+        const body = m[2] ?? "";
+        const formula = /<f>([\s\S]*?)<\/f>/.exec(body)?.[1];
+        const value = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+        const inline = /<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/.exec(body)?.[1];
+        if (formula !== undefined) cells.set(ref, `=${decode(formula)}`);
+        else if (type === "s" && value !== undefined) cells.set(ref, shared[Number(value)]);
+        else if (type === "inlineStr" && inline !== undefined) cells.set(ref, decode(inline));
+        else if (type === "str" && value !== undefined) cells.set(ref, decode(value));
+        else if (value !== undefined) cells.set(ref, Number(value));
       }
-      return { cells };
-    });
+      return { name, cells };
+    },
+  };
 }
 
-/** Cash Statement: the sum of every receipt's RECEIPT TOTAL (column C) on the day sheets. */
-export function cashStatementTotal(file: Buffer): number {
-  let total = 0;
-  for (const { cells } of readWorkbook(file)) {
-    if (cells.C3 !== "RECEIPT TOTAL") continue; // the Summary sheet
-    for (const [ref, value] of Object.entries(cells)) {
-      const row = Number(ref.slice(1));
-      if (ref.startsWith("C") && row > 3 && cells[`B${row}`] && !Number.isNaN(Number(value))) total += Number(value);
-    }
+/** The values of one row, from column A for `count` columns. */
+export function rowValues(sheet: Sheet, row: number, count: number): (string | number | undefined)[] {
+  return Array.from({ length: count }, (_, i) => sheet.cells.get(`${String.fromCharCode(65 + i)}${row}`));
+}
+
+/** Column A from row `from` down to the last filled row. */
+export function columnA(sheet: Sheet, from = 1): (string | number)[] {
+  const rows = [...sheet.cells.keys()].filter((ref) => ref.startsWith("A")).map((ref) => Number(ref.slice(1)));
+  const last = Math.max(...rows);
+  const values: (string | number)[] = [];
+  for (let r = from; r <= last; r++) {
+    const v = sheet.cells.get(`A${r}`);
+    if (v !== undefined) values.push(v);
   }
-  return total;
-}
-
-/** Simple contribution report: its "Total Amount" summary value and its dated rows. */
-export function contributionReport(file: Buffer): { totalAmount: string; rowDates: string[] } {
-  const { cells } = readWorkbook(file)[0];
-  const label = Object.keys(cells).find((ref) => ref.startsWith("A") && cells[ref] === "Total Amount");
-  const rowDates = Object.entries(cells)
-    .filter(([ref, value]) => ref.startsWith("A") && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(value))
-    .map(([, value]) => value);
-  return { totalAmount: label ? cells[`B${label.slice(1)}`] : "", rowDates };
+  return values;
 }

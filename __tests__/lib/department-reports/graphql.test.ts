@@ -41,7 +41,7 @@ describe("department reports documents", () => {
     expect(new Set(covered("mutation"))).toEqual(new Set([
       "openReportingPeriod", "updateReportingPeriod", "closeReportingPeriod",
       "startDepartmentReport", "saveReportText", "saveReportItems", "saveReportLeaders",
-      "saveReportFinancialNotes", "carryForwardObjectives", "submitDepartmentReport",
+      "saveReportFinancialNotes", "saveReportInventory", "carryForwardObjectives", "submitDepartmentReport",
       "returnDepartmentReport", "approveDepartmentReport", "reopenDepartmentReport",
     ]));
   });
@@ -59,7 +59,7 @@ describe("department reports documents", () => {
   });
 
   it("autosave mutations skip the money (no live statement per keystroke)", () => {
-    for (const doc of [docs.SAVE_REPORT_TEXT, docs.SAVE_REPORT_ITEMS, docs.SAVE_REPORT_LEADERS, docs.SAVE_REPORT_FINANCIAL_NOTES]) {
+    for (const doc of [docs.SAVE_REPORT_TEXT, docs.SAVE_REPORT_ITEMS, docs.SAVE_REPORT_LEADERS, docs.SAVE_REPORT_FINANCIAL_NOTES, docs.SAVE_REPORT_INVENTORY]) {
       expect(print(doc)).not.toContain("broughtForward");
     }
     expect(print(docs.GET_DEPARTMENT_REPORT)).toContain("broughtForward");

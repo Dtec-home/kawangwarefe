@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing/react'
+import { GET_CAMPAIGN_SCOPE_ENABLED } from '@/lib/graphql/fundraising/campaign-scope'
 import React from 'react'
 
 vi.mock('@/components/ui/select', () => ({
@@ -28,6 +29,8 @@ const purposes = [
 ]
 
 const mocks: MockedResponse[] = [
+  // ADR-0021 switch, off: the DC-4 choices only.
+  { request: { query: GET_CAMPAIGN_SCOPE_ENABLED }, result: { data: { campaignScopeEnabled: false } }, maxUsageCount: 10 },
   { request: { query: GET_CURRENT_USER_ROLE }, result: { data: { currentUserRole: role() } }, maxUsageCount: 5 },
   {
     request: { query: GET_GIVING_CATEGORIES },

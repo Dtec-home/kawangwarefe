@@ -6,7 +6,7 @@
 import { readFile } from "fs/promises";
 import { Page } from "@playwright/test";
 import { When, Then, expect } from "../support/fixtures";
-import { cashStatementTotal, contributionReport } from "../support/xlsx";
+import { cashStatementTotal, contributionReport } from "../support/report-xlsx";
 
 /** Today in Nairobi as YYYY-MM-DD, the value a date input holds. */
 const nairobiToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date());
