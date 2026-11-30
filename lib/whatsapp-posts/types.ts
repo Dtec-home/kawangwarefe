@@ -45,6 +45,10 @@ export interface ChurchPostSettings extends Omit<PostSettings, "scheduleKind"> {
   scheduleKind: string;
   churchWhatsappGroupId: string;
   availableBlocks: PostBlock[];
+  /** Church screen only: most givers @tagged in one group post; the rest are named. */
+  maxMentionsPerPost?: number;
+  /** The highest cap allowed: a WhatsApp group holds at most this many people. */
+  maxMentionsCeiling?: number;
 }
 
 /** `CampaignPostSettingsType`: a campaign's override; null = the church value. */
@@ -82,6 +86,7 @@ export interface ChurchPostSettingsInput {
   introText?: string;
   closingText?: string;
   churchWhatsappGroupId?: string;
+  maxMentionsPerPost?: number;
 }
 
 /** `CampaignPostSettingsInput` (left out = keep; null = use the church value). */

@@ -57,10 +57,17 @@ const CAMPAIGN_SETTINGS_FIELDS = `
   effective { ${SETTINGS_FIELDS} }
 `;
 
+/** Church-only: the cap on @tags in one group post, and its ceiling (a full WhatsApp group). */
+const CHURCH_ONLY_FIELDS = `
+  maxMentionsPerPost
+  maxMentionsCeiling
+`;
+
 export const GET_WHATSAPP_POST_SETTINGS = gql`
   query GetWhatsappPostSettings {
     whatsappPostSettings {
       ${SETTINGS_FIELDS}
+      ${CHURCH_ONLY_FIELDS}
     }
   }
 `;
@@ -76,6 +83,7 @@ export const UPDATE_WHATSAPP_POST_SETTINGS = gql`
       message
       settings {
         ${SETTINGS_FIELDS}
+        ${CHURCH_ONLY_FIELDS}
       }
     }
   }

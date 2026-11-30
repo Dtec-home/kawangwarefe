@@ -64,9 +64,17 @@ function fieldValues(s: PostSettings) {
   };
 }
 
-/** `updateWhatsappPostSettings` input: every field, plus the announcements group. */
-export function toChurchInput(s: PostSettings, churchWhatsappGroupId: string): ChurchPostSettingsInput {
-  return { ...fieldValues(s), churchWhatsappGroupId: churchWhatsappGroupId.trim() };
+/** `updateWhatsappPostSettings` input: every field, the announcements group and (when given) the tag cap. */
+export function toChurchInput(
+  s: PostSettings,
+  churchWhatsappGroupId: string,
+  maxMentionsPerPost?: number,
+): ChurchPostSettingsInput {
+  return {
+    ...fieldValues(s),
+    churchWhatsappGroupId: churchWhatsappGroupId.trim(),
+    ...(maxMentionsPerPost === undefined ? {} : { maxMentionsPerPost }),
+  };
 }
 
 /**
