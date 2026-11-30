@@ -24,6 +24,7 @@ import { CombinedGraphQLErrors } from "@apollo/client/errors";
 import {
   GET_DEPARTMENT_REPORT,
   SAVE_REPORT_FINANCIAL_NOTES,
+  SAVE_REPORT_INVENTORY,
   SAVE_REPORT_ITEMS,
   SAVE_REPORT_LEADERS,
   SAVE_REPORT_TEXT,
@@ -35,6 +36,7 @@ import type {
   DepartmentReportDraft,
   DepartmentReportResult,
   FinancialNotesValue,
+  ReportInventoryItemInput,
   ReportItemInput,
   ReportLeaderInput,
   SectionKey,
@@ -90,6 +92,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   const [saveItems] = useMutation(SAVE_REPORT_ITEMS);
   const [saveLeaders] = useMutation(SAVE_REPORT_LEADERS);
   const [saveFinancial] = useMutation(SAVE_REPORT_FINANCIAL_NOTES);
+  const [saveInventory] = useMutation(SAVE_REPORT_INVENTORY);
 
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
@@ -129,6 +132,10 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
         const { data: d } = await saveLeaders({ variables: { id, leaders: value as ReportLeaderInput[] } });
         return d?.saveReportLeaders;
       }
+      if (key === "inventory") {
+        const { data: d } = await saveInventory({ variables: { id, items: value as ReportInventoryItemInput[] } });
+        return d?.saveReportInventory;
+      }
       if (key === "financial") {
         const notes = value as FinancialNotesValue;
         const { data: d } = await saveFinancial({ variables: { id, note: notes.note, lineNotes: notes.lineNotes } });
@@ -137,7 +144,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
       const { data: d } = await saveText({ variables: { id, section: key, text: value as string } });
       return d?.saveReportText;
     },
-    [saveText, saveItems, saveLeaders, saveFinancial],
+    [saveText, saveItems, saveLeaders, saveFinancial, saveInventory],
   );
 
   // `run` and `schedule` call each other (retries), so both go through refs.

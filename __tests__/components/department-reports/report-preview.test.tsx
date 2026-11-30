@@ -9,7 +9,7 @@ import { ReportPreview } from "@/components/department-reports/report-preview";
 import { SERVER_SPECS, completeReport, item, report, statement } from "./editor/fixtures";
 
 describe("ReportPreview", () => {
-  it("has the PDF title, period and the eight numbered sections in order", () => {
+  it("has the PDF title, period and the nine numbered sections in order", () => {
     render(<ReportPreview report={completeReport()} specs={SERVER_SPECS} />);
     expect(screen.getByRole("heading", { level: 2, name: "Building Fund Department Report" })).toBeInTheDocument();
     expect(screen.getByText("Period 2026-2027")).toBeInTheDocument();
@@ -21,7 +21,8 @@ describe("ReportPreview", () => {
       "5. Challenges",
       "6. Recommendations",
       "7. Financial Statement",
-      "8. Conclusion",
+      "8. Inventory",
+      "9. Conclusion",
     ]);
   });
 
@@ -34,9 +35,29 @@ describe("ReportPreview", () => {
     expect(screen.queryByText(/254700000001/)).not.toBeInTheDocument();
     expect(screen.getByText("Repair the roof")).toBeInTheDocument();
     expect(screen.getByText("Fulfils: Repair the roof")).toBeInTheDocument();
-    expect(screen.getAllByText("None recorded.")).toHaveLength(2); // challenges, recommendations (as in the PDF)
+    expect(screen.getAllByText("None recorded.")).toHaveLength(3); // challenges, recommendations, inventory (as in the PDF)
     expect(screen.getByTestId("financial-row-money-in")).toHaveTextContent("KES 4,500.00");
     expect(screen.getByText("Paint")).toBeInTheDocument(); // a line note
+  });
+
+  it("shows the inventory as a table with condition labels (S1)", () => {
+    render(
+      <ReportPreview
+        report={completeReport({
+          inventoryItems: [
+            { id: "2", order: 1, item: "Plastic chairs", quantity: 1200, condition: "fair", note: "5 need repair" },
+            { id: "1", order: 0, item: "Keyboard", quantity: 1, condition: "good", note: "" },
+          ],
+        })}
+        specs={SERVER_SPECS}
+      />,
+    );
+    const rows = within(screen.getByTestId("dept-report-preview-inventory")).getAllByRole("row");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "ItemQuantityConditionNote",
+      "Keyboard1Good",
+      "Plastic chairs1,200Fair5 need repair",
+    ]);
   });
 
   it("marks empty required sections and says whether the money is frozen", () => {

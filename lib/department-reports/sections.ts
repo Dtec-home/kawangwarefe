@@ -11,6 +11,7 @@ import { z } from "zod";
 import type {
   DepartmentReportDraft,
   FinancialNotesValue,
+  ReportInventoryItemInput,
   ReportItemInput,
   ReportItemKind,
   ReportLeaderInput,
@@ -23,6 +24,23 @@ import type {
 export const ITEM_MAX_CHARS = 500;
 /** Per money-line note (backend `LINE_NOTE_MAX_CHARS`). */
 export const LINE_NOTE_MAX_CHARS = 300;
+
+/** Inventory row limits (backend `department_reports.sections` INVENTORY_*). */
+export const INVENTORY_ITEM_MAX_CHARS = 120;
+export const INVENTORY_NOTE_MAX_CHARS = 300;
+export const INVENTORY_MAX_QUANTITY = 100_000;
+
+/** Conditions in the order the editor offers them, with their printed labels. */
+export const INVENTORY_CONDITIONS = [
+  { value: "good", label: "Good" },
+  { value: "fair", label: "Fair" },
+  { value: "poor", label: "Poor" },
+  { value: "lost", label: "Lost" },
+] as const;
+
+export function conditionLabel(value: string): string {
+  return INVENTORY_CONDITIONS.find((c) => c.value === value)?.label ?? value;
+}
 
 /** List sections → the `kind` their items are saved under. */
 export const ITEM_KIND_BY_SECTION = {
@@ -47,6 +65,7 @@ export type SectionIconName =
   | "TriangleAlert"
   | "Lightbulb"
   | "Wallet"
+  | "Package"
   | "Flag";
 
 export interface SectionHint {
@@ -93,6 +112,11 @@ export const SECTION_HINTS: Record<SectionKey, SectionHint> = {
     example: "Most of the money out went to the youth camp.",
     icon: "Wallet",
   },
+  inventory: {
+    hint: "List what the department owns: how many of each, and what state it is in. Leave it empty if there is nothing.",
+    example: "Keyboard — 1 — Good",
+    icon: "Package",
+  },
   conclusion: {
     hint: "Close with a short word of thanks or a look ahead to next year.",
     example: "We thank God and every member who supported the department this year.",
@@ -112,7 +136,8 @@ export const DEFAULT_SECTION_SPECS: readonly ReportSectionSpec[] = [
   { key: "challenges", number: 5, title: "Challenges", kind: "list", required: false, minItems: 0, maxItems: 15, maxChars: 500 },
   { key: "recommendations", number: 6, title: "Recommendations", kind: "list", required: false, minItems: 0, maxItems: 15, maxChars: 500 },
   { key: "financial", number: 7, title: "Financial Statement", kind: "financial", required: true, minItems: 0, maxItems: 0, maxChars: 1000 },
-  { key: "conclusion", number: 8, title: "Conclusion", kind: "text", required: true, minItems: 0, maxItems: 0, maxChars: 1000 },
+  { key: "inventory", number: 8, title: "Inventory", kind: "inventory", required: false, minItems: 0, maxItems: 50, maxChars: 0 },
+  { key: "conclusion", number: 9, title: "Conclusion", kind: "text", required: true, minItems: 0, maxItems: 0, maxChars: 1000 },
 ];
 
 // ── Schemas ──────────────────────────────────────────────────────────────
@@ -126,6 +151,7 @@ const ITEM_NOUN: Record<ListSectionKey, string> = {
 
 function itemNoun(spec: ReportSectionSpec): string {
   if (spec.kind === "leaders") return "leader";
+  if (spec.kind === "inventory") return "item";
   if (isListSection(spec.key)) return ITEM_NOUN[spec.key];
   return "item";
 }
@@ -163,6 +189,20 @@ const leaderSchema = z.object({
   memberId: z.string().nullish(),
 });
 
+const inventorySchema = z.object({
+  item: z
+    .string()
+    .refine((value) => value.trim().length > 0, "Name the item or remove this row")
+    .refine((value) => value.trim().length <= INVENTORY_ITEM_MAX_CHARS, `Keep it under ${INVENTORY_ITEM_MAX_CHARS} characters`),
+  quantity: z
+    .number({ error: "Enter how many" })
+    .int("Enter a whole number")
+    .min(1, "Quantity must be at least 1")
+    .max(INVENTORY_MAX_QUANTITY, `Quantity can be at most ${INVENTORY_MAX_QUANTITY.toLocaleString("en-KE")}`),
+  condition: z.enum(["good", "fair", "poor", "lost"], { error: "Pick a condition" }),
+  note: z.string().max(INVENTORY_NOTE_MAX_CHARS, `Keep it under ${INVENTORY_NOTE_MAX_CHARS} characters`).optional(),
+});
+
 function financialSchema(spec: ReportSectionSpec): z.ZodType<FinancialNotesValue> {
   let note = z.string();
   if (spec.maxChars > 0) note = note.max(spec.maxChars, `Keep it under ${spec.maxChars} characters`);
@@ -189,6 +229,8 @@ export function buildSectionSchema(spec: ReportSectionSpec): z.ZodType<SectionVa
       return withCount(z.array(leaderSchema), spec) as z.ZodType<ReportLeaderInput[]>;
     case "financial":
       return financialSchema(spec);
+    case "inventory":
+      return withCount(z.array(inventorySchema), spec) as z.ZodType<ReportInventoryItemInput[]>;
   }
 }
 
@@ -208,6 +250,8 @@ export type ReportDraftContent = Pick<
   DepartmentReportDraft,
   "introduction" | "conclusion" | "financialNote" | "leaders" | "items"
 > & {
+  /** Absent on older cached reports; treated as an empty inventory. */
+  inventoryItems?: DepartmentReportDraft["inventoryItems"];
   /** Present on a full report; line notes come from the statement lines. */
   financial?: { lines: { direction: "in" | "out"; label: string; note: string }[] };
 };
@@ -227,6 +271,11 @@ export function sectionValue(report: ReportDraftContent, spec: ReportSectionSpec
         .sort((a, b) => a.order - b.order)
         .map(({ id, text, fulfilsId }) => ({ id, text, fulfilsId }));
     }
+    case "inventory":
+      return (report.inventoryItems ?? [])
+        .slice()
+        .sort((a, b) => a.order - b.order)
+        .map(({ item, quantity, condition, note }) => ({ item, quantity, condition, note }));
     case "financial":
       return {
         note: report.financialNote,

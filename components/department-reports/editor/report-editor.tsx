@@ -36,16 +36,20 @@ import { FinancialSectionEditor } from "./financial-section";
 import {
   adoptItemIds,
   financialDraftFrom,
+  inventoryRowsFrom,
   itemRowsFrom,
   leaderRowsFrom,
   lineKey,
   reportErrorMessage,
+  toInventoryInputs,
   toItemInputs,
   toLeaderInputs,
   type FinancialDraft,
+  type InventoryRow,
   type ItemRow,
   type LeaderRow,
 } from "./helpers";
+import { InventorySectionEditor } from "./inventory-section";
 import { LeadersSectionEditor } from "./leaders-section";
 import { ListSectionEditor, type ObjectiveOption } from "./list-section";
 import { PinnedComments, ReturnedBanner, openComments } from "./review-comments";
@@ -58,6 +62,7 @@ type DraftMap = {
   conclusion: string;
   leaders: LeaderRow[];
   financial: FinancialDraft;
+  inventory: InventoryRow[];
 } & Record<ListSectionKey, ItemRow[]>;
 
 export type EditorDraftApi = Pick<ReportDraftState, "saveSection" | "flush" | "status" | "hasUnsaved">;
@@ -133,6 +138,7 @@ export function ReportEditorView({
     return adoptItemIds(local, report.items.filter((i) => i.kind === kind));
   };
   const leaderRows = drafts.leaders ?? leaderRowsFrom(report.leaders);
+  const inventoryRows = drafts.inventory ?? inventoryRowsFrom(report.inventoryItems ?? []);
   const financial = drafts.financial ?? financialDraftFrom(report.financialNote, report.financial);
   const textValue = (key: "introduction" | "conclusion") => drafts[key] ?? report[key];
 
@@ -159,6 +165,10 @@ export function ReportEditorView({
   const setLeaders = (rows: LeaderRow[]) => {
     setDrafts((d) => ({ ...d, leaders: rows }));
     draft.saveSection("leaders", toLeaderInputs(rows));
+  };
+  const setInventory = (rows: InventoryRow[]) => {
+    setDrafts((d) => ({ ...d, inventory: rows }));
+    draft.saveSection("inventory", toInventoryInputs(rows));
   };
   const setFinancial = (value: FinancialDraft) => {
     setDrafts((d) => ({ ...d, financial: value }));
@@ -269,6 +279,10 @@ export function ReportEditorView({
         objectives={key === "achievements" ? objectiveOptions : undefined}
         describedBy={hintId}
       />
+    );
+  } else if (spec.kind === "inventory") {
+    body = (
+      <InventorySectionEditor spec={spec} rows={inventoryRows} onChange={setInventory} describedBy={hintId} />
     );
   } else if (spec.kind === "financial") {
     body = (

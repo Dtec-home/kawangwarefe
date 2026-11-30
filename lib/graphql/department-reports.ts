@@ -20,6 +20,7 @@ import type {
   ReportCommentInput,
   ReportError,
   ReportExportFormat,
+  ReportInventoryItemInput,
   ReportItemInput,
   ReportItemKind,
   ReportLeaderInput,
@@ -91,6 +92,14 @@ export const DEPARTMENT_REPORT_DRAFT_FIELDS = gql`
     }
     items {
       ...ReportItemFields
+    }
+    inventoryItems {
+      id
+      order
+      item
+      quantity
+      condition
+      note
     }
     missing {
       key
@@ -385,6 +394,19 @@ export const SAVE_REPORT_ITEMS: TypedDocumentNode<
 > = gql`
   mutation SaveReportItems($id: ID!, $kind: String!, $items: [ReportItemInput!]!) {
     saveReportItems(id: $id, kind: $kind, items: $items) {
+      ${DRAFT_RESULT}
+    }
+  }
+  ${DEPARTMENT_REPORT_DRAFT_FIELDS}
+  ${REPORT_ERROR_FIELDS}
+`;
+
+export const SAVE_REPORT_INVENTORY: TypedDocumentNode<
+  { saveReportInventory: DraftResult },
+  { id: string; items: ReportInventoryItemInput[] }
+> = gql`
+  mutation SaveReportInventory($id: ID!, $items: [ReportInventoryItemInput!]!) {
+    saveReportInventory(id: $id, items: $items) {
       ${DRAFT_RESULT}
     }
   }

@@ -6,7 +6,7 @@
  * Dates are ISO strings: `Date` → "2026-07-31", `DateTime` → ISO 8601.
  */
 
-/** The eight template sections, in template order (registry keys). */
+/** The nine template sections, in template order (registry keys). */
 export type SectionKey =
   | "introduction"
   | "leaders"
@@ -15,9 +15,10 @@ export type SectionKey =
   | "challenges"
   | "recommendations"
   | "financial"
+  | "inventory"
   | "conclusion";
 
-export type SectionKind = "text" | "list" | "leaders" | "financial";
+export type SectionKind = "text" | "list" | "leaders" | "financial" | "inventory";
 
 /** A stored report's workflow status. */
 export type ReportStatus = "draft" | "submitted" | "returned" | "approved";
@@ -28,6 +29,9 @@ export type TrackerStatus = ReportStatus | "not_started";
 export type ReportItemKind = "objective" | "achievement" | "challenge" | "recommendation";
 
 export type FinancialDirection = "in" | "out";
+
+/** `ReportInventoryItem.condition` (REPORTS_STATEMENT_WHATSAPP 02_CONTRACTS.md §S1). */
+export type InventoryCondition = "good" | "fair" | "poor" | "lost";
 
 export type ReportingPeriodStatus = "open" | "closed";
 
@@ -50,7 +54,12 @@ export type ReportErrorCode =
   | "invalid_section"
   | "invalid_link"
   | "invalid_item"
-  | "reason_required";
+  | "reason_required"
+  | "inventory_too_many"
+  | "inventory_item_required"
+  | "invalid_quantity"
+  | "quantity_too_large"
+  | "invalid_condition";
 
 // ── Object types ─────────────────────────────────────────────────────────
 
@@ -107,6 +116,15 @@ export interface ReportItem {
   carriedFromId: string | null;
 }
 
+export interface ReportInventoryItem {
+  id: string;
+  order: number;
+  item: string;
+  quantity: number;
+  condition: InventoryCondition;
+  note: string;
+}
+
 export interface ReportLeader {
   name: string;
   roleTitle: string;
@@ -146,8 +164,9 @@ export interface DepartmentReportDraft {
   financialNote: string;
   leaders: ReportLeader[];
   items: ReportItem[];
+  inventoryItems: ReportInventoryItem[];
   missing: MissingSection[];
-  /** Sections complete, 0..8. */
+  /** Required sections complete, 0..6. */
   progress: number;
   canEdit: boolean;
   canSubmit: boolean;
@@ -227,6 +246,13 @@ export interface ReportItemInput {
   fulfilsId?: string | null;
 }
 
+export interface ReportInventoryItemInput {
+  item: string;
+  quantity: number;
+  condition: InventoryCondition;
+  note?: string;
+}
+
 export interface ReportLeaderInput {
   name: string;
   roleTitle: string;
@@ -262,6 +288,7 @@ export interface SectionValueMap {
   challenges: ReportItemInput[];
   recommendations: ReportItemInput[];
   financial: FinancialNotesValue;
+  inventory: ReportInventoryItemInput[];
 }
 
 export type SectionValue = SectionValueMap[SectionKey];
