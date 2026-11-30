@@ -22,6 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { CampaignInput } from "@/lib/types/fundraising";
 import { cn } from "@/lib/utils";
+import { WhatsAppGroupPicker } from "@/components/whatsapp/whatsapp-group-picker";
 
 import { COUNTING_MODES, countingModeHint, countingModeLabel } from "../counting/counting-mode";
 import {
@@ -217,18 +218,23 @@ export function CampaignForm({
           </div>
 
           <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="campaign-whatsapp-group">WhatsApp group ID (optional)</Label>
-            <Input
-              id="campaign-whatsapp-group"
-              className="font-mono"
-              placeholder="e.g. 120363000000000000@g.us"
-              aria-invalid={errors.whatsappGroupId ? true : undefined}
-              {...register("whatsappGroupId")}
+            <Label htmlFor="campaign-whatsapp-group">WhatsApp group (optional)</Label>
+            <Controller
+              control={control}
+              name="whatsappGroupId"
+              render={({ field }) => (
+                <WhatsAppGroupPicker
+                  id="campaign-whatsapp-group"
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  departmentId={categoryId || null}
+                  requireDepartment
+                  blankLabel="No group (no WhatsApp updates)"
+                  invalid={Boolean(errors.whatsappGroupId)}
+                  description="The group that gets the live leaderboard after gifts. The list shows the groups the church WhatsApp number is in."
+                />
+              )}
             />
-            <p className="text-xs text-muted-foreground">
-              The group that gets the live leaderboard after gifts. Paste the id from the WhatsApp gateway&apos;s{" "}
-              <code>/groups</code> list; leave blank for no updates.
-            </p>
             <FieldError message={errors.whatsappGroupId?.message} />
           </div>
 

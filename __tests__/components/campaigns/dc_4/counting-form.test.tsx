@@ -6,6 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import React from 'react'
 
+vi.mock('@/components/whatsapp/whatsapp-group-picker', () => import('../../whatsapp/picker-stub'))
 vi.mock('@/components/campaigns/admin/form/use-campaign-departments', () => ({
   useCampaignDepartments: () => ({ departments: [{ id: '3', name: 'Land Purchase', code: 'LAND' }] }),
   useDepartmentPurposes: () => [],

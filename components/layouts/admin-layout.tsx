@@ -145,6 +145,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         { name: "Messaging",      href: "/admin/messaging", icon: MessageSquare, feature: "messaging" },
         // WA-3: the church WhatsApp totals posts — admins only (not treasurers or pastors).
         ...(isAdmin ? [{ name: "WhatsApp posts", href: "/admin/whatsapp-posts", icon: MessageCircle, feature: "messaging" as const }] : []),
+        // S5: link the church WhatsApp number (QR) — admins only.
+        ...(isAdmin ? [{ name: "WhatsApp number", href: "/admin/settings/whatsapp", icon: Smartphone, feature: "messaging" as const }] : []),
         { name: "Prayers",        href: "/admin/prayers",   icon: Heart,         feature: "prayers" },
       ],
     },

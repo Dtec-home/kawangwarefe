@@ -156,9 +156,14 @@ export interface SendTestTotalsPostData {
   sendTestTotalsPost: { success: boolean; message: string };
 }
 
+/**
+ * The linked WhatsApp number's groups (S5). Admins may always ask; with
+ * `departmentId`, whoever may run that department's campaigns may too.
+ * `refresh: true` skips the gateway's one-minute cache.
+ */
 export const GET_WHATSAPP_GROUPS = gql`
-  query GetWhatsappGroups {
-    whatsappGroups {
+  query GetWhatsappGroups($refresh: Boolean = false, $departmentId: ID) {
+    whatsappGroups(refresh: $refresh, departmentId: $departmentId) {
       id
       name
     }
@@ -167,6 +172,11 @@ export const GET_WHATSAPP_GROUPS = gql`
 
 export interface WhatsappGroupsData {
   whatsappGroups: WhatsAppGroup[];
+}
+
+export interface WhatsappGroupsVars {
+  refresh?: boolean;
+  departmentId?: string | null;
 }
 
 /** WA-2: the member's own "tag me" switch. */
