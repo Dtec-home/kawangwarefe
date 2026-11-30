@@ -8,26 +8,25 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { AlertCircle, RotateCw } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GET_CAMPAIGNS, type CampaignsData, type CampaignsVars } from "@/lib/graphql/fundraising/campaigns";
 import {
-  GET_WHATSAPP_GROUPS,
   GET_WHATSAPP_POST_SETTINGS,
   UPDATE_WHATSAPP_POST_SETTINGS,
   type UpdateWhatsappPostSettingsData,
   type UpdateWhatsappPostSettingsVars,
-  type WhatsappGroupsData,
   type WhatsappPostSettingsData,
 } from "@/lib/graphql/whatsapp-posts";
 import { toChurchInput, toFullOverrideInput, toSettings } from "@/lib/whatsapp-posts/inputs";
 import type { ChurchPostSettings, PostSettings } from "@/lib/whatsapp-posts/types";
+
+import { WhatsAppGroupPicker } from "@/components/whatsapp/whatsapp-group-picker";
 
 import { PostSettingsEditor, type ActionResult } from "./post-settings-editor";
 import { SELECT_CLASS } from "./schedule-section";
@@ -38,43 +37,6 @@ interface Draft {
 }
 
 const fromServer = (s: ChurchPostSettings): Draft => ({ settings: toSettings(s), groupId: s.churchWhatsappGroupId });
-
-function GroupPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
-  const { data, error, loading, refetch } = useQuery<WhatsappGroupsData>(GET_WHATSAPP_GROUPS, {
-    notifyOnNetworkStatusChange: true,
-  });
-  const groups = data?.whatsappGroups ?? [];
-  const unlisted = value && !groups.some((g) => g.id === value);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="church-whatsapp-group">Church WhatsApp group</Label>
-      <select id="church-whatsapp-group" className={SELECT_CLASS} value={value} disabled={loading && !data}
-        onChange={(e) => onChange(e.target.value)}>
-        <option value="">No group (announcements are not posted)</option>
-        {unlisted ? <option value={value}>Current group ({value})</option> : null}
-        {groups.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </select>
-      {error ? (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertDescription className="flex flex-wrap items-center gap-2">
-            <span>Could not load the WhatsApp groups: {error.message}</span>
-            <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void refetch().catch(() => undefined)}>
-              <RotateCw className="size-4" /> Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <p className="text-xs text-muted-foreground">The groups the church WhatsApp number is in. Announcements are posted here.</p>
-      )}
-    </div>
-  );
-}
 
 export function ChurchPostSettingsScreen() {
   const { data, loading, error } = useQuery<WhatsappPostSettingsData>(GET_WHATSAPP_POST_SETTINGS);
@@ -155,7 +117,14 @@ export function ChurchPostSettingsScreen() {
             <CardDescription>Published announcements are posted once to the church group.</CardDescription>
           </CardHeader>
           <CardContent>
-            <GroupPicker value={current.groupId} onChange={(groupId) => setDraft({ ...current, groupId })} />
+            <WhatsAppGroupPicker
+              id="church-whatsapp-group"
+              label="Church WhatsApp group"
+              blankLabel="No group (announcements are not posted)"
+              description="The groups the church WhatsApp number is in. Announcements are posted here."
+              value={current.groupId}
+              onChange={(groupId) => setDraft({ ...current, groupId })}
+            />
           </CardContent>
         </Card>
       </PostSettingsEditor>
