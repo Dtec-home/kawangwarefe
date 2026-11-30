@@ -112,7 +112,7 @@ export function PostProfilesScreen() {
     <div className="space-y-6">
       <PageHeader
         title="WhatsApp post profiles"
-        description="Reusable set-ups for the daily totals post and the long list. Each campaign picks one of each on its WhatsApp posts tab."
+        description="Reusable set-ups for the daily totals post and the long list. Each campaign picks one of each, and switches tagging on or off, on its WhatsApp posts tab."
         actions={owners.length > 0 ? (
           <>
             <Button variant="outline" onClick={() => startNew("totals")}><Plus className="size-4" />Totals profile</Button>

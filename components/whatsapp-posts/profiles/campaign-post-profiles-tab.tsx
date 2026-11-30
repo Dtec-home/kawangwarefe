@@ -40,7 +40,10 @@ import {
   type SendCampaignPostNowData,
   type SetCampaignPostProfilesData,
 } from "@/lib/graphql/post-profiles";
+import { useUserRole } from "@/lib/hooks/use-user-role";
 import { KIND_LABELS } from "@/lib/whatsapp-posts/profiles";
+
+import { TaggingSwitch } from "../campaign-post-settings-tab";
 
 import { SELECT_CLASS } from "../schedule-section";
 
@@ -116,7 +119,7 @@ function KindCard({
         </CardTitle>
         <CardDescription>
           {kind === "totals" ? "Today's total, posted to the group on the profile's schedule."
-            : "Every giver and amount, posted on the profile's schedule (in parts when long)."}
+            : "Every giver and amount, posted on the profile's schedule (in parts when long). Givers are named, never tagged."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -182,6 +185,7 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
     variables: { campaignId, limit: 20 }, skip: !campaignId, fetchPolicy: "cache-and-network",
   });
   const [drafts, setDrafts] = useState<Partial<Record<PostProfileKind, Choice>>>({});
+  const { isAdmin } = useUserRole();
 
   if (loading && !data) return <Skeleton className="h-96 w-full" />;
   if (error && !data) {
@@ -231,6 +235,28 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
       <p className="text-sm text-muted-foreground">
         Change what a profile posts and when on <Link className="underline" href="/admin/whatsapp-profiles">WhatsApp post profiles</Link>.
       </p>
+
+      <Card data-testid="campaign-tagging">
+        <CardHeader>
+          <CardTitle>Tagging</CardTitle>
+          <CardDescription>
+            Tags (@name) are used in the gift leaderboard and the daily totals post. The long list never tags anyone.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {campaignData?.campaign ? <TaggingSwitch campaign={campaignData.campaign} /> : <Skeleton className="h-14 w-full" />}
+          <p className="text-xs text-muted-foreground">
+            {isAdmin ? (
+              <>
+                The most people tagged in one post is set for the whole church on{" "}
+                <Link className="underline" href="/admin/whatsapp-posts">WhatsApp posts</Link>.
+              </>
+            ) : (
+              "A church admin sets the most people tagged in one post."
+            )}
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
