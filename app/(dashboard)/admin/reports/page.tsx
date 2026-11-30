@@ -35,6 +35,7 @@ import { useTour } from "@/hooks/use-tour";
 import { ADMIN_REPORTS_TOUR_CONFIG } from "@/lib/tours/configs/admin-reports";
 import { toast } from "sonner";
 import { downloadBase64File as downloadFile } from "@/lib/download-base64-file";
+import { reportDayArg } from "@/lib/reports/report-date-range";
 import { CashStatementExportCard } from "@/components/treasury/cash-statement-export-card";
 
 interface Category {
@@ -295,10 +296,10 @@ function ReportsPageContent() {
   const analyticsPurposes = purposesData?.departmentPurposes || [];
 
   const customDateFrom = reportType === "custom" && dateFrom
-    ? new Date(dateFrom).toISOString()
+    ? reportDayArg(dateFrom)
     : null;
   const customDateTo = reportType === "custom" && dateTo
-    ? new Date(dateTo).toISOString()
+    ? reportDayArg(dateTo)
     : null;
 
   const selectedExportCategoryIds = selectedCategoryIds.length > 0
@@ -380,10 +381,10 @@ function ReportsPageContent() {
         : (analyticsCategoryId !== "all" ? [analyticsCategoryId] : []))
       : selectedExportCategoryIds;
     const effectiveDateFrom = effectiveReportType === "custom" && dateFrom
-      ? new Date(dateFrom).toISOString()
+      ? reportDayArg(dateFrom)
       : null;
     const effectiveDateTo = effectiveReportType === "custom" && dateTo
-      ? new Date(dateTo).toISOString()
+      ? reportDayArg(dateTo)
       : null;
 
     // Validate custom date range
@@ -447,8 +448,8 @@ function ReportsPageContent() {
         categoryId: progressCategoryId,
         purposeId: progressBreakdownBy === "purpose" && progressPurposeId ? progressPurposeId : null,
         groupId: progressBreakdownBy === "group" && progressGroupId ? progressGroupId : null,
-        dateFrom: progressDateFrom ? new Date(progressDateFrom).toISOString() : null,
-        dateTo: progressDateTo ? new Date(progressDateTo).toISOString() : null,
+        dateFrom: progressDateFrom ? reportDayArg(progressDateFrom) : null,
+        dateTo: progressDateTo ? reportDayArg(progressDateTo) : null,
         memberId: progressMemberId || null,
         breakdownBy: progressBreakdownBy,
         timeBucket: progressTimeBucket === "monthly" ? "monthly" : null,
@@ -1745,8 +1746,8 @@ function ReportsPageContent() {
                             categoryId: Number(progressCategoryId),
                             purposeId: progressPurposeId ? Number(progressPurposeId) : null,
                             groupId: progressGroupId ? Number(progressGroupId) : null,
-                            dateFrom: progressDateFrom ? new Date(progressDateFrom).toISOString() : null,
-                            dateTo: progressDateTo ? new Date(progressDateTo).toISOString() : null,
+                            dateFrom: progressDateFrom ? reportDayArg(progressDateFrom) : null,
+                            dateTo: progressDateTo ? reportDayArg(progressDateTo) : null,
                             memberId: progressMemberId ? Number(progressMemberId) : null,
                             timeBucket: progressTimeBucket === "monthly" ? "monthly" : null,
                           },
