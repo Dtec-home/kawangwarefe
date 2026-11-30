@@ -129,9 +129,14 @@ export class Backend {
     return (await response.json()).posts as GroupPost[];
   }
 
-  /** Run a scheduled job now; `scheduled-totals` takes `{ at: "HH:MM" }` (Nairobi, today; default 23:50). */
+  /**
+   * Run a scheduled job now; `scheduled-totals` takes `{ at: "HH:MM" }` (Nairobi, today; default 23:50);
+   * `profile-posts` (S6) takes `{ at, maxChars? }` and runs with posting by profile switched on.
+   */
   async runJob(
-    job: "pledge-reminders" | "champion-digests" | "finance-integrity" | "daily-totals" | "scheduled-totals" | "announcements",
+    job:
+      | "pledge-reminders" | "champion-digests" | "finance-integrity" | "daily-totals" | "scheduled-totals"
+      | "announcements" | "profile-posts",
     data: Record<string, unknown> = {},
   ) {
     const response = await this.request.post(this.url(`run/${job}/`), { data });
