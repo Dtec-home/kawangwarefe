@@ -11,9 +11,19 @@ export interface PurposeRef {
   departmentName: string;
 }
 
+export interface StatementColumnOrder {
+  key: string;
+  label: string;
+  isTrust: boolean;
+  /** In the saved order; false = follows in the default order. */
+  placed: boolean;
+}
+
 export interface CashStatementSettings {
   lcbPurpose: PurposeRef | null;
   purposes: PurposeRef[];
+  /** Every column that can be printed, in print order (trust first). */
+  columnOrder: StatementColumnOrder[];
 }
 
 const SETTINGS_FIELDS = gql`
@@ -27,6 +37,12 @@ const SETTINGS_FIELDS = gql`
       id
       name
       departmentName
+    }
+    columnOrder {
+      key
+      label
+      isTrust
+      placed
     }
   }
 `;
@@ -69,4 +85,25 @@ export interface SetStatementLcbPurposeData {
 
 export interface SetStatementLcbPurposeVars {
   purposeId: string | null;
+}
+
+export const SET_STATEMENT_COLUMN_ORDER = gql`
+  mutation SetStatementColumnOrder($keys: [String!]!) {
+    setStatementColumnOrder(keys: $keys) {
+      success
+      message
+      settings {
+        ...CashStatementSettingsFields
+      }
+    }
+  }
+  ${SETTINGS_FIELDS}
+`;
+
+export interface SetStatementColumnOrderData {
+  setStatementColumnOrder: CashStatementSettingsResult;
+}
+
+export interface SetStatementColumnOrderVars {
+  keys: string[];
 }

@@ -14,7 +14,7 @@ import { AdminProtectedRoute } from "@/components/auth/admin-protected-route";
 import { AdminLayout } from "@/components/layouts/admin-layout";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { LcbPurposeCard } from "@/components/treasury/statement-settings";
+import { ColumnOrderCard, LcbPurposeCard } from "@/components/treasury/statement-settings";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 
 function StatementSettingsContent() {
@@ -34,6 +34,7 @@ function StatementSettingsContent() {
         }
       />
       <LcbPurposeCard canEdit={canManageBooks} />
+      <ColumnOrderCard canEdit={canManageBooks} />
     </div>
   );
 }
