@@ -9,6 +9,7 @@ import { gql } from "@apollo/client";
 
 import type {
   Campaign,
+  CampaignCountFrom,
   CampaignCountingMode,
   CampaignInput,
   CampaignResponse,
@@ -231,8 +232,13 @@ export interface ReturnCampaignToDraftVars {
 }
 
 export const REQUEST_CAMPAIGN_COUNTING_MODE = gql`
-  mutation RequestCampaignCountingMode($id: ID!, $mode: CampaignCountingMode!) {
-    requestCampaignCountingMode(id: $id, mode: $mode) {
+  mutation RequestCampaignCountingMode(
+    $id: ID!
+    $mode: CampaignCountingMode!
+    $countFromMode: CampaignCountFrom
+    $countFromDate: Date
+  ) {
+    requestCampaignCountingMode(id: $id, mode: $mode, countFromMode: $countFromMode, countFromDate: $countFromDate) {
       ${CAMPAIGN_RESPONSE_FIELDS}
     }
   }
@@ -241,6 +247,8 @@ export const REQUEST_CAMPAIGN_COUNTING_MODE = gql`
 export interface RequestCampaignCountingModeVars {
   id: string;
   mode: CampaignCountingMode;
+  countFromMode?: CampaignCountFrom;
+  countFromDate?: string;
 }
 
 export const APPROVE_CAMPAIGN_COUNTING_MODE = gql`

@@ -42,6 +42,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -50,7 +51,7 @@ import {
   REQUEST_CAMPAIGN_COUNTING_MODE,
   type CampaignActionData,
 } from "@/lib/graphql/fundraising/campaigns";
-import type { Campaign, CampaignCountingMode } from "@/lib/types/fundraising";
+import type { Campaign, CampaignCountFrom, CampaignCountingMode } from "@/lib/types/fundraising";
 
 import {
   countingChangeEffect,
@@ -68,6 +69,7 @@ type CountingCampaign = Pick<
   | "id"
   | "status"
   | "categoryName"
+  | "purposeId"
   | "purposeName"
   | "countingMode"
   | "countFromMode"
@@ -85,10 +87,19 @@ interface CampaignCountingCardProps {
   onChanged: () => void;
 }
 
-/** The change offered after approval: an automatic campaign back to its own gifts, a gifts-only one to all department giving. */
-function otherMode(mode: CampaignCountingMode): CampaignCountingMode {
-  return mode === "TAGGED" ? "DEPARTMENT" : "TAGGED";
+/**
+ * The change offered after approval: an automatic campaign back to its own
+ * gifts; a gifts-only one to all giving to its purpose (when it has one) or to
+ * its department. Asking for "department" on a campaign with a purpose meant
+ * the old rule (also every untargeted gift, all history), which pulled other
+ * welfare cases into BOSIBORI on 2026-11-30.
+ */
+function otherMode(mode: CampaignCountingMode, hasPurpose: boolean): CampaignCountingMode {
+  if (mode !== "TAGGED") return "TAGGED";
+  return hasPurpose ? "PURPOSE" : "DEPARTMENT";
 }
+
+const COUNT_FROM_CHOICES: readonly CampaignCountFrom[] = ["START", "DATE", "ALL"];
 
 export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCardProps) {
   const client = useApolloClient();
@@ -97,11 +108,15 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
   const [busy, setBusy] = useState(false);
   const department = campaign.categoryName;
   const requested = campaign.requestedCountingMode;
-  const target = requested ?? otherMode(campaign.countingMode);
+  const target = requested ?? otherMode(campaign.countingMode, Boolean(campaign.purposeId));
+  const [countFrom, setCountFrom] = useState<CampaignCountFrom>("START");
+  const [countFromDate, setCountFromDate] = useState("");
 
   const close = () => {
     setStep(null);
     setReason("");
+    setCountFrom("START");
+    setCountFromDate("");
   };
 
   const run = async (mutation: DocumentNode, field: string, variables: Record<string, string>, failed: string) => {
@@ -125,7 +140,19 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
 
   const confirm = () => {
     if (step === "request") {
-      return run(REQUEST_CAMPAIGN_COUNTING_MODE, "requestCampaignCountingMode", { mode: target }, "Could not send the request");
+      if (!isAutoMode(target)) {
+        return run(REQUEST_CAMPAIGN_COUNTING_MODE, "requestCampaignCountingMode", { mode: target }, "Could not send the request");
+      }
+      if (countFrom === "DATE" && !countFromDate) {
+        toast.error("Choose the date to count gifts from.");
+        return;
+      }
+      return run(
+        REQUEST_CAMPAIGN_COUNTING_MODE,
+        "requestCampaignCountingMode",
+        { mode: target, countFromMode: countFrom, ...(countFrom === "DATE" ? { countFromDate } : {}) },
+        "Could not send the request",
+      );
     }
     if (step === "approve") {
       return run(APPROVE_CAMPAIGN_COUNTING_MODE, "approveCampaignCountingMode", {}, "Could not approve the change");
@@ -171,7 +198,7 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
             <Hourglass />
             <AlertTitle>Waiting for a second approver</AlertTitle>
             <AlertDescription>
-              Change to “{countingModeLabel(requested, department)}”
+              Change to “{countingModeLabel(requested, department, campaign.purposeName)}”
               {campaign.countingModeRequestedBy ? `, asked by ${campaign.countingModeRequestedBy}` : ""}.
               {campaign.canApproveCountingMode
                 ? ""
@@ -203,7 +230,8 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
               </p>
             ) : null}
             <Button variant="outline" size="sm" disabled={busy} onClick={() => setStep("request")}>
-              <ArrowLeftRight className="size-4" /> Ask to count {lowerFirst(countingModeLabel(target, department))}
+              <ArrowLeftRight className="size-4" /> Ask to count{" "}
+              {lowerFirst(countingModeLabel(target, department, campaign.purposeName))}
             </Button>
           </>
         )}
@@ -216,10 +244,43 @@ export function CampaignCountingCard({ campaign, onChanged }: CampaignCountingCa
               {step === "approve" ? "Approve the change?" : "Ask for this change?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Count “{countingModeLabel(target, department)}”. {countingChangeEffect(target, department)}
+              Count “{countingModeLabel(target, department, campaign.purposeName)}”. {countingChangeEffect(target, department)}
               {step === "request" ? " Another admin or pastor must approve it before anything changes." : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {step === "request" && isAutoMode(target) ? (
+            <fieldset className="space-y-2" data-testid="counting-count-from">
+              <legend className="text-sm font-medium">Count past giving</legend>
+              <div role="radiogroup" aria-label="Count past giving" className="space-y-1">
+                {COUNT_FROM_CHOICES.map((mode) => (
+                  <label key={mode} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="counting-count-from"
+                      value={mode}
+                      checked={countFrom === mode}
+                      onChange={() => setCountFrom(mode)}
+                    />
+                    {countFromLabel(mode)}
+                  </label>
+                ))}
+              </div>
+              {countFrom === "DATE" ? (
+                <div className="max-w-xs space-y-1">
+                  <Label htmlFor="counting-count-from-date">Count gifts from</Label>
+                  <Input
+                    id="counting-count-from-date"
+                    type="date"
+                    value={countFromDate}
+                    onChange={(e) => setCountFromDate(e.target.value)}
+                  />
+                </div>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                Gifts counted when the change is approved stay counted, even if the dates are edited later.
+              </p>
+            </fieldset>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void confirm(); }}>
