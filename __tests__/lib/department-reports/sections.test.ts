@@ -15,12 +15,14 @@ import {
   type ReportDraftContent,
   requiredSectionCount,
   sectionState,
+  INVENTORY_CONDITIONS,
+  conditionLabel,
 } from "@/lib/department-reports/sections";
 import type { ReportSectionSpec, SectionKey } from "@/lib/department-reports/types";
 
 const KEYS: SectionKey[] = [
   "introduction", "leaders", "objectives", "achievements",
-  "challenges", "recommendations", "financial", "conclusion",
+  "challenges", "recommendations", "financial", "inventory", "conclusion",
 ];
 
 const spec = (key: SectionKey) => DEFAULT_SECTION_SPECS.find((s) => s.key === key)!;
@@ -43,7 +45,7 @@ const complete: ReportDraftContent = {
 describe("DEFAULT_SECTION_SPECS", () => {
   it("mirrors the contract defaults in template order", () => {
     expect(DEFAULT_SECTION_SPECS.map((s) => s.key)).toEqual(KEYS);
-    expect(DEFAULT_SECTION_SPECS.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(DEFAULT_SECTION_SPECS.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(spec("introduction")).toMatchObject({ kind: "text", required: true, maxChars: 1500, title: "Introduction / Departmental Mission" });
     expect(spec("leaders")).toMatchObject({ kind: "leaders", minItems: 1 });
     expect(spec("objectives")).toMatchObject({ kind: "list", minItems: 1, maxItems: 15 });
@@ -51,7 +53,58 @@ describe("DEFAULT_SECTION_SPECS", () => {
     expect(spec("challenges")).toMatchObject({ kind: "list", minItems: 0, maxItems: 15 });
     expect(spec("recommendations")).toMatchObject({ kind: "list", minItems: 0, maxItems: 15 });
     expect(spec("financial")).toMatchObject({ kind: "financial", title: "Financial Statement" });
+    expect(spec("inventory")).toMatchObject({ kind: "inventory", required: false, maxItems: 50, title: "Inventory" });
     expect(spec("conclusion")).toMatchObject({ kind: "text", required: true, maxChars: 1000 });
+  });
+});
+
+describe("inventory (S1)", () => {
+  const schema = buildSectionSchemas(DEFAULT_SECTION_SPECS).inventory;
+  const row = { item: "Keyboard", quantity: 1, condition: "good" as const, note: "" };
+
+  it("accepts an empty inventory: the section is optional", () => {
+    expect(schema.safeParse([]).success).toBe(true);
+  });
+
+  it.each([
+    [{ ...row, item: " " }, "Name the item or remove this row"],
+    [{ ...row, quantity: 0 }, "Quantity must be at least 1"],
+    [{ ...row, quantity: 1.5 }, "Enter a whole number"],
+    [{ ...row, quantity: 100_001 }, "Quantity can be at most 100,000"],
+    [{ ...row, note: "x".repeat(301) }, "Keep it under 300 characters"],
+  ])("refuses %o with a friendly message", (bad, message) => {
+    const result = schema.safeParse([bad]);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(message);
+  });
+
+  it("refuses an unknown condition", () => {
+    expect(schema.safeParse([{ ...row, condition: "broken" }]).success).toBe(false);
+  });
+
+  it("allows at most 50 items", () => {
+    expect(schema.safeParse(Array.from({ length: 50 }, () => row)).success).toBe(true);
+    const over = schema.safeParse(Array.from({ length: 51 }, () => row));
+    expect(over.error?.issues[0].message).toBe("No more than 50 items");
+  });
+
+  it("reads the saved rows in order as the section value", () => {
+    const content: ReportDraftContent = {
+      ...empty,
+      inventoryItems: [
+        { id: "2", order: 1, item: "Chairs", quantity: 40, condition: "fair", note: "5 need repair" },
+        { id: "1", order: 0, item: "Keyboard", quantity: 1, condition: "good", note: "" },
+      ],
+    };
+    expect(sectionValue(content, spec("inventory"))).toEqual([
+      { item: "Keyboard", quantity: 1, condition: "good", note: "" },
+      { item: "Chairs", quantity: 40, condition: "fair", note: "5 need repair" },
+    ]);
+    expect(sectionValue(empty, spec("inventory"))).toEqual([]);
+  });
+
+  it("prints condition labels like the PDF", () => {
+    expect(INVENTORY_CONDITIONS.map((c) => conditionLabel(c.value))).toEqual(["Good", "Fair", "Poor", "Lost"]);
   });
 });
 
@@ -174,11 +227,11 @@ describe("sectionProgress", () => {
     expect(p.done).toBe(1);
     expect(p.complete).toEqual({
       introduction: false, leaders: false, objectives: false, achievements: false,
-      challenges: true, recommendations: true, financial: true, conclusion: false,
+      challenges: true, recommendations: true, financial: true, inventory: true, conclusion: false,
     });
     expect(p.states).toEqual({
       introduction: "todo", leaders: "todo", objectives: "todo", achievements: "todo",
-      challenges: "optional", recommendations: "optional", financial: "done", conclusion: "todo",
+      challenges: "optional", recommendations: "optional", financial: "done", inventory: "optional", conclusion: "todo",
     });
   });
 
