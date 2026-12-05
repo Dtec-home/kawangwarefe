@@ -1,4 +1,5 @@
 /** Shared WhatsApp-post fixtures (WA-3), shaped like the GraphQL answers. */
+import type { CampaignPostingState, PostingDecision, WhatsAppPostingSettings } from "@/lib/graphql/whatsapp-posting";
 
 import type { ChurchPostSettings, CampaignPostSettings, PostBlock, PostSettings } from '@/lib/whatsapp-posts/types'
 
@@ -86,3 +87,45 @@ export function campaignOverride(o: Partial<CampaignPostSettings> = {}): Campaig
 
 export const PREVIEW_TEXT =
   '*📢 Church Building*\nMon 23 Nov 2026, 10:00\nToday: KES 5,000 from 3 givers\n\n1. Kamau N. – KES 2,000'
+
+/** ADR-0023: the church posting switches as the server sends them (D9/D10 defaults). */
+export function postingSettings(o: Partial<WhatsAppPostingSettings> = {}): WhatsAppPostingSettings & { __typename: string } {
+  return {
+    __typename: "WhatsAppPostingSettings",
+    postingPaused: false,
+    totalsEnabled: true,
+    giftTriggerEnabled: false,
+    listEnabled: false,
+    taggingEnabled: false,
+    giftWaitSeconds: 60,
+    maxMentionsPerPost: 1024,
+    maxMentionsCeiling: 1024,
+    ...o,
+  };
+}
+
+export function decision(o: Partial<PostingDecision> = {}): PostingDecision & { __typename: string } {
+  return {
+    __typename: "PostingDecision",
+    on: true,
+    churchOn: true,
+    campaignOn: true,
+    reason: "",
+    nextPostAt: null,
+    groupId: "120363001@g.us",
+    ...o,
+  };
+}
+
+export function postingState(o: Partial<CampaignPostingState> = {}): CampaignPostingState & { __typename: string } {
+  return {
+    __typename: "CampaignPostingState",
+    campaignId: "9",
+    paused: false,
+    totals: decision({ nextPostAt: "2026-12-04T21:00:00+03:00" }),
+    giftTrigger: decision({ on: false, churchOn: false, reason: "Posting after a gift is off for the whole church" }),
+    list: decision({ on: false, churchOn: false, reason: "The long list is off for the whole church" }),
+    tagging: decision({ on: false, churchOn: false, reason: "Tagging is off for the whole church" }),
+    ...o,
+  };
+}

@@ -1,9 +1,10 @@
 /**
  * Web binding for `whatsapp-posts/whatsapp_posts.feature` (WA-3, WA-2 web).
  *
- * Renders the real screens (church page, campaign tab, profile tagging card)
- * against MockedProvider with the production documents from
- * lib/graphql/whatsapp-posts.ts; the fake server records what was sent.
+ * Renders the real screens (church page, profile tagging card) against
+ * MockedProvider with the production documents from lib/graphql/whatsapp-posts.ts;
+ * the fake server records what was sent. The campaign's posting switches are
+ * in whatsapp_posting.feature (ADR-0023); the old campaign override tab is gone.
  */
 
 import { defineFeature, loadFeature } from "jest-cucumber";
@@ -23,7 +24,6 @@ vi.mock("@/components/layouts/admin-layout", () => ({
 vi.mock("@/lib/hooks/use-user-role", () => ({ useUserRole: () => ({ isAdmin: true, loading: false }) }));
 
 import WhatsAppPostsPage from "@/app/(dashboard)/admin/whatsapp-posts/page";
-import { CampaignWhatsAppPostsTab } from "@/components/whatsapp-posts/campaign-post-settings-tab";
 import { WhatsAppTaggingCard } from "@/components/whatsapp-posts/whatsapp-tagging-card";
 import { GET_CAMPAIGN, GET_CAMPAIGNS, UPDATE_CAMPAIGN } from "@/lib/graphql/fundraising/campaigns";
 import {
@@ -37,10 +37,11 @@ import {
   UPDATE_CAMPAIGN_POST_SETTINGS,
   UPDATE_WHATSAPP_POST_SETTINGS,
 } from "@/lib/graphql/whatsapp-posts";
+import { GET_WHATSAPP_POSTING_SETTINGS } from "@/lib/graphql/whatsapp-posting";
 import type { CampaignPostSettingsInput, ChurchPostSettingsInput } from "@/lib/whatsapp-posts/types";
 
 import { campaign, listItem } from "../../components/campaigns/s1_ui_a/fixtures";
-import { PREVIEW_TEXT, campaignOverride, church } from "../../lib/whatsapp-posts/fixtures";
+import { PREVIEW_TEXT, campaignOverride, church, postingSettings } from "../../lib/whatsapp-posts/fixtures";
 
 const feature = loadFeature("./whatsapp_posts.feature", { loadRelativePath: true });
 
@@ -69,6 +70,7 @@ function serverMocks(sent: Sent, { mentions = true } = {}): MockedResponse[] {
   const c = campaign({ status: "ACTIVE", whatsappGroupId: "120363001@g.us", dailyTotalEnabled: true, dailyTotalPostWhenZero: false, whatsappMentionsEnabled: mentions });
   return [
     { request: { query: GET_WHATSAPP_POST_SETTINGS }, result: { data: { whatsappPostSettings: church() } }, maxUsageCount: 5 },
+    { request: { query: GET_WHATSAPP_POSTING_SETTINGS }, result: { data: { whatsappPostingSettings: postingSettings() } }, maxUsageCount: 5 },
     {
       request: { query: GET_CAMPAIGNS, variables: { status: null, search: null } },
       result: { data: { campaigns: [listItem({ id: "9", title: "Church Building" })] } },
@@ -136,13 +138,6 @@ const renderChurch = (sent: Sent) =>
     </MockedProvider>,
   );
 
-const renderCampaign = (sent: Sent, mentions = true) =>
-  render(
-    <MockedProvider mocks={serverMocks(sent, { mentions })}>
-      <CampaignWhatsAppPostsTab campaignId="9" previewDelayMs={10} />
-    </MockedProvider>,
-  );
-
 defineFeature(feature, (test) => {
   test("The admin sets the church-wide schedule (US-22)", ({ given, then, when, and }) => {
     const sent = newSent();
@@ -168,34 +163,6 @@ defineFeature(feature, (test) => {
       expect(sent.church?.scheduleKind).toBe("fixed_times");
       expect(sent.church?.fixedTimes).toEqual(times.split(", "));
       expect(toast.success).toHaveBeenCalledWith("WhatsApp post settings saved.");
-    });
-  });
-
-  test("A campaign changes its interval and follows the church for the rest (US-22)", ({ given, when, and, then }) => {
-    const sent = newSent();
-    given(/^the campaign "(.+)" follows the church settings$/, async () => {
-      renderCampaign(sent);
-      const follow = await screen.findByRole("switch", { name: "Use the church settings" });
-      expect(follow).toHaveAttribute("aria-checked", "true");
-    });
-    when("the admin stops using the church settings for the campaign", () => {
-      fireEvent.click(screen.getByRole("switch", { name: "Use the church settings" }));
-    });
-    and(/^the admin posts every "(.+)" for the campaign$/, (label: string) => {
-      const select = screen.getByLabelText("Post every") as HTMLSelectElement;
-      const option = Array.from(select.options).find((o) => o.text === label)!;
-      fireEvent.change(select, { target: { value: option.value } });
-    });
-    and("the admin saves the campaign settings", () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    });
-    then(/^the campaign saves only "(.+)" as (\d+), the rest follow the church$/, async (field: string, value: string) => {
-      await waitFor(() => expect(sent.campaign).not.toBeNull());
-      const input = sent.campaign as Record<string, unknown>;
-      expect(input.useChurchDefault).toBe(false);
-      expect(input[field]).toBe(Number(value));
-      const others = Object.entries(input).filter(([k]) => !["useChurchDefault", "noFinalPost", field].includes(k));
-      expect(others.every(([, v]) => v === null)).toBe(true);
     });
   });
 
@@ -229,28 +196,6 @@ defineFeature(feature, (test) => {
     });
   });
 
-  test("Givers are tagged unless the campaign switches it off (US-20)", ({ given, then, when }) => {
-    const sent = newSent();
-    given(/^the campaign "(.+)" tags givers$/, async () => {
-      renderCampaign(sent, true);
-      const tag = await screen.findByRole("switch", { name: "Tag givers in group posts" });
-      await waitFor(() => expect(tag).toHaveAttribute("aria-checked", "true"));
-    });
-    then(/^the preview shows "(.+)"$/, async (text: string) => {
-      await waitFor(() => expect(screen.getByTestId("totals-preview")).toHaveTextContent(text));
-    });
-    when(/^the admin switches off "(.+)"$/, (label: string) => {
-      fireEvent.click(screen.getByRole("switch", { name: label }));
-    });
-    then("the campaign is saved with tagging off", async () => {
-      await waitFor(() => expect(sent.campaignInput).not.toBeNull());
-      expect(sent.campaignInput?.whatsappMentionsEnabled).toBe(false);
-      expect(sent.campaignInput?.title).toBe("Church Building");
-      // The counting mode is left out so the backend keeps it.
-      expect(sent.campaignInput?.countingMode).toBeNull();
-    });
-  });
-
   test("A member switches off being tagged (US-21)", ({ given, when, then }) => {
     given("a member who is tagged in WhatsApp thank-yous", async () => {
       render(
@@ -278,27 +223,4 @@ defineFeature(feature, (test) => {
     });
   });
 
-  test("A second test within 10 minutes is refused with the reason (US-22)", ({ given, when, then, and }) => {
-    const sent = newSent();
-    given(/^the campaign "(.+)" follows the church settings$/, async () => {
-      renderCampaign(sent);
-      await screen.findByRole("switch", { name: "Use the church settings" });
-    });
-    when("the admin sends a test to the group twice", async () => {
-      const button = await screen.findByRole("button", { name: "Send a test to the group now" });
-      await waitFor(() => expect(button).toBeEnabled());
-      fireEvent.click(button);
-      await waitFor(() => expect(sent.tests).toBe(1));
-      await waitFor(() => expect(button).toBeEnabled());
-      fireEvent.click(button);
-    });
-    then("the first test is sent", async () => {
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Test post sent to the WhatsApp group."));
-    });
-    and("the second is refused, explaining the 10-minute limit", async () => {
-      const note = await screen.findByTestId("send-test-refused");
-      expect(note).toHaveTextContent("Please wait 10 minutes");
-      expect(note).toHaveTextContent("One test can go to the group every 10 minutes for each campaign.");
-    });
-  });
 });

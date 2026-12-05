@@ -125,13 +125,9 @@ export const GET_CAMPAIGN_POST_PROFILES = gql`
 export interface CampaignPostProfilesData { campaignPostProfiles: CampaignPostProfiles }
 
 export const SET_CAMPAIGN_POST_PROFILES = gql`
-  mutation SetCampaignPostProfiles(
-    $campaignId: ID!, $totalsProfileId: ID, $listProfileId: ID,
-    $totalsPostingEnabled: Boolean, $listPostingEnabled: Boolean
-  ) {
+  mutation SetCampaignPostProfiles($campaignId: ID!, $totalsProfileId: ID, $listProfileId: ID) {
     setCampaignPostProfiles(
-      campaignId: $campaignId, totalsProfileId: $totalsProfileId, listProfileId: $listProfileId,
-      totalsPostingEnabled: $totalsPostingEnabled, listPostingEnabled: $listPostingEnabled
+      campaignId: $campaignId, totalsProfileId: $totalsProfileId, listProfileId: $listProfileId
     ) { success message }
   }
 `;

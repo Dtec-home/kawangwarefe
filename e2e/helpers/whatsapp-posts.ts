@@ -86,9 +86,22 @@ export interface ChurchState {
 
 type Override = Partial<Record<keyof ChurchState, unknown>> & { useChurchDefault: boolean; noFinalPost: boolean };
 
+/** ADR-0023: the church posting switches and the campaign's own. */
+export interface PostingState {
+  postingPaused: boolean;
+  totalsEnabled: boolean;
+  giftTriggerEnabled: boolean;
+  listEnabled: boolean;
+  taggingEnabled: boolean;
+  giftWaitSeconds: number;
+  maxMentionsPerPost: number;
+  campaign: { totals: boolean; giftTrigger: boolean; list: boolean; tagging: boolean };
+}
+
 export interface FakeState {
   persona: WaPersona;
   church: ChurchState;
+  posting: PostingState;
   override: Override;
   mentions: boolean;
   tagging: boolean;
@@ -207,9 +220,44 @@ function campaignType(state: FakeState) {
   };
 }
 
+const CHURCH_FIELD = { totals: "totalsEnabled", giftTrigger: "giftTriggerEnabled", list: "listEnabled", tagging: "taggingEnabled" } as const;
+const SWITCH_KEY = { TOTALS: "totals", GIFT_TRIGGER: "giftTrigger", LIST: "list", TAGGING: "tagging" } as const;
+const LABEL = { totals: "Daily totals are", giftTrigger: "Posting after a gift is", list: "The long list is", tagging: "Tagging is" } as const;
+
+function postingSettingsType(p: PostingState) {
+  return {
+    __typename: "WhatsAppPostingSettings", postingPaused: p.postingPaused, totalsEnabled: p.totalsEnabled,
+    giftTriggerEnabled: p.giftTriggerEnabled, listEnabled: p.listEnabled, taggingEnabled: p.taggingEnabled,
+    giftWaitSeconds: p.giftWaitSeconds, maxMentionsPerPost: p.maxMentionsPerPost, maxMentionsCeiling: 1024,
+  };
+}
+
+/** The server's one rule (`posting_state`), enough for the screens. */
+function postingStateType(p: PostingState) {
+  const decide = (key: keyof typeof CHURCH_FIELD) => {
+    const churchOn = p[CHURCH_FIELD[key]];
+    const campaignOn = p.campaign[key];
+    const pausable = key !== "tagging";
+    let reason = "";
+    if (pausable && p.postingPaused) reason = "WhatsApp posts are paused for the whole church";
+    else if (!churchOn) reason = `${LABEL[key]} off for the whole church`;
+    else if (!campaignOn) reason = `${LABEL[key]} off for this campaign`;
+    const nextPostAt = key === "totals" ? "2026-12-04T21:00:00+03:00" : key === "list" ? "2026-12-04T21:05:00+03:00" : null;
+    return { __typename: "PostingDecision", on: !reason, churchOn, campaignOn, reason, nextPostAt: reason ? null : nextPostAt,
+      groupId: "120363001@g.us" };
+  };
+  return { __typename: "CampaignPostingState", campaignId: "9", paused: p.postingPaused,
+    totals: decide("totals"), giftTrigger: decide("giftTrigger"), list: decide("list"), tagging: decide("tagging") };
+}
+
 export async function fakeWhatsAppPosts(page: Page, options: FakeOptions): Promise<FakeState> {
   const state: FakeState = {
     persona: options.persona,
+    posting: {
+      postingPaused: false, totalsEnabled: true, giftTriggerEnabled: false, listEnabled: false, taggingEnabled: false,
+      giftWaitSeconds: 60, maxMentionsPerPost: 1024,
+      campaign: { totals: true, giftTrigger: true, list: true, tagging: true },
+    },
     church: {
       scheduleKind: "interval",
       intervalMinutes: 60,
@@ -324,6 +372,39 @@ export async function fakeWhatsAppPosts(page: Page, options: FakeOptions): Promi
             message: state.tagging ? "You will be tagged in WhatsApp thank-yous." : "You will no longer be tagged in WhatsApp posts.",
           },
         });
+      case "GetWhatsappPostingSettings":
+        return admin ? respond({ whatsappPostingSettings: postingSettingsType(state.posting) })
+          : fail("Admin access required: only admins change the church WhatsApp settings.");
+      case "UpdateWhatsappPostingSettings": {
+        if (!admin) {
+          return respond({ updateWhatsappPostingSettings: { __typename: "WhatsAppPostingSettingsResult", success: false,
+            message: "Admin access required: only admins change the church WhatsApp settings.", settings: null } });
+        }
+        Object.assign(state.posting, variables.input as Partial<PostingState>);
+        return respond({ updateWhatsappPostingSettings: { __typename: "WhatsAppPostingSettingsResult", success: true,
+          message: "Saved.", settings: postingSettingsType(state.posting) } });
+      }
+      case "GetCampaignPostingState":
+        return respond({ campaignPostingState: postingStateType(state.posting) });
+      case "SetCampaignPostingSwitch": {
+        const key = SWITCH_KEY[variables.switch as keyof typeof SWITCH_KEY];
+        state.posting.campaign[key] = Boolean(variables.on);
+        const c = state.posting.campaign;
+        return respond({ setCampaignPostingSwitch: { __typename: "CampaignPostingSwitchResult", success: true, message: "Saved.",
+          campaign: { __typename: "CampaignType", id: "9", dailyTotalEnabled: c.totals, giftTriggerEnabled: c.giftTrigger,
+            listPostingEnabled: c.list, whatsappMentionsEnabled: c.tagging },
+          state: postingStateType(state.posting) } });
+      }
+      case "GetCampaignPostProfiles":
+        return respond({ campaignPostProfiles: { __typename: "CampaignPostProfilesType", campaignId: "9",
+          totalsProfileId: null, listProfileId: null, totalsPostingEnabled: state.posting.campaign.totals,
+          listPostingEnabled: state.posting.campaign.list, campaignGroupId: "120363001@g.us",
+          effectiveTotalsProfile: { __typename: "WhatsAppPostProfileType", id: "1", name: "Church default — daily totals" },
+          effectiveListProfile: { __typename: "WhatsAppPostProfileType", id: "2", name: "Church default — long list" } } });
+      case "GetWhatsappPostProfiles":
+        return respond({ whatsappPostProfiles: [] });
+      case "GetCampaignPostHistory":
+        return respond({ campaignPostHistory: [] });
       default:
         // Anything else the layouts ask for: empty, so nothing hangs on a backend.
         return respond(null);

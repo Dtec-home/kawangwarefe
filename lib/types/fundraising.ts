@@ -91,6 +91,9 @@ export interface Campaign {
   /** ADR-0015: the 23:50 daily total post. */
   dailyTotalEnabled?: boolean;
   dailyTotalPostWhenZero?: boolean;
+  /** ADR-0023: switched on the WhatsApp posts tab, never by the campaign form. */
+  giftTriggerEnabled?: boolean;
+  listPostingEnabled?: boolean;
   /** WA-2: tag identified givers (who allow it) in group posts. */
   whatsappMentionsEnabled?: boolean;
   status: CampaignStatus;
@@ -149,6 +152,9 @@ export interface CampaignInput {
   allowChampions?: boolean;
   dailyTotalEnabled?: boolean;
   dailyTotalPostWhenZero?: boolean;
+  /** ADR-0023: switched on the WhatsApp posts tab, never by the campaign form. */
+  giftTriggerEnabled?: boolean;
+  listPostingEnabled?: boolean;
   /** WA-2: left out (null) = keep. */
   whatsappMentionsEnabled?: boolean | null;
   reminderPolicy?: Partial<ReminderPolicy> | null;

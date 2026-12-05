@@ -131,12 +131,14 @@ export class Backend {
 
   /**
    * Run a scheduled job now; `scheduled-totals` takes `{ at: "HH:MM" }` (Nairobi, today; default 23:50);
-   * `profile-posts` (S6) takes `{ at, maxChars? }` and runs with posting by profile switched on.
+   * `profile-posts` (S6) takes `{ at, maxChars? }`; `daily-totals` and `scheduled-totals` run it at 21:00
+   * or `at` (ADR-0023: the profile job is the only automatic sender). `posting` sets the church posting
+   * switches (`{ list_enabled: true, ... }`), as an admin would in the app.
    */
   async runJob(
     job:
       | "pledge-reminders" | "champion-digests" | "finance-integrity" | "daily-totals" | "scheduled-totals"
-      | "announcements" | "profile-posts",
+      | "announcements" | "profile-posts" | "posting",
     data: Record<string, unknown> = {},
   ) {
     const response = await this.request.post(this.url(`run/${job}/`), { data });

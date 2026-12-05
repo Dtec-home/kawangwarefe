@@ -50,17 +50,8 @@ const FLAGS = [
   },
   { name: "allowPledges", label: "Allow pledges", hint: "Members and visitors may promise an amount to give later." },
   { name: "allowChampions", label: "Allow champions", hint: "Members may raise money with their own code and link." },
-  {
-    name: "dailyTotalEnabled",
-    label: "Daily total to the WhatsApp group",
-    hint: "Posts today's total and who gave to the group on the WhatsApp posts schedule. Needs a WhatsApp group.",
-  },
-  {
-    name: "dailyTotalPostWhenZero",
-    label: "Post the daily total on days with no gifts",
-    hint: "Off: quiet days get no post.",
-  },
 ] as const;
+// WhatsApp posting is switched on the campaign's WhatsApp posts tab (ADR-0023), not here.
 
 export interface CampaignFormProps {
   defaultValues?: CampaignFormValues;

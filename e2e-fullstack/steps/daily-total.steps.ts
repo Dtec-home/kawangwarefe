@@ -48,7 +48,7 @@ Then(
   },
 );
 
-When("the 23:50 daily total job runs twice", async ({ backend }) => {
+When("the evening totals job runs twice", async ({ backend }) => {
   await backend.runJob("daily-totals");
   await backend.runJob("daily-totals");
 });

@@ -1,4 +1,4 @@
-/** DT-2: the campaign form's daily-total switches (ADR-0015 D3, US-D4). */
+/** ADR-0023: WhatsApp posting is switched on the WhatsApp posts tab, not in the campaign form. */
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
@@ -17,8 +17,8 @@ const valid: CampaignFormValues = {
   ...EMPTY_CAMPAIGN_FORM, title: 'Shamba', categoryId: '3', targetAmount: '1000000', paybillCode: 'SHAMBA',
 }
 
-describe('CampaignForm daily total', () => {
-  it('is on by default, quiet days off; an admin can turn it off', async () => {
+describe('CampaignForm and WhatsApp posting', () => {
+  it('has no WhatsApp posting switches and sends none', async () => {
     const onSubmit = vi.fn()
     const scopeOff = { request: { query: GET_CAMPAIGN_SCOPE_ENABLED }, result: { data: { campaignScopeEnabled: false } } }
     render(
@@ -26,12 +26,12 @@ describe('CampaignForm daily total', () => {
         <CampaignForm defaultValues={valid} submitLabel="Save" onSubmit={onSubmit} />
       </MockedProvider>,
     )
-    const daily = screen.getByRole('switch', { name: 'Daily total to the WhatsApp group' })
-    expect(daily).toBeChecked()
-    expect(screen.getByRole('switch', { name: 'Post the daily total on days with no gifts' })).not.toBeChecked()
-    fireEvent.click(daily)
+    expect(screen.queryByRole('switch', { name: 'Daily total to the WhatsApp group' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Post the daily total on days with no gifts' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ dailyTotalEnabled: false, dailyTotalPostWhenZero: false })
+    const values = onSubmit.mock.calls[0][0]
+    expect(values).not.toHaveProperty('dailyTotalEnabled')
+    expect(values).not.toHaveProperty('dailyTotalPostWhenZero')
   }, 15_000) // getByRole over the whole form is slow under load
 })

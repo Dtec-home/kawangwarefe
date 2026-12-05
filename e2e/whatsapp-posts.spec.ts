@@ -1,9 +1,10 @@
 /**
  * WhatsApp totals posts and shout-outs (WA-3, WA-2 web), mocked GraphQL.
  *
- * US-20 givers are tagged unless the campaign switches it off.
  * US-21 a member switches off being tagged, in their profile.
- * US-22 an admin sets when the totals post goes, church-wide and per campaign.
+ * US-22 an admin sets when the totals post goes, church-wide.
+ * ADR-0023 (WHATSAPP_POSTS_FIX US-4, US-5, US-7): the church and campaign posting
+ * switches save on flip, one field at a time, and survive a reload.
  * US-23 an admin picks the blocks, their order and the texts, with a live preview.
  *
  * Desktop and 390 px. Plan: DEPARTMENT_REPORTS/03_ADDITIONS_FUNDS_WHATSAPP.md.
@@ -80,42 +81,41 @@ test.describe("WhatsApp posts — desktop", () => {
     await expect(page.getByText(/The WhatsApp gateway did not answer/)).toHaveCount(0);
   });
 
-  test("a campaign overrides the interval, sends a test and stops tagging (US-20, US-22)", async ({ page }) => {
+  test("the church switches save one at a time and survive a reload (ADR-0023 US-4)", async ({ page }) => {
+    const state = await fakeWhatsAppPosts(page, { persona: "admin" });
+    await page.goto("/admin/whatsapp-posts");
+    const card = page.getByTestId("church-posting");
+    const gift = card.getByRole("switch", { name: "Post the totals when a gift arrives" });
+    await expect(gift).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
+    await gift.click();
+    await expect(gift).toHaveAttribute("aria-checked", "true");
+    const sent = state.calls.filter((c) => c.op === "UpdateWhatsappPostingSettings").map((c) => c.variables.input);
+    expect(sent).toEqual([{ giftTriggerEnabled: true }]);
+
+    await page.reload();
+    await expect(card.getByRole("switch", { name: "Post the totals when a gift arrives" })).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+    await expect(card.getByRole("switch", { name: "Long list" })).toHaveAttribute("aria-checked", "false");
+    await expect(card.getByRole("switch", { name: "Daily totals" })).toHaveAttribute("aria-checked", "true");
+    await expect(card).toContainText("The long list never tags.");
+  });
+
+  test("a campaign switch says what will happen and survives a reload (ADR-0023 US-5, US-7)", async ({ page }) => {
     const state = await fakeWhatsAppPosts(page, { persona: "admin" });
     await page.goto(CAMPAIGN_TAB);
-    const follow = page.getByRole("switch", { name: "Use the church settings" });
-    await expect(follow).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("church-schedule-summary")).toHaveText("Hourly 08:00–20:00 when something changed, plus 23:50");
-    await expect(page.getByTestId("totals-preview")).toContainText("Today: KES 5,000");
+    const card = page.getByTestId("campaign-posting");
+    await expect(card.getByTestId("posting-totals-status")).toContainText("On — next post", { timeout: 30_000 });
+    await expect(card.getByTestId("posting-list-status")).toHaveText("The long list is off for the whole church");
+    await expect(card.getByRole("switch", { name: "Long list" })).toBeEnabled();  // on for the campaign: can be switched off
 
-    await follow.click();
-    await expect(page.getByText("Church: Hourly")).toBeVisible();
-    await page.getByLabel("Post every").selectOption({ label: "2 hours" });
-    await expect(page.getByText("Changed for this campaign")).toBeVisible();
-    await expect(page.getByTestId("schedule-summary")).toHaveText("Every 2 hours 08:00–20:00 when something changed, plus 23:50");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("WhatsApp post settings saved.")).toBeVisible();
-    expect(state.override.useChurchDefault).toBe(false);
-    expect(state.override.intervalMinutes).toBe(120);
-    expect(state.override.windowStart).toBeNull();
-    expect(state.override.layout).toBeNull();
+    await card.getByRole("switch", { name: "Daily totals" }).click();
+    await expect(card.getByTestId("posting-totals-status")).toHaveText("Daily totals are off for this campaign");
+    expect(state.calls.filter((c) => c.op === "SetCampaignPostingSwitch").map((c) => c.variables))
+      .toEqual([{ campaignId: "9", switch: "TOTALS", on: false }]);
+    await expect(page.getByTestId("post-card-totals")).toContainText("Off");
 
-    // Test post: the first goes, a second within 10 minutes is refused with the reason.
-    await page.getByRole("button", { name: "Send a test to the group now" }).click();
-    await expect(page.getByText("Test post sent to the WhatsApp group.")).toBeVisible();
-    await page.getByRole("button", { name: "Send a test to the group now" }).click();
-    await expect(page.getByTestId("send-test-refused")).toContainText("Please wait 10 minutes");
-    await expect(page.getByTestId("send-test-refused")).toContainText("One test can go to the group every 10 minutes for each campaign.");
-
-    // Tagging (US-20, E2): on by default; the admin switches it off for this campaign.
-    const tag = page.getByRole("switch", { name: "Tag givers in group posts" });
-    await expect(tag).toHaveAttribute("aria-checked", "true");
-    await tag.click();
-    await expect(page.getByText("Givers will not be tagged in this campaign’s posts.")).toBeVisible();
-    await expect(tag).toHaveAttribute("aria-checked", "false");
-    expect(state.mentions).toBe(false);
-    const update = state.calls.find((c) => c.op === "UpdateCampaign")!;
-    expect((update.variables.input as Record<string, unknown>).countingMode).toBeNull();
+    await page.reload();
+    await expect(card.getByRole("switch", { name: "Daily totals" })).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
+    await expect(card.getByRole("switch", { name: "Tag givers in the shout-out" })).toHaveAttribute("aria-checked", "true");
   });
 
   test("a member switches off being tagged in their profile (US-21)", async ({ page }) => {
@@ -164,9 +164,8 @@ test.describe("WhatsApp posts — on a phone (390 px)", () => {
   test("the campaign tab fits on a phone", async ({ page }) => {
     await fakeWhatsAppPosts(page, { persona: "admin" });
     await page.goto(CAMPAIGN_TAB);
-    await page.getByRole("switch", { name: "Use the church settings" }).click({ timeout: 30_000 });
-    await expect(page.getByLabel("Post every")).toBeVisible();
-    await expect(page.getByTestId("totals-preview")).toContainText("Today: KES 5,000");
+    await expect(page.getByTestId("campaign-posting").getByTestId("posting-totals-status")).toContainText("On", { timeout: 30_000 });
+    await expect(page.getByTestId("post-card-totals")).toBeVisible();
     expect(await noSidewaysScroll(page)).toBe(true);
     expect(await unnamedControls(page)).toEqual([]);
   });

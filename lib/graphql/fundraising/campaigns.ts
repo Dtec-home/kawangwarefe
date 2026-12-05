@@ -86,6 +86,8 @@ const CAMPAIGN_FIELDS = `
   dailyTotalEnabled
   dailyTotalPostWhenZero
   whatsappMentionsEnabled
+  giftTriggerEnabled
+  listPostingEnabled
   status
   isPublic
   allowPledges

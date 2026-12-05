@@ -1,11 +1,13 @@
 /**
- * A campaign's "WhatsApp posts" tab (S6, ADR-0020, US-6.2..US-6.4).
+ * A campaign's "WhatsApp posts" tab (S6, ADR-0020, US-6.2..US-6.4; ADR-0023).
  *
- * Two cards, one per kind: which profile the campaign follows (a church
- * profile or one of its department's; "Church default" follows whichever is
- * the default), whether that post goes out at all, a preview of exactly what
- * the next post says, and "Send now". Below them, the post history. Profiles
- * themselves are edited on /admin/whatsapp-profiles.
+ * On top, the Posting card: the campaign's switches and what each post will
+ * do. Then two cards, one per kind: which profile the campaign follows (a
+ * church profile or one of its department's; "Church default" follows
+ * whichever is the default), a preview of exactly what the next post says,
+ * and "Send now". Whether a post goes out is switched only on the Posting
+ * card; the badge here shows the server's answer. Below, the post history.
+ * Profiles themselves are edited on /admin/whatsapp-profiles.
  */
 
 "use client";
@@ -22,7 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { GET_CAMPAIGN, type CampaignData, type CampaignVars } from "@/lib/graphql/fundraising/campaigns";
 import {
@@ -40,18 +41,16 @@ import {
   type SendCampaignPostNowData,
   type SetCampaignPostProfilesData,
 } from "@/lib/graphql/post-profiles";
-import { useUserRole } from "@/lib/hooks/use-user-role";
+import { GET_CAMPAIGN_POSTING_STATE, type CampaignPostingStateData } from "@/lib/graphql/whatsapp-posting";
 import { KIND_LABELS } from "@/lib/whatsapp-posts/profiles";
 
-import { TaggingSwitch } from "../campaign-post-settings-tab";
-
+import { CampaignPostingCard } from "../campaign-posting-card";
 import { SELECT_CLASS } from "../schedule-section";
 
 const DEFAULT = "";
 
 interface Choice {
   profileId: string;
-  enabled: boolean;
 }
 
 function formatWhen(iso: string | null): string {
@@ -62,12 +61,14 @@ function formatWhen(iso: string | null): string {
 }
 
 function KindCard({
-  campaignId, kind, choice, saved, effectiveId, effectiveName, options, onChange, onSaved,
+  campaignId, kind, choice, saved, postingOn, effectiveId, effectiveName, options, onChange, onSaved,
 }: {
   campaignId: string;
   kind: PostProfileKind;
   choice: Choice;
   saved: Choice;
+  /** From `campaignPostingState`: will this post go out? Null while loading. */
+  postingOn: boolean | null;
   effectiveId: string | null;
   effectiveName: string | null;
   options: { id: string; name: string }[];
@@ -77,7 +78,7 @@ function KindCard({
   const [setProfiles, { loading: saving }] = useMutation<SetCampaignPostProfilesData>(SET_CAMPAIGN_POST_PROFILES);
   const [sendNow, { loading: sending }] = useMutation<SendCampaignPostNowData>(SEND_CAMPAIGN_POST_NOW);
   const [showPreview, setShowPreview] = useState(false);
-  const dirty = choice.profileId !== saved.profileId || choice.enabled !== saved.enabled;
+  const dirty = choice.profileId !== saved.profileId;
   const previewId = choice.profileId || effectiveId;
   const { data: preview, loading: previewing, error: previewError } = useQuery<PreviewCampaignPostData>(
     PREVIEW_CAMPAIGN_POST,
@@ -85,11 +86,10 @@ function KindCard({
   );
   const label = KIND_LABELS[kind];
   const idField = kind === "totals" ? "totalsProfileId" : "listProfileId";
-  const enabledField = kind === "totals" ? "totalsPostingEnabled" : "listPostingEnabled";
 
   const save = async () => {
     const result = (await setProfiles({
-      variables: { campaignId, [idField]: choice.profileId || null, [enabledField]: choice.enabled },
+      variables: { campaignId, [idField]: choice.profileId || null },
     })).data?.setCampaignPostProfiles;
     if (result?.success) {
       toast.success(result.message);
@@ -115,10 +115,12 @@ function KindCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {label}
-          <Badge variant={saved.enabled ? "default" : "outline"}>{saved.enabled ? "On" : "Off"}</Badge>
+          {postingOn !== null && (
+            <Badge variant={postingOn ? "default" : "outline"}>{postingOn ? "On" : "Off"}</Badge>
+          )}
         </CardTitle>
         <CardDescription>
-          {kind === "totals" ? "Today's total, posted to the group on the profile's schedule."
+          {kind === "totals" ? "Today's total and who gave, by name, on the profile's schedule; the shout-out thanks new givers."
             : "Every giver and amount, posted on the profile's schedule (in parts when long). Givers are named, never tagged."}
         </CardDescription>
       </CardHeader>
@@ -131,11 +133,6 @@ function KindCard({
             {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </div>
-        <label className="flex items-center justify-between gap-4 rounded-lg border px-3 py-2">
-          <span className="text-sm">Post the {label.toLowerCase()} to WhatsApp</span>
-          <Switch aria-label={`Post the ${label.toLowerCase()}`} checked={choice.enabled}
-            onCheckedChange={(on) => onChange({ ...choice, enabled: on })} />
-        </label>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void save()} disabled={!dirty || saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Save
@@ -184,8 +181,10 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
   const { data: history, refetch: refetchHistory } = useQuery<CampaignPostHistoryData>(GET_CAMPAIGN_POST_HISTORY, {
     variables: { campaignId, limit: 20 }, skip: !campaignId, fetchPolicy: "cache-and-network",
   });
+  const { data: posting } = useQuery<CampaignPostingStateData>(GET_CAMPAIGN_POSTING_STATE, {
+    variables: { campaignId }, skip: !campaignId, fetchPolicy: "cache-and-network",
+  });
   const [drafts, setDrafts] = useState<Partial<Record<PostProfileKind, Choice>>>({});
-  const { isAdmin } = useUserRole();
 
   if (loading && !data) return <Skeleton className="h-96 w-full" />;
   if (error && !data) {
@@ -200,9 +199,11 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
   if (!state) return null;
 
   const saved: Record<PostProfileKind, Choice> = {
-    totals: { profileId: state.totalsProfileId ?? DEFAULT, enabled: state.totalsPostingEnabled },
-    list: { profileId: state.listProfileId ?? DEFAULT, enabled: state.listPostingEnabled },
+    totals: { profileId: state.totalsProfileId ?? DEFAULT },
+    list: { profileId: state.listProfileId ?? DEFAULT },
   };
+  const postingState = posting?.campaignPostingState;
+  const postingOn = (kind: PostProfileKind) => (postingState ? postingState[kind].on : null);
   const profiles = profilesData?.whatsappPostProfiles ?? [];
   // A refresh after a change; it may be cut short when the tab closes (Apollo rejects with AbortError).
   const refresh = async () => {
@@ -212,6 +213,7 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
 
   return (
     <div className="space-y-6">
+      <CampaignPostingCard campaignId={campaignId} />
       {!state.campaignGroupId && (
         <Alert>
           <AlertCircle />
@@ -224,7 +226,7 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
         {(["totals", "list"] as PostProfileKind[]).map((kind) => {
           const effective = kind === "totals" ? state.effectiveTotalsProfile : state.effectiveListProfile;
           return (
-            <KindCard key={kind} campaignId={campaignId} kind={kind} saved={saved[kind]}
+            <KindCard key={kind} campaignId={campaignId} kind={kind} saved={saved[kind]} postingOn={postingOn(kind)}
               choice={drafts[kind] ?? saved[kind]}
               effectiveId={effective?.id ?? null} effectiveName={effective?.name ?? null}
               options={profiles.filter((p) => p.kind === kind && !p.isChurchDefault).map((p) => ({ id: p.id, name: p.name }))}
@@ -235,28 +237,6 @@ export function CampaignPostProfilesTab({ campaignId }: { campaignId: string }) 
       <p className="text-sm text-muted-foreground">
         Change what a profile posts and when on <Link className="underline" href="/admin/whatsapp-profiles">WhatsApp post profiles</Link>.
       </p>
-
-      <Card data-testid="campaign-tagging">
-        <CardHeader>
-          <CardTitle>Tagging</CardTitle>
-          <CardDescription>
-            Tags (@name) are used in the gift leaderboard and the daily totals post. The long list never tags anyone.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {campaignData?.campaign ? <TaggingSwitch campaign={campaignData.campaign} /> : <Skeleton className="h-14 w-full" />}
-          <p className="text-xs text-muted-foreground">
-            {isAdmin ? (
-              <>
-                The most people tagged in one post is set for the whole church on{" "}
-                <Link className="underline" href="/admin/whatsapp-posts">WhatsApp posts</Link>.
-              </>
-            ) : (
-              "A church admin sets the most people tagged in one post."
-            )}
-          </p>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>
