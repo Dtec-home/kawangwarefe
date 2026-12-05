@@ -151,13 +151,17 @@ When("I send a test to the group now", async ({ page }) => {
 });
 
 Then(
-  "the test post to {string} starts with {string} and tags the {word}",
+  "the test post to {string} starts with {string}, names the {word} and tags them once in the shout-out",
   async ({ backend, world }, group: string, intro: string, key: string) => {
+    // ADR-0023: the list names givers; only the shout-out tags, once per gift.
     const person = seededPerson(world, key);
     const post = await nthPost(backend, group, "totals-now:", 1);
     expect(post.body.startsWith(intro), post.body).toBe(true);
-    expect(post.body).toContain(`@${person.phone}`);
-    expect(post.body).not.toContain(person.name);
+    const [list, shoutOut = ""] = post.body.split("🙏");
+    expect(list).toContain(person.name);
+    expect(list).not.toContain(person.phone);
+    expect(shoutOut).toContain(`@${person.phone}`);
+    expect(post.body.split(`@${person.phone}`)).toHaveLength(2);
     expect(post.mentions).toEqual([person.phone]);
     expect(post.mention_names).toEqual({ [person.phone]: person.name });
   },
@@ -174,9 +178,9 @@ When("the {word} switches off WhatsApp tagging in their profile", async ({ page,
   await expect(toggle).toHaveAttribute("aria-checked", "false");
 });
 
-When("the 23:50 totals post runs", async ({ backend }) => {
-  // The 5-minute scheduler, as at the day's final slot (test posts allow one per 10 minutes).
-  const result = await backend.runJob("scheduled-totals", { at: "23:50" });
+When("the evening totals post runs", async ({ backend }) => {
+  // The 5-minute profile job, as at the church default's evening slot (ADR-0023: 21:00).
+  const result = await backend.runJob("profile-posts", { at: "21:00" });
   expect(result.queued).toBeGreaterThanOrEqual(1);
 });
 
@@ -186,6 +190,7 @@ Then(
     const person = seededPerson(world, key);
     const post = await nthPost(backend, group, "totals:", 1);
     expect(post.body).toContain(person.name);
+    expect(post.body).toContain(`🙏 Thank you ${person.name}`);  // the new gift, thanked by name
     expect(post.body).not.toContain(`@${person.phone}`);
     expect(post.body).not.toContain(person.phone);
     expect(post.mentions).toEqual([]);

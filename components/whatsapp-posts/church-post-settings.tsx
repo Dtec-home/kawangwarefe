@@ -1,7 +1,8 @@
 /**
- * The church-wide totals-post settings (WA-3, US-22/US-23, E3/E8) and the
- * church WhatsApp group used for announcements (E4). Admins only; every
- * campaign follows these unless its own "WhatsApp posts" tab overrides them.
+ * /admin/whatsapp-posts: the church's posting switches on top (ADR-0023:
+ * `ChurchPostingCard`, which also holds the tag cap), then the totals-post
+ * settings (WA-3, US-22/US-23, E3/E8) and the church WhatsApp group used for
+ * announcements (E4). Admins only.
  */
 
 "use client";
@@ -12,7 +13,6 @@ import { AlertCircle } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,23 +29,18 @@ import type { ChurchPostSettings, PostSettings } from "@/lib/whatsapp-posts/type
 
 import { WhatsAppGroupPicker } from "@/components/whatsapp/whatsapp-group-picker";
 
+import { ChurchPostingCard } from "./church-posting-card";
 import { PostSettingsEditor, type ActionResult } from "./post-settings-editor";
 import { SELECT_CLASS } from "./schedule-section";
 
 interface Draft {
   settings: PostSettings;
   groupId: string;
-  /** Typed text, so the box can be cleared while editing; checked on save. */
-  maxMentions: string;
 }
-
-/** A WhatsApp group holds at most 1024 people (the server sends the real ceiling). */
-const FULL_GROUP = 1024;
 
 const fromServer = (s: ChurchPostSettings): Draft => ({
   settings: toSettings(s),
   groupId: s.churchWhatsappGroupId,
-  maxMentions: String(s.maxMentionsPerPost ?? s.maxMentionsCeiling ?? FULL_GROUP),
 });
 
 export function ChurchPostSettingsScreen() {
@@ -80,15 +75,10 @@ export function ChurchPostSettingsScreen() {
 
   const dirty = JSON.stringify(current) !== JSON.stringify(base);
 
-  const ceiling = server?.maxMentionsCeiling ?? FULL_GROUP;
-
+  // The tag cap is saved by the Posting card, the moment it changes; it is not sent from here.
   const save = async (): Promise<ActionResult> => {
-    const most = Number(current.maxMentions);
-    if (current.maxMentions.trim() === "" || !Number.isInteger(most) || most < 0 || most > ceiling) {
-      return { success: false, message: `Tag between 0 and ${ceiling} people in one post.` };
-    }
     const { data: result } = await update({
-      variables: { input: toChurchInput(current.settings, current.groupId, most) },
+      variables: { input: toChurchInput(current.settings, current.groupId) },
     });
     const answer = result?.updateWhatsappPostSettings;
     if (!answer) return { success: false, message: "Could not save the settings" };
@@ -103,8 +93,9 @@ export function ChurchPostSettingsScreen() {
     <div className="space-y-6">
       <PageHeader
         title="WhatsApp posts"
-        description="When the totals post goes to each campaign's WhatsApp group and what it says. Every campaign follows these unless it changes them on its own WhatsApp posts tab."
+        description="What goes to each campaign's WhatsApp group, when, and what it says. Every campaign follows these unless it changes them on its own WhatsApp posts tab."
       />
+      <ChurchPostingCard />
       <PostSettingsEditor
         value={current.settings}
         onChange={(settings) => setDraft({ ...current, settings })}
@@ -143,33 +134,6 @@ export function ChurchPostSettingsScreen() {
               value={current.groupId}
               onChange={(groupId) => setDraft({ ...current, groupId })}
             />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Tagging</CardTitle>
-            <CardDescription>
-              Givers are tagged (@name) in the gift leaderboard and the totals post. The long list never tags anyone.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Label htmlFor="max-mentions">Most people tagged in one post</Label>
-            <Input
-              id="max-mentions"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={ceiling}
-              step={1}
-              className="w-32"
-              value={current.maxMentions}
-              onChange={(e) => setDraft({ ...current, maxMentions: e.target.value })}
-              aria-describedby="max-mentions-help"
-            />
-            <p id="max-mentions-help" className="text-sm text-muted-foreground">
-              From 0 (tag nobody) to {ceiling}, the most people a WhatsApp group can hold. Givers past this number
-              are named without a tag. Tagging many people in every post makes WhatsApp more likely to flag the number.
-            </p>
           </CardContent>
         </Card>
       </PostSettingsEditor>

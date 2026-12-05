@@ -10,7 +10,7 @@ import { knownCampaign, seededPerson, tokenOf } from "../support/campaigns";
 const CREATE = `mutation($i: WhatsAppPostProfileInput!) {
   createWhatsappPostProfile(input: $i) { success message profile { id } } }`;
 const ATTACH = `mutation($c: ID!, $l: ID) {
-  setCampaignPostProfiles(campaignId: $c, listProfileId: $l, listPostingEnabled: true) { success message } }`;
+  setCampaignPostProfiles(campaignId: $c, listProfileId: $l) { success message } }`;
 
 When("I open Admin → Post profiles", async ({ page }) => {
   await page.goto("/admin");
@@ -45,12 +45,11 @@ Then(
 );
 
 When(
-  "I choose the long-list profile {string}, switch the long list on and save",
+  "I choose the long-list profile {string} and save",
   async ({ page }, name: string) => {
     const card = page.getByTestId("post-card-list");
     await expect(card.getByLabel("Profile", { exact: true }).locator("option", { hasText: name })).toHaveCount(1);
     await card.getByLabel("Profile", { exact: true }).selectOption({ label: name });
-    await card.getByRole("switch", { name: "Post the long list" }).click();
     await card.getByRole("button", { name: "Save", exact: true }).click();
   },
 );
@@ -113,6 +112,8 @@ Given(
     expect(result.success, result.message).toBe(true);
     const attached = await backend.graphql(ATTACH, { c: knownCampaign(world, title).id, l: result.profile.id }, token);
     expect(attached.data.setCampaignPostProfiles.success).toBe(true);
+    // ADR-0023: the campaign's long list is on by default; the church switch decides.
+    await backend.runJob("posting", { list_enabled: true });
   },
 );
 

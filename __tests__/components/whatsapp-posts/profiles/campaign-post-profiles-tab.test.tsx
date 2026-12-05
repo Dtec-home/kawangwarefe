@@ -1,4 +1,4 @@
-/** S6: a campaign's WhatsApp posts tab — pick profiles, switches, preview, send now, history. */
+/** S6 + ADR-0023: a campaign's WhatsApp posts tab — Posting card, pick profiles, preview, send now, history. */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MockedProvider, type MockedResponse } from '@apollo/client/testing/react'
@@ -19,8 +19,10 @@ import {
   SEND_CAMPAIGN_POST_NOW,
   SET_CAMPAIGN_POST_PROFILES,
 } from '@/lib/graphql/post-profiles'
+import { GET_CAMPAIGN_POSTING_STATE } from '@/lib/graphql/whatsapp-posting'
 
 import { campaign as campaignFixture } from '../../campaigns/s1_ui_a/fixtures'
+import { decision, postingState } from '../../../lib/whatsapp-posts/fixtures'
 
 afterEach(() => {
   cleanup()
@@ -68,24 +70,32 @@ const historyMock = (rows: unknown[] = []): MockedResponse => ({
   maxUsageCount: 5,
 })
 
-function renderTab(mocks: MockedResponse[]) {
-  return render(<MockedProvider mocks={mocks}><CampaignPostProfilesTab campaignId="9" /></MockedProvider>)
+const postingMock = (s = postingState()): MockedResponse => ({
+  request: { query: GET_CAMPAIGN_POSTING_STATE, variables: { campaignId: '9' } },
+  result: { data: { campaignPostingState: s } },
+  maxUsageCount: 5,
+})
+
+function renderTab(mocks: MockedResponse[], posting = postingMock()) {
+  return render(<MockedProvider mocks={[posting, ...mocks]}><CampaignPostProfilesTab campaignId="9" /></MockedProvider>)
 }
 
 describe('CampaignPostProfilesTab', () => {
-  it('shows both posts with the church defaults and the switches', async () => {
+  it('shows the Posting card, then both posts with the church defaults and what the server says', async () => {
     renderTab([campaignMock, stateMock(), profilesMock, historyMock()])
+    expect(await screen.findByTestId('campaign-posting')).toBeInTheDocument()
     const list = await screen.findByTestId('post-card-list')
-    expect(within(list).getByText('Off')).toBeInTheDocument()
+    expect(await within(list).findByText('Off')).toBeInTheDocument()
+    expect(within(list).queryByRole('switch')).toBeNull()  // switched only on the Posting card
     await waitFor(() => expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Church default (Church default — long list)', 'Nightly list']))
     expect(within(screen.getByTestId('post-card-totals')).getByText('On')).toBeInTheDocument()
     expect(screen.getByText('Nothing posted yet.')).toBeInTheDocument()
   })
 
-  it('attaches a long-list profile and switches the list on', async () => {
+  it('attaches a long-list profile, sending only the profile', async () => {
     const save: MockedResponse = {
-      request: { query: SET_CAMPAIGN_POST_PROFILES, variables: { campaignId: '9', listProfileId: '5', listPostingEnabled: true } },
+      request: { query: SET_CAMPAIGN_POST_PROFILES, variables: { campaignId: '9', listProfileId: '5' } },
       result: { data: { setCampaignPostProfiles: { success: true, message: 'WhatsApp posts for this campaign saved.' } } },
     }
     renderTab([campaignMock, stateMock(), profilesMock, historyMock(), save,
@@ -93,7 +103,6 @@ describe('CampaignPostProfilesTab', () => {
     const list = await screen.findByTestId('post-card-list')
     await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(2))
     fireEvent.change(within(list).getByLabelText('Profile'), { target: { value: '5' } })
-    fireEvent.click(within(list).getByRole('switch', { name: 'Post the long list' }))
     fireEvent.click(within(list).getByRole('button', { name: /Save/ }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('WhatsApp posts for this campaign saved.'))
   })
@@ -131,13 +140,15 @@ describe('CampaignPostProfilesTab', () => {
     expect(row).toHaveTextContent('sent')
   })
 
-  it('has the campaign tagging switch, says the long list never tags, and links admins to the church cap', async () => {
-    renderTab([campaignMock, stateMock(), profilesMock, historyMock()])
-    const card = await screen.findByTestId('campaign-tagging')
-    expect(await within(card).findByRole('switch', { name: 'Tag givers in group posts' })).toBeChecked()
-    expect(within(card).getByText(/The long list never tags anyone/)).toBeInTheDocument()
+  it('has the tagging switch on the Posting card, says the long list never tags, and links admins to the church', async () => {
+    renderTab([campaignMock, stateMock(), profilesMock, historyMock()],
+      postingMock(postingState({ tagging: decision() })))
+    const card = await screen.findByTestId('campaign-posting')
+    expect(await within(card).findByRole('switch', { name: 'Tag givers in the shout-out' })).toBeChecked()
+    expect(card).toHaveTextContent('The long list never tags.')
     expect(within(card).getByRole('link', { name: 'WhatsApp posts' })).toHaveAttribute('href', '/admin/whatsapp-posts')
     expect(screen.getByTestId('post-card-list')).toHaveTextContent('Givers are named, never tagged.')
+    expect(screen.queryByTestId('campaign-tagging')).toBeNull()
   })
 
   it('warns when the campaign has no group', async () => {

@@ -14,8 +14,10 @@ Feature: WhatsApp post profiles for the daily totals and the long list
     And I create a long-list profile "Nightly list" posting once a day at "21:00" sorted by name
     Then I am told "Post profile saved."
     And the long-list profiles include "Nightly list" used by 0 campaigns
-    When I open the "WhatsApp posts" tab of the campaign "Shamba Land"
-    And I choose the long-list profile "Nightly list", switch the long list on and save
+    When I open Admin → WhatsApp posts
+    And I switch on "Long list" for the church
+    And I open the "WhatsApp posts" tab of the campaign "Shamba Land"
+    And I choose the long-list profile "Nightly list" and save
     Then I am told "WhatsApp posts for this campaign saved."
     When I preview the long list
     Then the long-list preview names the member with "500"

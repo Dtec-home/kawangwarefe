@@ -25,10 +25,11 @@ import {
   PREVIEW_TOTALS_POST,
   UPDATE_WHATSAPP_POST_SETTINGS,
 } from '@/lib/graphql/whatsapp-posts'
+import { GET_WHATSAPP_POSTING_SETTINGS, UPDATE_WHATSAPP_POSTING_SETTINGS } from '@/lib/graphql/whatsapp-posting'
 import { toChurchInput, toFullOverrideInput, toSettings } from '@/lib/whatsapp-posts/inputs'
 
 import { listItem } from '../campaigns/s1_ui_a/fixtures'
-import { PREVIEW_TEXT, church } from '../../lib/whatsapp-posts/fixtures'
+import { PREVIEW_TEXT, church, postingSettings } from '../../lib/whatsapp-posts/fixtures'
 
 afterEach(() => {
   cleanup()
@@ -68,9 +69,15 @@ const previewMock = (input = toFullOverrideInput(toSettings(church()))): MockedR
   maxUsageCount: 10,
 })
 
+const postingMock: MockedResponse = {
+  request: { query: GET_WHATSAPP_POSTING_SETTINGS },
+  result: { data: { whatsappPostingSettings: postingSettings() } },
+  maxUsageCount: 5,
+}
+
 function renderPage(mocks: MockedResponse[]) {
   return render(
-    <MockedProvider mocks={mocks}>
+    <MockedProvider mocks={[postingMock, ...mocks]}>
       <WhatsAppPostsPage />
     </MockedProvider>,
   )
@@ -104,7 +111,7 @@ describe('Church WhatsApp posts page', () => {
 
   it('saves every setting with the chosen group', async () => {
     const draft = toSettings(church())
-    const input = toChurchInput({ ...draft, introText: 'Karibu' }, '120363002@g.us', 1024)
+    const input = toChurchInput({ ...draft, introText: 'Karibu' }, '120363002@g.us')
     const saved = church({ introText: 'Karibu', churchWhatsappGroupId: '120363002@g.us' })
     const save: MockedResponse = {
       request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
@@ -119,7 +126,7 @@ describe('Church WhatsApp posts page', () => {
   })
 
   it('shows the server refusal', async () => {
-    const input = toChurchInput(toSettings(church()), '', 1024)
+    const input = toChurchInput(toSettings(church()), '')
     const save: MockedResponse = {
       request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
       result: { data: { updateWhatsappPostSettings: { __typename: 'WhatsAppPostSettingsResult', success: false, message: 'The window must start before it ends.', settings: null } } },
@@ -130,28 +137,29 @@ describe('Church WhatsApp posts page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The window must start before it ends.')
   })
 
-  it('saves the most people tagged in one post', async () => {
-    const input = toChurchInput(toSettings(church()), '', 200)
-    const saved = church({ maxMentionsPerPost: 200 })
+  it('saves the most people tagged in one post on its own, from the Posting card', async () => {
     const save: MockedResponse = {
-      request: { query: UPDATE_WHATSAPP_POST_SETTINGS, variables: { input } },
-      result: { data: { updateWhatsappPostSettings: { __typename: 'WhatsAppPostSettingsResult', success: true, message: 'WhatsApp post settings saved.', settings: saved } } },
+      request: { query: UPDATE_WHATSAPP_POSTING_SETTINGS, variables: { input: { maxMentionsPerPost: 200 } } },
+      result: { data: { updateWhatsappPostingSettings: { __typename: 'WhatsAppPostingSettingsResult', success: true,
+        message: 'Saved.', settings: postingSettings({ maxMentionsPerPost: 200 }) } } },
     }
     renderPage([settingsMock(), campaignsMock(), groupsOk, previewMock(), save])
     const box = await screen.findByLabelText('Most people tagged in one post')
     expect(box).toHaveValue(1024)
-    expect(screen.getByText(/The long list never tags anyone/)).toBeInTheDocument()
+    expect(screen.getByTestId('church-posting')).toHaveTextContent('The long list never tags.')
     fireEvent.change(box, { target: { value: '200' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('WhatsApp post settings saved.'))
+    fireEvent.blur(box)
+    await waitFor(() => expect(box).toHaveValue(200))
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('refuses a tag cap above a full WhatsApp group without calling the server', async () => {
     renderPage([settingsMock(), campaignsMock(), groupsOk, previewMock()])
     const box = await screen.findByLabelText('Most people tagged in one post')
     fireEvent.change(box, { target: { value: '5000' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Tag between 0 and 1024 people in one post.')
+    fireEvent.blur(box)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Most people tagged in one post: a whole number from 0 to 1024.'))
+    expect(box).toHaveValue(1024)
   })
 
   it('explains the preview needs a campaign', async () => {
