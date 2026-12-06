@@ -48,6 +48,7 @@ import { AdminLayout } from "@/components/layouts/admin-layout";
 import { PayerRecordOffer, type PayerRecord } from "@/components/members/payer-record-offer";
 import { MemberPhonesDialog } from "@/components/members/phones/member-phones-dialog";
 import { MemberRowMenu } from "@/components/members/member-row-menu";
+import { MemberFamilyDialog } from "@/components/members/family/member-family-dialog";
 import { AdminProtectedRoute } from "@/components/auth/admin-protected-route";
 import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { useTour } from "@/hooks/use-tour";
@@ -690,6 +691,7 @@ function ManageDepartmentIdsDialog({
 function MembersPageContent() {
   const { isAdmin, isTreasurer } = useUserRole();
   const canMerge = isAdmin || isTreasurer;  // F3
+  const [familyOf, setFamilyOf] = useState<{ id: string; fullName: string } | null>(null);  // ADR-0026
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(0);
@@ -998,6 +1000,7 @@ function MembersPageContent() {
                               <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                             )}
                             <MemberRowMenu member={member} canMerge={canMerge} variant="outline"
+                              onFamily={canMerge ? setFamilyOf : undefined}
                               onToggleStatus={handleToggleStatus} onDelete={handleDelete} />
                           </div>
                         </>
@@ -1077,6 +1080,7 @@ function MembersPageContent() {
                                     </Button>
                                   </Link>
                                   <MemberRowMenu member={member} canMerge={canMerge}
+                                    onFamily={canMerge ? setFamilyOf : undefined}
                                     onToggleStatus={handleToggleStatus} onDelete={handleDelete} />
                                 </div>
                               </td>
@@ -1109,6 +1113,14 @@ function MembersPageContent() {
           </CardContent>
         </Card>
 
+        {familyOf && (
+          <MemberFamilyDialog
+            open
+            onOpenChange={(open) => !open && setFamilyOf(null)}
+            memberId={familyOf.id}
+            memberName={familyOf.fullName}
+          />
+        )}
       </div>
     </AdminLayout>
   );

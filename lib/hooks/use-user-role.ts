@@ -81,6 +81,7 @@ interface UserRoleInfo {
 export type AdminFeature =
   | "members"
   | "member-merge"
+  | "family-links"
   | "reports"
   | "category-admins"
   | "categories"
@@ -180,6 +181,8 @@ export function useUserRole() {
       // F3: merging two people's records is for an admin or a treasurer only
       // (the backend refuses everyone else; a pastor is staff but may not).
       if (feature === "member-merge") return !!(roleInfo.isAdmin || roleInfo.isTreasurer);
+      // ADR-0026: linking parents and children for others, and the family list import.
+      if (feature === "family-links") return !!(roleInfo.isAdmin || roleInfo.isTreasurer);
 
       // Full staff can access everything (incl. expenses — treasurer/admin are
       // staff, and the recorder workspace — RR-9)

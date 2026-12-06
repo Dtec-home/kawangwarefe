@@ -47,6 +47,7 @@ import {
   GitMerge,
   History,
   Upload,
+  Baby,
   ClipboardList,
   ArrowLeftRight,
 } from "lucide-react";
@@ -103,6 +104,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             { name: "Merge duplicates", href: "/admin/members/merge",  icon: GitMerge, feature: "member-merge" },
             { name: "Recent merges",    href: "/admin/members/merges", icon: History,  feature: "member-merge" },
             { name: "Import",           href: "/admin/members/import", icon: Upload,   feature: "members" },
+            { name: "Families",         href: "/admin/members/family-import", icon: Baby, feature: "family-links" },
           ],
         },
         { name: "Record giving", href: "/record",              icon: NotebookPen,     feature: "record" },

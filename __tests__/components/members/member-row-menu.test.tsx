@@ -47,4 +47,21 @@ describe('MemberRowMenu', () => {
 
     expect(await screen.findByRole('menuitem', { name: 'Activate' })).toBeInTheDocument()
   })
+
+  it('offers Family… when allowed and opens it for this member (ADR-0026)', async () => {
+    const onFamily = vi.fn()
+    render(<MemberRowMenu member={mary} canMerge onFamily={onFamily} onToggleStatus={vi.fn()} onDelete={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Mary Wanjiku' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Family/ }))
+    expect(onFamily).toHaveBeenCalledWith(mary)
+  })
+
+  it('has no Family… without the handler', async () => {
+    render(<MemberRowMenu member={mary} canMerge={false} onToggleStatus={vi.fn()} onDelete={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Mary Wanjiku' }))
+    expect(await screen.findByRole('menuitem', { name: 'Deactivate' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Family/ })).toBeNull()
+  })
 })
