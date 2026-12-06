@@ -100,6 +100,7 @@ export function report(overrides: Partial<DepartmentReport> = {}): DepartmentRep
     comments: [],
     financial: statement(),
     liveFinancial: null,
+    childrenPaidFor: [],
     carryForwardCandidates: [],
     myRole: "leader",
     writingOnBehalfOf: null,

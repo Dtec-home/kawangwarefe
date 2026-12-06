@@ -10,6 +10,9 @@
 
 import { useState } from "react";
 import { useQuery, useLazyQuery, useMutation } from "@apollo/client/react";
+import { ChildSplitPanel } from "@/components/family-giving/child-split-panel";
+import { MemberSearch, type PickedMember } from "@/components/members/family/member-search";
+import { childSplitInput, childSplitProblem, type ChildSplit } from "@/lib/family-giving/split";
 import { AUTO_SPLIT, NO_PURPOSE, allocationIsValid, purposeChoice, purposeIdForApi } from "@/lib/c2b/allocation-rules";
 import {
   GET_C2B_TRANSACTIONS,
@@ -101,6 +104,8 @@ interface AllocationRow {
   categoryId: string;
   purposeId: string;
   amount: string;
+  /** Giving for children (ADR-0026) */
+  childSplit?: ChildSplit;
 }
 
 interface StaleMpesaTransaction {
@@ -312,6 +317,8 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
   const [allocations, setAllocations] = useState<AllocationRow[]>([
     newRow(transaction.transAmount),
   ]);
+  /** The member who paid, when the admin knows (otherwise the payer's phone decides). */
+  const [payer, setPayer] = useState<PickedMember | null>(null);
 
   const updateRow = (rowId: string, patch: Partial<AllocationRow>) => {
     setAllocations((prev) =>
@@ -339,8 +346,9 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
   const allRowsValid = allocations.every((a) =>
     allocationIsValid(a, categories.find((c) => c.id === a.categoryId)),
   );
+  const splitProblem = allocations.map((a) => childSplitProblem(a.childSplit, a.amount)).find(Boolean) ?? null;
 
-  const canResolve = isExact && allRowsValid;
+  const canResolve = isExact && allRowsValid && !splitProblem;
 
   const [resolveC2B, { loading }] = useMutation<{
     resolveUnmatchedC2b: { success: boolean; message: string };
@@ -365,7 +373,9 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
           categoryId: a.categoryId,
           amount: parseFloat(a.amount),
           purposeId: purposeIdForApi(a.purposeId),
+          ...childSplitInput(payer ? a.childSplit : undefined),
         })),
+        memberId: payer?.id ?? null,
       },
     });
   };
@@ -413,6 +423,23 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
             </div>
           </div>
 
+          {/* Who paid (optional): needed to share a children's purpose between their children */}
+          <div className="space-y-2">
+            {payer ? (
+              <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+                <span>
+                  Paid by <span className="font-medium">{payer.fullName}</span>
+                  {payer.memberNumber ? ` (#${payer.memberNumber})` : ""}
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => setPayer(null)}>
+                  Change
+                </Button>
+              </div>
+            ) : (
+              <MemberSearch id="c2b-payer" label="Paid by (optional)" onPick={setPayer} />
+            )}
+          </div>
+
           {/* Allocation rows */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -432,6 +459,26 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
                 onRemove={() => removeRow(row.rowId)}
               />
             ))}
+            {payer &&
+              allocations.map((row, index) =>
+                row.purposeId && purposeIdForApi(row.purposeId) ? (
+                  <ChildSplitPanel
+                    key={`split-${row.rowId}-${row.purposeId}`}
+                    idPrefix={`c2b-split-${index}`}
+                    purposeId={purposeIdForApi(row.purposeId) as string}
+                    amount={row.amount}
+                    value={row.childSplit}
+                    onChange={(childSplit) => updateRow(row.rowId, { childSplit })}
+                    parentId={payer.id}
+                    whose="their"
+                  />
+                ) : null
+              )}
+            {splitProblem && (
+              <p role="alert" className="text-sm text-destructive">
+                {splitProblem}
+              </p>
+            )}
           </div>
 
           {/* Budget bar */}

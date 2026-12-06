@@ -199,7 +199,17 @@ export interface DepartmentReport extends DepartmentReportDraft {
   financial: FinancialStatement;
   /** Treasurer/staff only, when frozen (US-15); null otherwise. */
   liveFinancial: FinancialStatement | null;
+  /** ADR-0026: per children's purpose, how many children were paid for (no names). */
+  childrenPaidFor?: ReportChildrenPaidFor[];
   carryForwardCandidates: ReportItem[];
+}
+
+export interface ReportChildrenPaidFor {
+  purposeId: string;
+  purposeName: string;
+  children: number;
+  gifts: number;
+  total: string;
 }
 
 /** The slice of a report a tracker row or "My reports" card shows. */

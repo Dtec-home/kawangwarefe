@@ -165,6 +165,13 @@ export const DEPARTMENT_REPORT_FIELDS = gql`
     liveFinancial {
       ...FinancialStatementFields
     }
+    childrenPaidFor {
+      purposeId
+      purposeName
+      children
+      gifts
+      total
+    }
     carryForwardCandidates {
       ...ReportItemFields
     }

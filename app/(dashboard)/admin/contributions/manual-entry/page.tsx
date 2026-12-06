@@ -464,6 +464,7 @@ function ManualContributionPageContent() {
                 onChange={setContributions}
                 phoneNumber={walkIn ? undefined : phoneNumber}
                 giver="other"
+                parentId={walkIn || isGuest ? null : (member?.id ?? null)}
               />
 
               {/* Old paper-book number — the system issues the real receipt */}

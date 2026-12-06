@@ -9,6 +9,7 @@ vi.mock('next/navigation', async () => {
 
 // Mock Apollo
 vi.mock('@apollo/client/react', () => ({
+  useLazyQuery: () => [vi.fn(), { data: undefined, loading: false, error: undefined }],
   useQuery: vi.fn().mockImplementation(() => ({
     data: {
       departmentPurposes: [

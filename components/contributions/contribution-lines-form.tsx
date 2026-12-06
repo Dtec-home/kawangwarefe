@@ -17,6 +17,9 @@ import {
 } from "@/components/forms/multi-category-selector";
 import { formatKes } from "@/lib/receipts/format";
 import { LineCampaignFields } from "@/components/campaigns/give/line-campaign-fields";
+import { LineChildSplits } from "@/components/family-giving/line-child-splits";
+import { childSplitInput, childSplitProblem } from "@/lib/family-giving/split";
+import type { ChildShareInput } from "@/lib/graphql/child-giving";
 
 export type { CategoryAmount };
 
@@ -31,6 +34,8 @@ export interface ManualCategoryAmountInput {
   memberIdentifier: string | null;
   campaignId?: string;
   championCode?: string;
+  childAllocations?: ChildShareInput[];
+  forMyself?: boolean;
 }
 
 export type ContributionLinesValidation =
@@ -53,6 +58,10 @@ export function validateContributionLines(lines: CategoryAmount[]): Contribution
     if (!line.amount || parseFloat(line.amount) < 1) {
       return { ok: false, error: "Each amount must be at least KES 1.00" };
     }
+    const splitProblem = childSplitProblem(line.childSplit, line.amount);
+    if (splitProblem) {
+      return { ok: false, error: splitProblem };
+    }
   }
   return { ok: true, lines: cleaned };
 }
@@ -67,6 +76,8 @@ export function toManualCategoryInputs(lines: CategoryAmount[]): ManualCategoryA
     // Campaign fields only when set, so untagged lines keep their old shape.
     ...(c.campaignId ? { campaignId: c.campaignId } : {}),
     ...(c.championCode ? { championCode: c.championCode } : {}),
+    // Giving for children: only when the giver changed the equal split.
+    ...childSplitInput(c.childSplit),
   }));
 }
 
@@ -88,6 +99,8 @@ interface ContributionLinesFormProps {
   giver?: "self" | "other";
   /** Show a running total under the lines */
   showTotal?: boolean;
+  /** The giver's member id (staff lookup), for the "For their children" panel */
+  parentId?: string | null;
 }
 
 export function ContributionLinesForm({
@@ -97,6 +110,7 @@ export function ContributionLinesForm({
   label = "Departments *",
   showTotal = false,
   giver = "self",
+  parentId,
 }: ContributionLinesFormProps) {
   const total = contributionLinesTotal(lines);
   return (
@@ -105,6 +119,8 @@ export function ContributionLinesForm({
       <MultiCategorySelector contributions={lines} onChange={onChange} phoneNumber={phoneNumber} giver={giver} />
       {/* fundraising-hook: tag lines with a campaign (S1-UI-B) */}
       <LineCampaignFields lines={lines} onChange={onChange} />
+      {/* family-giving: share a children's purpose between the giver's children (ADR-0026) */}
+      {parentId && <LineChildSplits lines={lines} onChange={onChange} parentId={parentId} whose="their" />}
       {showTotal && (
         <div
           className="flex items-center justify-between rounded-lg bg-muted px-4 py-3"

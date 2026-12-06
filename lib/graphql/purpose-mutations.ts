@@ -15,6 +15,7 @@ export const GET_ADMIN_DEPARTMENT_PURPOSES = gql`
       description
       isActive
       trustFundOverride
+      givesForChildren
     }
   }
 `;

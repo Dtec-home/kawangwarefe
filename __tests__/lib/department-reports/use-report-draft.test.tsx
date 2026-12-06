@@ -45,7 +45,7 @@ const fullReport = {
     startDate: "2025-07-01", endDate: "2026-06-30", dueDate: "2026-07-31", status: "open",
   },
   department: { __typename: "ContributionCategoryType", id: "7", name: "Youth", code: "YOUTH" },
-  comments: [], financial: statement, liveFinancial: null, carryForwardCandidates: [],
+  comments: [], financial: statement, liveFinancial: null, childrenPaidFor: [], carryForwardCandidates: [],
   myRole: "leader", writingOnBehalfOf: null, preparedLine: null, canManageWriters: false, writers: [],
 };
 

@@ -5,6 +5,7 @@
 
 "use client";
 
+import type { ChildSplit } from "@/lib/family-giving/split";
 import React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ export interface CategoryAmount {
   campaignId?: string;
   /** Campaign champion code the gift came through. */
   championCode?: string;
+  /** Giving for children (ADR-0026): how this line is shared between the giver's children. */
+  childSplit?: ChildSplit;
 }
 
 interface MultiCategorySelectorProps {

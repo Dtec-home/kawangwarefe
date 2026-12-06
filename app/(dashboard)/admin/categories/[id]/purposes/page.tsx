@@ -1,5 +1,7 @@
 "use client";
 
+import { PurposeChildrenControls } from "@/components/family-giving/purpose-children-controls";
+import { useUserRole } from "@/lib/hooks/use-user-role";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -48,6 +50,8 @@ interface Purpose {
   isActive: boolean;
   /** null = inherit the department's trust/local flag */
   trustFundOverride?: boolean | null;
+  /** ADR-0026: a parent's gift is shared between their children */
+  givesForChildren?: boolean;
 }
 
 const STATEMENT_COLUMN_HELP =
@@ -158,6 +162,7 @@ export default function DepartmentPurposesPage() {
   const [allocSuccess, setAllocSuccess] = useState("");
   const [allocError, setAllocError] = useState("");
 
+  const { isAdmin, isTreasurer } = useUserRole();
   const { data, loading, refetch } = useQuery<PurposesData>(GET_ADMIN_DEPARTMENT_PURPOSES, {
     skip: !categoryId,
     variables: { categoryId, isActive: null },
@@ -672,6 +677,13 @@ export default function DepartmentPurposesPage() {
                           {purpose.description && (
                             <div className="text-sm text-muted-foreground mt-1">{purpose.description}</div>
                           )}
+                          <PurposeChildrenControls
+                            purposeId={purpose.id}
+                            purposeName={purpose.name}
+                            givesForChildren={!!purpose.givesForChildren}
+                            canSwitch={isAdmin || isTreasurer}
+                            onChanged={() => void refetch()}
+                          />
                         </div>
                       )}
 

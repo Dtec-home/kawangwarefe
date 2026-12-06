@@ -126,6 +126,7 @@ export const GET_MY_CONTRIBUTIONS = gql`
       contributionGroupId
       purposeName
       routedGroupName
+      forChild
       member {
         id
         fullName
