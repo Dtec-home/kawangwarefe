@@ -29,7 +29,10 @@ import type {
   ReportingPeriod,
   ReportingPeriodInput,
   ReportingPeriodResult,
+  ReportWriter,
+  ReportWriterResult,
   TrackerRow,
+  WriterCandidate,
 } from "@/lib/department-reports/types";
 
 // ── Fragments ────────────────────────────────────────────────────────────
@@ -114,6 +117,30 @@ export const DEPARTMENT_REPORT_DRAFT_FIELDS = gql`
   ${REPORT_ITEM_FIELDS}
 `;
 
+export const REPORT_WRITER_FIELDS = gql`
+  fragment ReportWriterFields on ReportWriter {
+    id
+    periodId
+    departmentId
+    departmentName
+    member {
+      id
+      fullName
+      memberNumber
+    }
+    onBehalfOf {
+      id
+      fullName
+      memberNumber
+    }
+    forDepartment
+    onBehalfOfLabel
+    assignedBy
+    assignedAt
+    active
+  }
+`;
+
 export const DEPARTMENT_REPORT_FIELDS = gql`
   fragment DepartmentReportFields on DepartmentReport {
     ...DepartmentReportDraftFields
@@ -141,8 +168,16 @@ export const DEPARTMENT_REPORT_FIELDS = gql`
     carryForwardCandidates {
       ...ReportItemFields
     }
+    myRole
+    writingOnBehalfOf
+    preparedLine
+    canManageWriters
+    writers {
+      ...ReportWriterFields
+    }
   }
   ${DEPARTMENT_REPORT_DRAFT_FIELDS}
+  ${REPORT_WRITER_FIELDS}
   ${REPORTING_PERIOD_FIELDS}
   ${FINANCIAL_STATEMENT_FIELDS}
 `;
@@ -170,6 +205,8 @@ export const TRACKER_ROW_FIELDS = gql`
     overdue
     progress
     leaderNames
+    writerNames
+    canManageWriters
   }
   ${REPORTING_PERIOD_FIELDS}
 `;
@@ -517,5 +554,98 @@ export const REOPEN_DEPARTMENT_REPORT: TypedDocumentNode<
     }
   }
   ${DEPARTMENT_REPORT_FIELDS}
+  ${REPORT_ERROR_FIELDS}
+`;
+
+// ── Report writers (ADR-0024) ────────────────────────────────────────────
+
+const WRITER_RESULT = `
+  __typename
+  ... on ReportWriter {
+    ...ReportWriterFields
+  }
+  ... on ReportError {
+    ...ReportErrorFields
+  }
+`;
+
+export function isReportWriter(value: ReportWriterResult | null | undefined): value is ReportWriter {
+  return value?.__typename === "ReportWriter";
+}
+
+/** Active writers of a period, optionally one department (staff see all, a leader their own). */
+export const GET_REPORT_WRITERS: TypedDocumentNode<
+  { reportWriters: ReportWriter[] },
+  { periodId: string; departmentId?: string | null }
+> = gql`
+  query GetReportWriters($periodId: ID!, $departmentId: ID) {
+    reportWriters(periodId: $periodId, departmentId: $departmentId) {
+      ...ReportWriterFields
+    }
+  }
+  ${REPORT_WRITER_FIELDS}
+`;
+
+/** The reports the caller writes on someone else's behalf, in the open period. */
+export const GET_MY_WRITING_ASSIGNMENTS: TypedDocumentNode<
+  { myWritingAssignments: ReportWriter[] },
+  Record<string, never>
+> = gql`
+  query GetMyWritingAssignments {
+    myWritingAssignments {
+      ...ReportWriterFields
+    }
+  }
+  ${REPORT_WRITER_FIELDS}
+`;
+
+export const GET_REPORT_WRITER_CANDIDATES: TypedDocumentNode<
+  { reportWriterCandidates: WriterCandidate[] },
+  { departmentId: string; search: string }
+> = gql`
+  query GetReportWriterCandidates($departmentId: ID!, $search: String!) {
+    reportWriterCandidates(departmentId: $departmentId, search: $search) {
+      id
+      fullName
+      memberNumber
+    }
+  }
+`;
+
+export const ASSIGN_REPORT_WRITER: TypedDocumentNode<
+  { assignReportWriter: ReportWriterResult },
+  { periodId: string; departmentId: string; memberId: string; onBehalfOfId?: string | null; forDepartment?: boolean }
+> = gql`
+  mutation AssignReportWriter(
+    $periodId: ID!
+    $departmentId: ID!
+    $memberId: ID!
+    $onBehalfOfId: ID
+    $forDepartment: Boolean! = false
+  ) {
+    assignReportWriter(
+      periodId: $periodId
+      departmentId: $departmentId
+      memberId: $memberId
+      onBehalfOfId: $onBehalfOfId
+      forDepartment: $forDepartment
+    ) {
+      ${WRITER_RESULT}
+    }
+  }
+  ${REPORT_WRITER_FIELDS}
+  ${REPORT_ERROR_FIELDS}
+`;
+
+export const REVOKE_REPORT_WRITER: TypedDocumentNode<
+  { revokeReportWriter: ReportWriterResult },
+  { id: string }
+> = gql`
+  mutation RevokeReportWriter($id: ID!) {
+    revokeReportWriter(id: $id) {
+      ${WRITER_RESULT}
+    }
+  }
+  ${REPORT_WRITER_FIELDS}
   ${REPORT_ERROR_FIELDS}
 `;

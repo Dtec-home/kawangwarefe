@@ -34,6 +34,7 @@ const GET_CURRENT_USER_ROLE = gql`
       isClerk
       adminCategoryIds
       ledDepartmentIds
+      writesReports
       adminGroupNames
       adminCategories {
         id
@@ -72,6 +73,7 @@ const staffRoleMock = {
         isTreasurer: false,
         adminCategoryIds: [],
         ledDepartmentIds: [],
+        writesReports: false,
         isClerk: false,
         adminGroupNames: [],
         adminCategories: [],
@@ -97,6 +99,7 @@ const contentAdminMock = {
         isTreasurer: false,
         adminCategoryIds: [],
         ledDepartmentIds: [],
+        writesReports: false,
         isClerk: false,
         adminGroupNames: [],
         adminCategories: [],
@@ -122,6 +125,7 @@ const categoryAdminMock = {
         isTreasurer: false,
         adminCategoryIds: ['cat-1'],
         ledDepartmentIds: ['cat-1'],
+        writesReports: false,
         isClerk: false,
         adminGroupNames: [],
         adminCategories: [{ id: 'cat-1', name: 'Tithe', code: 'TITHE', description: '' }],
@@ -147,6 +151,7 @@ const unauthMock = {
         isTreasurer: false,
         adminCategoryIds: [],
         ledDepartmentIds: [],
+        writesReports: false,
         isClerk: false,
         adminGroupNames: [],
         adminCategories: [],
@@ -172,6 +177,7 @@ const groupAdminMock = {
         isTreasurer: false,
         adminCategoryIds: [],
         ledDepartmentIds: [],
+        writesReports: false,
         isClerk: false,
         adminGroupNames: ['Youth'],
         adminCategories: [],
@@ -198,6 +204,7 @@ function roleMock(overrides: Record<string, unknown>) {
           isTreasurer: false,
           adminCategoryIds: [],
           ledDepartmentIds: [],
+          writesReports: false,
           isClerk: false,
           adminGroupNames: [],
           adminCategories: [],
@@ -632,6 +639,27 @@ describe('clerk role (R4)', () => {
     for (const f of ['overview', 'contributions', 'members', 'reports', 'expenses', 'messaging', 'content', 'c2b-transactions', 'record', 'receipts', 'campaigns', 'pledges', 'categories', 'category-admins', 'leaders'] as const) {
       expect(result.current.canAccessFeature(f)).toBe(false)
     }
+  })
+
+  it('a named report writer (ADR-0024) reaches department reports and nothing else', async () => {
+    const { result } = renderHook(() => useUserRole(), {
+      wrapper: makeWrapper([roleMock({ writesReports: true })]),
+    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.writesReports).toBe(true)
+    expect(result.current.canAccessFeature('department-reports')).toBe(true)
+    expect(result.current.canAccessAdmin).toBe(false)
+    for (const f of ['overview', 'contributions', 'members', 'expenses', 'c2b-transactions'] as const) {
+      expect(result.current.canAccessFeature(f)).toBe(false)
+    }
+  })
+
+  it('a clerk who is also a report writer is not a pure clerk', async () => {
+    const { result } = renderHook(() => useUserRole(), {
+      wrapper: makeWrapper([roleMock({ isClerk: true, writesReports: true })]),
+    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.isPureClerk).toBe(false)
   })
 
   it('a clerk who also leads a department is not a pure clerk', async () => {

@@ -23,6 +23,7 @@ import {
   NotebookPen,
   HandCoins,
   Trophy,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -51,7 +52,8 @@ export function MemberLayout({ children }: MemberLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { canAccessAdmin, canAccessContent, isRecorder, isStaff } = useUserRole();
+  const { canAccessAdmin, canAccessContent, isRecorder, isStaff, isClerk, ledDepartmentIds, writesReports } = useUserRole();
+  const writesOrReadsReports = !!isClerk || (ledDepartmentIds?.length ?? 0) > 0 || !!writesReports;
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -69,6 +71,11 @@ export function MemberLayout({ children }: MemberLayoutProps) {
     ...(canAccessAdmin ? [{ name: "Admin Panel", href: "/admin", icon: Shield }] : []),
     ...(isRecorder || isStaff ? [{ name: "Record giving", href: "/record", icon: NotebookPen }] : []),
     ...(canAccessContent ? [{ name: "Church Content", href: "/admin/content", icon: Newspaper }] : []),
+    // Clerks, scope-only leaders and report writers (ADR-0024) have no admin
+    // panel but do write or read department reports.
+    ...(!canAccessAdmin && writesOrReadsReports
+      ? [{ name: "Department Reports", href: "/admin/department-reports", icon: ClipboardList }]
+      : []),
   ];
 
   return (

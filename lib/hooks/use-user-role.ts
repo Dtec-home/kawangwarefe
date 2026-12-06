@@ -26,6 +26,7 @@ export const GET_CURRENT_USER_ROLE = gql`
       isClerk
       adminCategoryIds
       ledDepartmentIds
+      writesReports
       adminGroupNames
       adminCategories {
         id
@@ -72,6 +73,8 @@ interface UserRoleInfo {
    * Optional only so older mocks without the field still type-check.
    */
   ledDepartmentIds?: string[];
+  /** ADR-0024: named writer of a department report in the open period. */
+  writesReports?: boolean;
 }
 
 /** Every feature key understood by `canAccessFeature`. */
@@ -151,7 +154,8 @@ export function useUserRole() {
       !!roleInfo?.isClerk &&
       !roleInfo?.isStaff &&
       !roleInfo?.isCategoryAdmin &&
-      !(roleInfo?.ledDepartmentIds?.length ?? 0),
+      !(roleInfo?.ledDepartmentIds?.length ?? 0) &&
+      !roleInfo?.writesReports,
 
     // Combined check: can access admin panel
     canAccessAdmin: (roleInfo?.isStaff || roleInfo?.isCategoryAdmin || roleInfo?.isGroupAdmin || roleInfo?.isContentAdmin) ?? false,
@@ -167,6 +171,7 @@ export function useUserRole() {
     adminGroupNames: roleInfo?.adminGroupNames ?? [],
     adminCategories: roleInfo?.adminCategories ?? [],
     ledDepartmentIds: roleInfo?.ledDepartmentIds ?? [],
+    writesReports: roleInfo?.writesReports ?? false,
 
     // Helper: check if user can access a specific admin feature
     canAccessFeature: (feature: AdminFeature) => {
@@ -180,11 +185,16 @@ export function useUserRole() {
       // staff, and the recorder workspace — RR-9)
       if (roleInfo.isStaff) return true;
 
-      // Yearly department reports (DR-6): staff (above), department leaders
-      // and the clerk (R4, read-only). The server decides what each one may
+      // Yearly department reports (DR-6): staff (above), department leaders,
+      // named report writers (ADR-0024) and the clerk (R4, read-only). The server decides what each one may
       // do with a report.
       if (feature === "department-reports") {
-        return !!roleInfo.isClerk || !!roleInfo.isCategoryAdmin || (roleInfo.ledDepartmentIds?.length ?? 0) > 0;
+        return (
+          !!roleInfo.isClerk ||
+          !!roleInfo.isCategoryAdmin ||
+          (roleInfo.ledDepartmentIds?.length ?? 0) > 0 ||
+          !!roleInfo.writesReports
+        );
       }
 
       // Recorder workspace: recorders only. A pure recorder gets nothing else

@@ -60,6 +60,12 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   invalid_section: "That section isn't part of the report template.",
   invalid_link: "Pick an objective from this report.",
   invalid_item: "That objective can't be carried forward.",
+  // Report writers (ADR-0024)
+  leaderless_admin_only: "This department has no leader, so only an admin can name its report writers.",
+  writer_already_assigned: "That person is already writing this report.",
+  writer_needs_login: "That person can't sign in to the app yet, so they can't write the report.",
+  already_leader: "That person already leads this department and can write its report.",
+  invalid_on_behalf: "A writer can only write on behalf of a leader of this department.",
 };
 
 /** A sentence a leader can act on, for a `ReportError` (02_CONTRACTS.md § Errors). */

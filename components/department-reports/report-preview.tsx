@@ -26,7 +26,11 @@ import { cn } from "@/lib/utils";
 export type ReportPreviewData = Pick<
   DepartmentReport,
   "introduction" | "conclusion" | "financialNote" | "leaders" | "items" | "financial" | "period" | "department"
-> & { inventoryItems?: ReportInventoryItem[] };
+> & {
+  inventoryItems?: ReportInventoryItem[];
+  /** ADR-0024: "Prepared by X on behalf of Y" once a writer has handed it in. */
+  preparedLine?: string | null;
+};
 
 export interface ReportPreviewProps {
   report: ReportPreviewData;
@@ -161,6 +165,11 @@ export function ReportPreview({ report, specs = DEFAULT_SECTION_SPECS, renderSec
           {report.department.name} Department Report
         </h2>
         <p className="text-muted-foreground">Period {report.period.label}</p>
+        {report.preparedLine ? (
+          <p className="text-sm text-muted-foreground" data-testid="prepared-line">
+            {report.preparedLine}
+          </p>
+        ) : null}
       </header>
       {ordered.map((spec) => (
         <section key={spec.key} id={previewSectionId(spec.key)} className="space-y-2">

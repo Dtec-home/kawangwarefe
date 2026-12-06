@@ -1,6 +1,6 @@
 /**
  * "My reports" (DEPARTMENT_REPORTS US-2, DR-7): one card per department the
- * signed-in leader leads, for the open reporting period, with the status,
+ * signed-in leader leads or writes for (ADR-0024), for the open reporting period, with the status,
  * a due-date countdown, progress and "Start report" / "Continue".
  *
  * Staff also get links to the tracker and (admins) the periods screen, both
@@ -16,6 +16,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { CalendarClock, CalendarX2, ClipboardList, ListChecks, Settings2, Users } from "lucide-react";
 import { toast } from "sonner";
 
+import { ManageWritersButton } from "@/components/department-reports/manage-writers-dialog";
 import { ProgressRing } from "@/components/department-reports/progress-ring";
 import { ReportStatusBadge } from "@/components/department-reports/status-badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { DEFAULT_SECTION_SPECS, requiredSectionCount } from "@/lib/department-re
 import type { ReportingPeriod, TrackerRow } from "@/lib/department-reports/types";
 import {
   GET_MY_DEPARTMENT_REPORTS,
+  GET_MY_WRITING_ASSIGNMENTS,
   GET_REPORTING_PERIODS,
   START_DEPARTMENT_REPORT,
   unwrapReportResult,
@@ -54,9 +56,13 @@ interface ReportCardProps {
   starting: boolean;
   onStart: (row: TrackerRow) => void;
   onOpen: (reportId: string) => void;
+  /** ADR-0024: set when the caller writes this report on someone else's behalf. */
+  onBehalfOf?: string | null;
+  /** Refresh after report writers change. */
+  onWritersChanged?: () => void;
 }
 
-export function ReportCard({ row, period, starting, onStart, onOpen }: ReportCardProps) {
+export function ReportCard({ row, period, starting, onStart, onOpen, onBehalfOf, onWritersChanged }: ReportCardProps) {
   const report = row.report;
   const handedIn = row.status === "submitted" || row.status === "approved";
   const due = dueCountdown(period.dueDate);
@@ -87,9 +93,19 @@ export function ReportCard({ row, period, starting, onStart, onOpen }: ReportCar
         <p className="text-sm text-muted-foreground">
           {row.progress} of {TOTAL_SECTIONS} required sections done
           {row.leaderNames.length > 0 ? ` · Leaders: ${row.leaderNames.join(", ")}` : ""}
+          {row.writerNames.length > 0 ? ` · Writers: ${row.writerNames.join(", ")}` : ""}
         </p>
 
-        <div className="flex justify-end">
+        {onBehalfOf ? (
+          <p className="text-sm" data-testid="writing-on-behalf">
+            You&apos;re writing this report on behalf of {onBehalfOf}.
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {row.canManageWriters ? (
+            <ManageWritersButton periodId={period.id} department={row.department} onChanged={onWritersChanged} />
+          ) : null}
           {report ? (
             <Button size="mobile" onClick={() => onOpen(report.id)} variant={report.canEdit ? "default" : "outline"}>
               {report.canEdit ? "Continue" : "View report"}
@@ -137,12 +153,16 @@ export function MyReports() {
     variables: { periodId: null },
     fetchPolicy: "cache-and-network",
   });
+  const writingQuery = useQuery(GET_MY_WRITING_ASSIGNMENTS, { fetchPolicy: "cache-and-network" });
   const [startReport] = useMutation(START_DEPARTMENT_REPORT);
   const [starting, setStarting] = useState<string | null>(null);
 
   const periods = periodsQuery.data?.reportingPeriods ?? [];
   const openPeriod = periods.find((p) => p.status === "open") ?? null;
   const rows = reportsQuery.data?.myDepartmentReports ?? [];
+  const onBehalfOf = new Map(
+    (writingQuery.data?.myWritingAssignments ?? []).map((w) => [w.departmentId, w.onBehalfOfLabel]),
+  );
   const loading = (periodsQuery.loading && !periodsQuery.data) || (reportsQuery.loading && !reportsQuery.data);
   const failed = (periodsQuery.error && !periodsQuery.data) || (reportsQuery.error && !reportsQuery.data);
 
@@ -218,13 +238,13 @@ export function MyReports() {
         <CardContent>
           <Empty
             icon={Users}
-            title="You don't lead a department"
+            title="You don't lead or write for a department"
             description={
               isStaff
                 ? "Reports are written by department leaders. Use the tracker to follow every department."
                 : isClerk
                   ? "Reports are written by department leaders. Use the tracker to read every department's report."
-                  : "Only department leaders write reports. Ask the church office if you should be listed as a leader."
+                  : "Department leaders and the writers they name write reports. Ask your department leader or the church office if you should be one."
             }
           />
         </CardContent>
@@ -241,6 +261,8 @@ export function MyReports() {
             starting={starting === row.department.id}
             onStart={start}
             onOpen={open}
+            onBehalfOf={onBehalfOf.get(row.department.id) ?? null}
+            onWritersChanged={() => void reportsQuery.refetch()}
           />
         ))}
       </section>

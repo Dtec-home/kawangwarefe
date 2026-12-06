@@ -2,7 +2,8 @@
 
 /**
  * The department report tracker for one period (DR-8, US-8, US-12): a row per
- * department with its status, overdue chip, progress and leaders; status
+ * department with its status, overdue chip, progress, leaders and report
+ * writers (ADR-0024, with "Report writers" for admins); status
  * chips that filter the list; and the "Download AGM book" button (approved
  * reports only). One DOM per row — a grid on desktop, a card on phones — so
  * each department has exactly one `dept-report-tracker-row`.
@@ -20,6 +21,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
+import { ManageWritersButton } from "@/components/department-reports/manage-writers-dialog";
 import { ProgressRing } from "@/components/department-reports/progress-ring";
 import { ReportStatusBadge } from "@/components/department-reports/status-badge";
 import { DEFAULT_SECTION_SPECS, requiredSectionCount } from "@/lib/department-reports/sections";
@@ -42,7 +44,7 @@ const SECTION_COUNT = requiredSectionCount(DEFAULT_SECTION_SPECS);
 
 export const reportHref = (reportId: string) => `/admin/department-reports/${reportId}`;
 
-function TrackerRowItem({ row }: { row: TrackerRow }) {
+function TrackerRowItem({ row, onWritersChanged }: { row: TrackerRow; onWritersChanged?: () => void }) {
   const noLeader = row.leaderNames.length === 0;
   const name = row.department.name;
   return (
@@ -61,6 +63,16 @@ function TrackerRowItem({ row }: { row: TrackerRow }) {
             {row.leaderNames.join(", ")}
           </p>
         )}
+        {row.writerNames.length > 0 ? (
+          <p className="truncate text-sm text-muted-foreground" data-testid="tracker-writers">
+            Writers: {row.writerNames.join(", ")}
+          </p>
+        ) : null}
+        {row.canManageWriters ? (
+          <div className="mt-2">
+            <ManageWritersButton periodId={row.period.id} department={row.department} onChanged={onWritersChanged} />
+          </div>
+        ) : null}
       </div>
       <div className="min-w-0">
         <ReportStatusBadge status={row.status} overdue={row.overdue} />
@@ -237,7 +249,7 @@ export function PeriodTracker({ periodId }: { periodId: string }) {
               </div>
               <ul className="divide-y divide-border" aria-label="Departments">
                 {visible.map((row) => (
-                  <TrackerRowItem key={row.department.id} row={row} />
+                  <TrackerRowItem key={row.department.id} row={row} onWritersChanged={() => void refetch()} />
                 ))}
               </ul>
             </>
@@ -256,7 +268,7 @@ export function PeriodTracker({ periodId }: { periodId: string }) {
           </summary>
           <ul className="mt-3 divide-y divide-border" aria-label="Departments without a leader">
             {unassigned.map((row) => (
-              <TrackerRowItem key={row.department.id} row={row} />
+              <TrackerRowItem key={row.department.id} row={row} onWritersChanged={() => void refetch()} />
             ))}
           </ul>
         </details>

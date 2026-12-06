@@ -101,6 +101,11 @@ export function report(overrides: Partial<DepartmentReport> = {}): DepartmentRep
     financial: statement(),
     liveFinancial: null,
     carryForwardCandidates: [],
+    myRole: "leader",
+    writingOnBehalfOf: null,
+    preparedLine: null,
+    canManageWriters: false,
+    writers: [],
     ...overrides,
   } as DepartmentReport;
 }
@@ -140,6 +145,8 @@ export function trackerRow(overrides: Partial<TrackerRow> = {}): TrackerRow {
     overdue: false,
     progress: 0,
     leaderNames: ["Dan Builder"],
+    writerNames: [],
+    canManageWriters: false,
     ...overrides,
   } as TrackerRow;
 }

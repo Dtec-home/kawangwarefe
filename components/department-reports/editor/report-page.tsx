@@ -10,10 +10,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { skipToken, useMutation, useQuery } from "@apollo/client/react";
-import { ArrowLeft, FileQuestion } from "lucide-react";
+import { ArrowLeft, FileQuestion, PenLine } from "lucide-react";
 import { toast } from "sonner";
 
 import { AutosaveIndicator } from "@/components/department-reports/autosave-indicator";
+import { ManageWritersButton } from "@/components/department-reports/manage-writers-dialog";
 import { ProgressRing } from "@/components/department-reports/progress-ring";
 import { ReportPreview } from "@/components/department-reports/report-preview";
 import { ReportActions } from "@/components/department-reports/staff/report-actions";
@@ -117,7 +118,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
               title="This report isn't available"
               description={
                 reportQuery.error
-                  ? "You may not have access to it. Department reports are open to the department's leaders and church staff."
+                  ? "You may not have access to it. Department reports are open to the department's leaders, the writers they name and church staff."
                   : "It may have been removed, or the link is wrong."
               }
               action={
@@ -185,6 +186,22 @@ export function ReportPage({ reportId }: { reportId: string }) {
           </span>
         </div>
       </header>
+
+      {report.writingOnBehalfOf ? (
+        <p
+          className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm"
+          data-testid="writing-on-behalf"
+        >
+          <PenLine aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          You&apos;re writing this report on behalf of {report.writingOnBehalfOf}.
+        </p>
+      ) : null}
+
+      {report.canManageWriters ? (
+        <div className="flex justify-end">
+          <ManageWritersButton periodId={report.period.id} department={report.department} onChanged={refetch} />
+        </div>
+      ) : null}
 
       <ReportActions report={report} onChanged={refetch} />
 

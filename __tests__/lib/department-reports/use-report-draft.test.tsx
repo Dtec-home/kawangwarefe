@@ -46,6 +46,7 @@ const fullReport = {
   },
   department: { __typename: "ContributionCategoryType", id: "7", name: "Youth", code: "YOUTH" },
   comments: [], financial: statement, liveFinancial: null, carryForwardCandidates: [],
+  myRole: "leader", writingOnBehalfOf: null, preparedLine: null, canManageWriters: false, writers: [],
 };
 
 const loadMock: MockedResponse = {
