@@ -6,7 +6,7 @@
  */
 
 import { gql } from "@apollo/client";
-import type { PublicCampaign } from "@/lib/types/fundraising";
+import type { CampaignTransferLine, PublicCampaign } from "@/lib/types/fundraising";
 
 const PROGRESS = `
   progress {
@@ -73,6 +73,12 @@ export const PUBLIC_CAMPAIGN_PAGE = gql`
         text
       }
       ${PROGRESS}
+      transfersIn {
+        id
+        label
+        amount
+        date
+      }
       updates {
         id
         title
@@ -107,7 +113,7 @@ export type PublicCampaignPageCampaign = Pick<
   | "publicUrl"
   | "paymentInstructions"
   | "progress"
-> & { updates: PublicCampaignPageUpdate[] };
+> & { updates: PublicCampaignPageUpdate[]; transfersIn?: CampaignTransferLine[] };
 
 export interface PublicCampaignPageData {
   publicCampaign: PublicCampaignPageCampaign | null;

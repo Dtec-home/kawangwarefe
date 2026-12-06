@@ -29,7 +29,21 @@ const TRANSFER_MESSAGES: Record<string, string> = {
   purpose_mismatch: "That purpose does not belong to the chosen department.",
   insufficient_funds: "The source fund does not hold that much on the transfer date.",
   invalid_transition: "This transfer has already been decided or cancelled.",
+  campaign_mismatch: "That campaign doesn't take money for the chosen department or purpose. Pick another.",
 };
+
+/** Where an approved, requested or decided transfer counts (ADR-0025), in plain words. */
+export function transferCampaignText(t: {
+  status: string;
+  campaign?: { title: string } | null;
+  campaignChosen?: boolean;
+}): string | null {
+  if (t.campaign) return `Counts towards: ${t.campaign.title}`;
+  if (t.campaignChosen) return "Not counted on any campaign";
+  if (t.status === "requested") return "Counts towards the destination's campaign, if any, once approved";
+  if (t.status === "approved") return "Not counted on any campaign";
+  return null;
+}
 
 export function transferErrorMessage(code: string, fallback?: string): string {
   return TRANSFER_MESSAGES[code] ?? fallback ?? "Something went wrong. Nothing changed.";

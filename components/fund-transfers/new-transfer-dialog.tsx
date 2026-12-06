@@ -7,6 +7,11 @@
  * the transfer date is read live from `fundAvailableBalance` and re-read on
  * every change. Validation mirrors FundTransferService.request; the server
  * re-checks everything and its FundTransferError codes are shown in plain words.
+ *
+ * Campaigns (ADR-0025): once the destination is chosen, the dialog says which
+ * campaign the transfer will count towards (the one a gift to the destination
+ * on that date would count for) and lets the requester pick another campaign
+ * of that department, or none.
  */
 
 import { useState } from "react";
@@ -18,8 +23,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DepartmentSelect, PurposeSelect, type DepartmentOption } from "@/components/fund-transfers/fund-selects";
-import { GET_FUND_AVAILABLE_BALANCE, REQUEST_FUND_TRANSFER } from "@/lib/graphql/fund-transfers";
+import {
+  DepartmentSelect,
+  PurposeSelect,
+  SELECT_CLASS,
+  type DepartmentOption,
+} from "@/components/fund-transfers/fund-selects";
+import {
+  GET_FUND_AVAILABLE_BALANCE,
+  GET_FUND_TRANSFER_CAMPAIGN_PREVIEW,
+  REQUEST_FUND_TRANSFER,
+} from "@/lib/graphql/fund-transfers";
 import {
   isFundTransferError,
   transferErrorMessage,
@@ -28,6 +42,9 @@ import {
 } from "@/lib/fund-transfers/logic";
 import { formatKes } from "@/lib/receipts/format";
 import { nairobiToday } from "@/lib/treasury/entry-dates";
+
+/** The campaign choice: "" = automatic, NO_CAMPAIGN, or a campaign id. */
+const NO_CAMPAIGN = "none";
 
 const emptyDraft = (): TransferDraft => ({
   fromDepartmentId: "",
@@ -55,7 +72,9 @@ export function NewTransferDialog({
 }) {
   const [draft, setDraft] = useState<TransferDraft>(emptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
+  const [campaignChoice, setCampaignChoice] = useState("");
   const set = (patch: Partial<TransferDraft>) => {
+    if ("toDepartmentId" in patch || "toPurposeId" in patch) setCampaignChoice("");
     setDraft((d) => ({ ...d, ...patch }));
     setFormError(null);
   };
@@ -71,12 +90,32 @@ export function NewTransferDialog({
   });
   const available = draft.fromDepartmentId ? (balance.data?.fundAvailableBalance ?? null) : null;
 
+  const campaignPreview = useQuery(GET_FUND_TRANSFER_CAMPAIGN_PREVIEW, {
+    variables: {
+      toDepartmentId: draft.toDepartmentId,
+      toPurposeId: draft.toPurposeId || null,
+      transferDate: draft.transferDate,
+    },
+    skip: !open || !draft.toDepartmentId || !draft.transferDate,
+    fetchPolicy: "network-only",
+  });
+  const preview = draft.toDepartmentId ? campaignPreview.data?.fundTransferCampaignPreview : undefined;
+  const autoCampaign = preview?.auto ?? null;
+  const otherChoices = (preview?.choices ?? []).filter((c) => c.id !== autoCampaign?.id);
+  const countsTowards =
+    campaignChoice === NO_CAMPAIGN
+      ? null
+      : campaignChoice
+        ? (preview?.choices.find((c) => c.id === campaignChoice) ?? null)
+        : autoCampaign;
+
   const [requestTransfer, { loading }] = useMutation(REQUEST_FUND_TRANSFER);
 
   const close = (next: boolean) => {
     if (!next) {
       setDraft(emptyDraft());
       setFormError(null);
+      setCampaignChoice("");
     }
     onOpenChange(next);
   };
@@ -98,6 +137,8 @@ export function NewTransferDialog({
             amount: draft.amount.replace(/,/g, "").trim(),
             transferDate: draft.transferDate,
             reason: draft.reason.trim(),
+            campaignId: campaignChoice && campaignChoice !== NO_CAMPAIGN ? campaignChoice : null,
+            noCampaign: campaignChoice === NO_CAMPAIGN,
           },
         },
       });
@@ -168,6 +209,45 @@ export function NewTransferDialog({
               onChange={(v) => set({ toPurposeId: v })}
             />
           </div>
+          {draft.toDepartmentId && preview && (
+            <div className="space-y-1.5 rounded-md border bg-muted/30 p-3">
+              <p className="text-sm" data-testid="ft-campaign-preview" aria-live="polite">
+                {countsTowards ? (
+                  <>
+                    Counts towards: <span className="font-semibold">{countsTowards.title}</span>
+                  </>
+                ) : (
+                  "This transfer won't count on any campaign."
+                )}
+              </p>
+              {(preview.choices.length > 0 || autoCampaign) && (
+                <div className="space-y-1.5">
+                  <label htmlFor="ft-campaign" className="text-sm font-medium">
+                    Campaign
+                  </label>
+                  <select
+                    id="ft-campaign"
+                    value={campaignChoice}
+                    onChange={(e) => setCampaignChoice(e.target.value)}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="">
+                      {autoCampaign ? `Automatic (${autoCampaign.title})` : "Automatic (no campaign takes it)"}
+                    </option>
+                    {otherChoices.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                    <option value={NO_CAMPAIGN}>No campaign</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    It shows on the campaign as one line from the source fund. No giver is credited.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="ft-amount">Amount</Label>

@@ -38,6 +38,23 @@ export interface FundTransfer {
   decisionNote: string;
   canApprove: boolean;
   canCancel: boolean;
+  /** ADR-0025: the campaign it counts on (stamped at approval unless chosen); null = none. */
+  campaign?: CampaignRef | null;
+  campaignChosen?: boolean;
+}
+
+export interface CampaignRef {
+  __typename?: "CampaignRefType";
+  id: string;
+  title: string;
+}
+
+export interface FundTransferCampaignPreview {
+  __typename?: "FundTransferCampaignPreview";
+  /** What approval would stamp: the campaign a gift to the destination would count for. */
+  auto: CampaignRef | null;
+  /** The campaigns the requester may pick instead. */
+  choices: CampaignRef[];
 }
 
 export interface FundTransferError {
@@ -56,6 +73,8 @@ export interface FundTransferInput {
   amount: string;
   transferDate: string;
   reason: string;
+  campaignId?: string | null;
+  noCampaign?: boolean;
 }
 
 export interface ReallocationTargetInput {

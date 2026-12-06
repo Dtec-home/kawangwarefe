@@ -31,6 +31,7 @@ import {
 import { StatementPeriodPicker } from "@/components/campaigns/admin/statement/statement-period";
 import { PledgeMeter, StatementSummary } from "@/components/campaigns/admin/statement/statement-summary";
 import { StatementTable } from "@/components/campaigns/admin/statement/statement-table";
+import { MovedInCard } from "@/components/campaigns/shared/moved-in-card";
 import { GET_CAMPAIGN, type CampaignData, type CampaignVars } from "@/lib/graphql/fundraising/campaigns";
 import {
   GET_CAMPAIGN_STATEMENT,
@@ -100,6 +101,7 @@ export const StatementTab: React.FC<CampaignTabProps> = ({ campaignId }) => {
     body = (
       <div className={`space-y-4 transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
         <StatementSummary statement={statement} periodLabel={periodLabel} />
+        <MovedInCard lines={statement.transfersIn} />
         <StatementCharts rows={statement.rows} />
         <Card>
           <CardContent className="pt-4">

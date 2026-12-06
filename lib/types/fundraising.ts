@@ -13,8 +13,18 @@ export type CampaignStatus = "DRAFT" | "PENDING_APPROVAL" | "ACTIVE" | "PAUSED" 
 export type PledgeStatus = "PENDING_OTP" | "OPEN" | "FULFILLED" | "OVERDUE" | "CANCELLED";
 export type ChampionStatus = "PENDING" | "ACTIVE" | "INACTIVE";
 
+/** Money moved in from another fund, one bulk line (ADR-0025): "From CHILDREN (Shamba)". */
+export interface CampaignTransferLine {
+  __typename?: "CampaignTransferLineType";
+  id: string;
+  label: string;
+  amount: string;
+  date: string;
+}
+
 export interface CampaignProgress {
   target: string;
+  /** Gifts plus money moved in from other funds. */
   raised: string;
   remaining: string;
   percent: number;
@@ -287,6 +297,9 @@ export interface CampaignStatement {
   totalIn: string;
   totalOut: string;
   balance: string;
+  /** ADR-0025: transfers in, within the statement's dates (already in rows and totalIn). */
+  transfersIn?: CampaignTransferLine[];
+  transferTotal?: string;
 }
 
 export interface Champion {
