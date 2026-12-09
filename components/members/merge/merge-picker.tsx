@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GET_MEMBER_BY_PHONE } from "@/lib/graphql/queries";
+import { PHONE_PLACEHOLDER_LOCAL } from "@/lib/phone/placeholders";
 
 interface Found {
   id: string;
@@ -84,12 +85,12 @@ export function MergePicker({ initialKeepPhone = "" }: { initialKeepPhone?: stri
         onSubmit={(e) => { e.preventDefault(); void lookUp(); }}>
         <div className="space-y-1">
           <Label htmlFor="keep-phone">Number of the record to keep</Label>
-          <Input id="keep-phone" className="font-mono" placeholder="0712345678" value={keepPhone}
+          <Input id="keep-phone" className="font-mono" placeholder={PHONE_PLACEHOLDER_LOCAL} value={keepPhone}
             onChange={(e) => { setKeepPhone(e.target.value); setKeep(null); }} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="dup-phone">Number of the duplicate</Label>
-          <Input id="dup-phone" className="font-mono" placeholder="0733000002" value={dupPhone}
+          <Input id="dup-phone" className="font-mono" placeholder={PHONE_PLACEHOLDER_LOCAL} value={dupPhone}
             onChange={(e) => { setDupPhone(e.target.value); setDup(null); }} />
         </div>
         <Button type="submit" variant="outline" disabled={busy || !keepPhone.trim() || !dupPhone.trim()}>

@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { REGISTER_FOR_EVENT } from "@/lib/graphql/public-content-queries";
+import { PHONE_PLACEHOLDER_9 } from "@/lib/phone/placeholders";
 
 interface RegisterForEventResponse {
   registerForEvent: {
@@ -152,7 +153,7 @@ export function EventRegistrationDialog({
                   <span className="text-sm text-muted-foreground shrink-0">+254</span>
                   <Input
                     id="registration-phone"
-                    placeholder="712345678"
+                    placeholder={PHONE_PLACEHOLDER_9}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                     disabled={loading}

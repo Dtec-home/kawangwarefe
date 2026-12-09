@@ -62,11 +62,12 @@ describe('PhoneInput', () => {
     expect(screen.queryByText('*')).not.toBeInTheDocument()
   })
 
-  it('renders a tel input with placeholder "798765432"', () => {
+  it('renders a tel input with a masked placeholder, never a dialable number', () => {
     render(<PhoneInputWrapper />)
     const input = screen.getByRole('textbox')
     expect(input).toHaveAttribute('type', 'tel')
-    expect(input).toHaveAttribute('placeholder', '798765432')
+    expect(input).toHaveAttribute('placeholder', '7XX XXX XXX')
+    expect(screen.queryByText(/798765432/)).not.toBeInTheDocument()
   })
 
   it('renders an error message when error prop is provided', () => {

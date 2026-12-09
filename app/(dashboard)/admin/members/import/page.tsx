@@ -211,7 +211,7 @@ function MemberImportPageContent() {
             <ol className="list-decimal list-inside space-y-2 text-sm">
               <li>Download the CSV template using the button above</li>
               <li>Fill in member details (first_name, last_name, phone_number are required)</li>
-              <li>Phone numbers should be in format: 0712345678 or 254712345678</li>
+              <li>Phone numbers should be in format: 07XXXXXXXX or 2547XXXXXXXX</li>
               <li>
                 For departments that track a member number (e.g. Welfare), the template
                 includes a column named after the department code — fill in each member&apos;s
@@ -254,8 +254,8 @@ function MemberImportPageContent() {
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs text-left">
-                  Required columns: first_name, last_name, phone_number (0712345678 or
-                  254712345678). Optional: email, group_name, is_group_admin, plus one
+                  Required columns: first_name, last_name, phone_number (07XXXXXXXX or
+                  2547XXXXXXXX). Optional: email, group_name, is_group_admin, plus one
                   column per department that tracks member numbers (e.g. WELFARE). Max
                   5,000 rows. See the &quot;Bulk-importing members&quot; article in the
                   Help Center for the full format.

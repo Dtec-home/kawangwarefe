@@ -12,7 +12,7 @@ export const ADMIN_MEMBERS_IMPORT_ARTICLE: HelpArticle = {
 **Required columns**
 - \`first_name\`
 - \`last_name\`
-- \`phone_number\` — accepts 0712345678, 254712345678, or +254 712 345 678 (spaces/dashes are stripped automatically); it's normalized to 254XXXXXXXXX internally.
+- \`phone_number\` — accepts 07XXXXXXXX, 2547XXXXXXXX, or +254 7XX XXX XXX (spaces/dashes are stripped automatically); it's normalized to 254XXXXXXXXX internally.
 
 A row missing any of these three, or with a name over 100 characters or an unparsable phone number, is rejected with a row-numbered error — the rest of the file still imports.
 

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PhoneResult } from "./types";
+import { PHONE_PLACEHOLDER_LOCAL } from "@/lib/phone/placeholders";
 
 type Props =
   | {
@@ -100,7 +101,7 @@ export function AddPhoneForm(props: Props) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="new-phone">New number</Label>
-          <Input id="new-phone" className="font-mono" placeholder="0712345678" value={phone}
+          <Input id="new-phone" className="font-mono" placeholder={PHONE_PLACEHOLDER_LOCAL} value={phone}
             disabled={codeSent} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div className="space-y-1">

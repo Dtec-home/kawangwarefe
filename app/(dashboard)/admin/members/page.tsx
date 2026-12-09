@@ -74,6 +74,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useUserRole } from "@/lib/hooks/use-user-role";
+import { PHONE_PLACEHOLDER_LOCAL } from "@/lib/phone/placeholders";
 
 const PAGE_SIZE = 100;
 const ALL_ROLES = ["admin", "treasurer", "pastor", "content_admin", "recorder", "clerk", "member"] as const;
@@ -351,7 +352,7 @@ function CreateMemberDialog({
             <Input
               value={form.phoneNumber}
               onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
-              placeholder="0712345678"
+              placeholder={PHONE_PLACEHOLDER_LOCAL}
               className="font-mono"
             />
           </div>

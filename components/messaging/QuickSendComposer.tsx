@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SmsCounter, fitsOneSms } from "@/components/messaging/SmsCounter";
 import { MEMBER_SEARCH, LAUNCH_QUICK_CAMPAIGN } from "@/lib/graphql/messaging-mutations";
+import { PHONE_LIST_EXAMPLE } from "@/lib/phone/placeholders";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -213,7 +214,7 @@ export function QuickSendComposer({ onSent }: QuickSendComposerProps) {
             <Label className="text-sm">Phone numbers</Label>
           </div>
           <Textarea
-            placeholder={"One per line or comma-separated\ne.g. 0712345678, 0723456789"}
+            placeholder={`One per line or comma-separated\n${PHONE_LIST_EXAMPLE}`}
             rows={3}
             value={phonesRaw}
             onChange={e => setPhonesRaw(e.target.value)}

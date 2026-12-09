@@ -63,7 +63,7 @@ function addMember(fullName: string, phone: string) {
   fireEvent.click(screen.getByText('Add Member'))
   fireEvent.change(screen.getByPlaceholderText('John'), { target: { value: first } })
   fireEvent.change(screen.getByPlaceholderText('Doe'), { target: { value: last } })
-  fireEvent.change(screen.getByPlaceholderText('0712345678'), { target: { value: phone } })
+  fireEvent.change(screen.getByPlaceholderText('07XX XXX XXX'), { target: { value: phone } })
   fireEvent.click(screen.getByRole('button', { name: 'Create Member' }))
 }
 

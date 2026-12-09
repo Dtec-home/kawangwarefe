@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { PHONE_PLACEHOLDER_LOCAL_OR_254 } from "@/lib/phone/placeholders";
 
 export interface LookedUpMember {
   id: string;
@@ -145,7 +146,7 @@ export function GiverIdentityFields({
                 type="tel"
                 inputMode="tel"
                 autoComplete="off"
-                placeholder="0712345678 or 254712345678"
+                placeholder={PHONE_PLACEHOLDER_LOCAL_OR_254}
                 value={phoneNumber}
                 onChange={(e) => onPhoneNumberChange(e.target.value)}
                 onBlur={onLookup}
