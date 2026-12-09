@@ -461,11 +461,12 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
             ))}
             {payer &&
               allocations.map((row, index) =>
-                row.purposeId && purposeIdForApi(row.purposeId) ? (
+                row.categoryId ? (
                   <ChildSplitPanel
-                    key={`split-${row.rowId}-${row.purposeId}`}
+                    key={`split-${row.rowId}-${row.categoryId}-${row.purposeId ?? ""}`}
                     idPrefix={`c2b-split-${index}`}
-                    purposeId={purposeIdForApi(row.purposeId) as string}
+                    purposeId={row.purposeId ? purposeIdForApi(row.purposeId) : null}
+                    categoryId={row.categoryId}
                     amount={row.amount}
                     value={row.childSplit}
                     onChange={(childSplit) => updateRow(row.rowId, { childSplit })}

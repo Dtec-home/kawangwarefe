@@ -110,6 +110,9 @@ export interface Campaign {
   isPublic: boolean;
   allowPledges: boolean;
   allowChampions: boolean;
+  /** ADR-0027: "<paybillCode>-KIDS" gives for the payer's children (optional for older fixtures). */
+  kidsCodeOn?: boolean;
+  kidsCode?: string;
   reminderPolicy: ReminderPolicy;
   createdByName: string | null;
   approvedByName: string | null;

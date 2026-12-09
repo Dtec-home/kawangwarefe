@@ -92,6 +92,8 @@ const CAMPAIGN_FIELDS = `
   isPublic
   allowPledges
   allowChampions
+  kidsCodeOn
+  kidsCode
   reminderPolicy {
     frequency
     daysBeforeDue

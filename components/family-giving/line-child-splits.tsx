@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * One "For my children" panel per give/desk line that names a purpose
- * (ADR-0026). The panel hides itself unless the purpose is for children and
- * the giver has children.
+ * One "For my children" panel per give/desk line (ADR-0026, ADR-0027). The
+ * panel hides itself unless the line's campaign, department or purpose has the
+ * children's code on and the giver has children.
  */
 
 import type { CategoryAmount } from "@/components/forms/multi-category-selector";
@@ -23,11 +23,13 @@ export function LineChildSplits({ lines, onChange, parentId, whose = "my" }: Lin
   return (
     <>
       {lines.map((line, index) =>
-        line.purposeId ? (
+        line.purposeId || line.categoryId ? (
           <ChildSplitPanel
-            key={`${index}-${line.purposeId}`}
+            key={`${index}-${line.categoryId}-${line.purposeId ?? ""}-${line.campaignId ?? ""}`}
             idPrefix={`line-${index}-split`}
             purposeId={line.purposeId}
+            categoryId={line.categoryId}
+            campaignId={line.campaignId}
             amount={line.amount}
             value={line.childSplit}
             onChange={(value) => set(index, value)}

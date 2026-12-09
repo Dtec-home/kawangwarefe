@@ -50,8 +50,9 @@ interface Purpose {
   isActive: boolean;
   /** null = inherit the department's trust/local flag */
   trustFundOverride?: boolean | null;
-  /** ADR-0026: a parent's gift is shared between their children */
-  givesForChildren?: boolean;
+  /** ADR-0027: the children's code ("<code>-KIDS") is on */
+  kidsCodeOn?: boolean;
+  kidsCode?: string;
 }
 
 const STATEMENT_COLUMN_HELP =
@@ -680,7 +681,8 @@ export default function DepartmentPurposesPage() {
                           <PurposeChildrenControls
                             purposeId={purpose.id}
                             purposeName={purpose.name}
-                            givesForChildren={!!purpose.givesForChildren}
+                            kidsCodeOn={!!purpose.kidsCodeOn}
+                            kidsCode={purpose.kidsCode}
                             canSwitch={isAdmin || isTreasurer}
                             onChanged={() => void refetch()}
                           />

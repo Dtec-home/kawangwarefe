@@ -1,7 +1,7 @@
 /**
- * Giving for children (ADR-0026, S4): the split rule on the client, the
- * "For my children" panel, the purpose switch and "Children paid for", the
- * contributions-list chip and the re-split dialog.
+ * Giving for children (ADR-0026 S4, ADR-0027 KIDS code): the split rule on the
+ * client, the "For my children" panel, the children's code switch and
+ * "Children paid for", the contributions-list chip and the re-split dialog.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -18,7 +18,7 @@ import {
   CHILDREN_PAID_FOR,
   CHILD_SPLIT_PREVIEW,
   RESPLIT_CONTRIBUTION,
-  SET_PURPOSE_GIVES_FOR_CHILDREN,
+  SET_KIDS_CODE,
   type ChildPaidRow,
 } from "@/lib/graphql/child-giving";
 import { childSplitInput, childSplitProblem, equalShares, type ChildSplit } from "@/lib/family-giving/split";
@@ -36,14 +36,18 @@ const child = (childId: string, firstName: string, amount = "0") => ({
   amount,
 });
 
-const previewMock = (amount: string, parentId: string | null = null): MockedResponse => ({
-  request: { query: CHILD_SPLIT_PREVIEW, variables: { purposeId: "7", amount, parentId } },
+const target = { purposeId: "7", categoryId: null, campaignId: null };
+
+const previewMock = (amount: string, parentId: string | null = null, vars = target, kidsCodeOn = true): MockedResponse => ({
+  request: { query: CHILD_SPLIT_PREVIEW, variables: { ...vars, amount, parentId } },
   result: {
     data: {
       childSplitPreview: {
         __typename: "ChildSplitPreviewType",
-        applies: true,
-        givesForChildren: true,
+        applies: kidsCodeOn,
+        givesForChildren: kidsCodeOn,
+        kidsCodeOn,
+        kidsCode: kidsCodeOn ? "CHILD-TSHIRT-KIDS" : "",
         shares: [child("1", "Tom", "34"), child("2", "Amy", "33"), child("3", "Ben", "33")],
         children: [child("2", "Amy"), child("3", "Ben"), child("1", "Tom")],
       },
@@ -57,9 +61,10 @@ describe("split rule", () => {
     expect(equalShares(0, ["1"])).toEqual({});
   });
 
-  it("sends nothing for the equal split, forMyself, or the typed amounts", () => {
+  it("sends nothing for the giver's own gift, forChildren for the equal split, or the typed amounts", () => {
     expect(childSplitInput(undefined)).toEqual({});
-    expect(childSplitInput({ mode: "myself", amounts: {} })).toEqual({ forMyself: true });
+    expect(childSplitInput({ mode: "myself", amounts: {} })).toEqual({});
+    expect(childSplitInput({ mode: "equal", amounts: {} })).toEqual({ forChildren: true });
     expect(childSplitInput({ mode: "custom", amounts: { 1: "200", 2: "", 3: "100" } })).toEqual({
       childAllocations: [
         { childId: "1", amount: "200" },
@@ -77,11 +82,25 @@ describe("split rule", () => {
 });
 
 describe("ChildSplitPanel", () => {
+  it("starts as the giver's own gift and shows the Pay Bill children's code", async () => {
+    const onChange = vi.fn();
+    render(
+      <MockedProvider mocks={[previewMock("100")]}>
+        <ChildSplitPanel purposeId="7" amount="100" value={undefined} onChange={onChange} />
+      </MockedProvider>
+    );
+    expect(await screen.findByText("This gift is recorded as your own.")).toBeInTheDocument();
+    expect(screen.getByLabelText("For myself")).toBeChecked();
+    expect(screen.getByTestId("kids-code-hint")).toHaveTextContent("CHILD-TSHIRT-KIDS");
+    fireEvent.click(screen.getByLabelText("For my children, equally"));
+    expect(onChange).toHaveBeenCalledWith({ mode: "equal", amounts: {} });
+  });
+
   it("shows the equal split and switches to typed amounts prefilled equally", async () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <MockedProvider mocks={[previewMock("100"), previewMock("100")]}>
-        <ChildSplitPanel purposeId="7" amount="100" value={undefined} onChange={onChange} />
+        <ChildSplitPanel purposeId="7" amount="100" value={{ mode: "equal", amounts: {} }} onChange={onChange} />
       </MockedProvider>
     );
     expect(await screen.findByText(/Tom KES 34.00 · Amy KES 33.00 · Ben KES 33.00/)).toBeInTheDocument();
@@ -105,15 +124,37 @@ describe("ChildSplitPanel", () => {
     expect(onChange).toHaveBeenLastCalledWith({ mode: "custom", amounts: { 1: "50", 2: "50" } });
   });
 
+  it("asks for a campaign without a purpose (the Land Purchase children's day)", async () => {
+    const campaign = { purposeId: null, categoryId: "4", campaignId: "1" };
+    render(
+      <MockedProvider mocks={[previewMock("1000", null, campaign)]}>
+        <ChildSplitPanel categoryId="4" campaignId="1" amount="1000" value={undefined} onChange={vi.fn()} />
+      </MockedProvider>
+    );
+    expect(await screen.findByTestId("child-split-panel")).toBeInTheDocument();
+  });
+
+  it("renders nothing where the children's code is off", async () => {
+    const { container } = render(
+      <MockedProvider mocks={[previewMock("100", null, target, false)]}>
+        <ChildSplitPanel purposeId="7" amount="100" value={undefined} onChange={vi.fn()} />
+      </MockedProvider>
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders nothing when the giver has no children", async () => {
     const none: MockedResponse = {
-      request: { query: CHILD_SPLIT_PREVIEW, variables: { purposeId: "7", amount: "100", parentId: null } },
+      request: { query: CHILD_SPLIT_PREVIEW, variables: { ...target, amount: "100", parentId: null } },
       result: {
         data: {
           childSplitPreview: {
             __typename: "ChildSplitPreviewType",
             applies: false,
             givesForChildren: true,
+            kidsCodeOn: true,
+            kidsCode: "CHILD-TSHIRT-KIDS",
             shares: [],
             children: [],
           },
@@ -143,18 +184,19 @@ const paidRows: ChildPaidRow[] = [
 ];
 
 describe("PurposeChildrenControls", () => {
-  it("turns the switch on and lists the children paid for", async () => {
+  it("turns the children's code on", async () => {
     const onChanged = vi.fn();
     const mocks: MockedResponse[] = [
       {
-        request: { query: SET_PURPOSE_GIVES_FOR_CHILDREN, variables: { purposeId: "7", on: true } },
+        request: { query: SET_KIDS_CODE, variables: { target: "PURPOSE", id: "7", on: true } },
         result: {
           data: {
-            setPurposeGivesForChildren: {
+            setKidsCode: {
               __typename: "ChildGivingResult",
               success: true,
-              message: "T-shirts: parents now give for their children",
+              message: "T-shirts: parents can give for their children with CHILD-TSHIRT-KIDS",
               code: null,
+              kidsCode: "CHILD-TSHIRT-KIDS",
             },
           },
         },
@@ -162,12 +204,22 @@ describe("PurposeChildrenControls", () => {
     ];
     render(
       <MockedProvider mocks={mocks}>
-        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" givesForChildren={false} canSwitch onChanged={onChanged} />
+        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" kidsCodeOn={false} canSwitch onChanged={onChanged} />
       </MockedProvider>
     );
-    fireEvent.click(screen.getByRole("switch", { name: /Parents give for their children/ }));
+    expect(screen.getByText("Off: every gift here is the giver's own.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /Children's code: T-shirts/ }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
-    expect(toast.success).toHaveBeenCalledWith("T-shirts: parents now give for their children");
+    expect(toast.success).toHaveBeenCalledWith("T-shirts: parents can give for their children with CHILD-TSHIRT-KIDS");
+  });
+
+  it("shows the code when it is on", () => {
+    render(
+      <MockedProvider mocks={[]}>
+        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" kidsCodeOn kidsCode="CHILD-TSHIRT-KIDS" canSwitch />
+      </MockedProvider>
+    );
+    expect(screen.getByTestId("kids-code-value")).toHaveTextContent("CHILD-TSHIRT-KIDS");
   });
 
   it("lists the children paid for", async () => {
@@ -180,7 +232,7 @@ describe("PurposeChildrenControls", () => {
           },
         ]}
       >
-        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" givesForChildren canSwitch />
+        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" kidsCodeOn canSwitch />
       </MockedProvider>
     );
     fireEvent.click(screen.getByRole("button", { name: /Children paid for/ }));
@@ -192,7 +244,7 @@ describe("PurposeChildrenControls", () => {
   it("is read-only for those who may not switch it", () => {
     render(
       <MockedProvider mocks={[]}>
-        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" givesForChildren={false} canSwitch={false} />
+        <PurposeChildrenControls purposeId="7" purposeName="T-shirts" kidsCodeOn={false} canSwitch={false} />
       </MockedProvider>
     );
     expect(screen.getByRole("switch")).toBeDisabled();
@@ -236,6 +288,7 @@ describe("contributions list", () => {
     expect(resplitTargetOf({ contributions: lines })).toEqual({
       groupId: "g-1",
       purposeId: "7",
+      categoryId: null,
       purposeName: "T-shirts",
       payerId: "9",
       payerName: "Grace Otieno",
@@ -244,9 +297,20 @@ describe("contributions list", () => {
     expect(resplitTargetOf({ contributions: [{ ...lines[0], paidBy: null }] })).toBeNull();
   });
 
+  it("offers a re-split for lines given to a department as a whole", () => {
+    const dept = lines.map((l) => ({ ...l, purposeId: null, purposeName: null, category: { id: "4", name: "Land" } }));
+    expect(resplitTargetOf({ contributions: dept })).toMatchObject({
+      purposeId: null,
+      categoryId: "4",
+      purposeName: "Land",
+      amount: "300",
+    });
+  });
+
   it("re-splits back to the payer with a reason", async () => {
     const onDone = vi.fn();
     const mocks: MockedResponse[] = [
+      previewMock("300", "9"),
       previewMock("300", "9"),
       previewMock("300", "9"),
       {

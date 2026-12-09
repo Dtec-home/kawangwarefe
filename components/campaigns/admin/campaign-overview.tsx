@@ -12,6 +12,8 @@
 
 "use client";
 
+import { KidsCodeSwitch } from "@/components/family-giving/kids-code-switch";
+import { useUserRole } from "@/lib/hooks/use-user-role";
 import { useState } from "react";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import type { DocumentNode } from "graphql";
@@ -146,6 +148,7 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
   const [editing, setEditing] = useState(false);
   const [returning, setReturning] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const { isAdmin, isTreasurer } = useUserRole();
   const { data, loading, error, refetch } = useQuery<CampaignData, CampaignVars>(GET_CAMPAIGN, {
     variables: { id: campaignId },
     skip: !campaignId,
@@ -301,6 +304,17 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
                   </Detail>
                 ) : null}
               </dl>
+              <div className="mt-4 border-t pt-4">
+                <KidsCodeSwitch
+                  target="CAMPAIGN"
+                  id={campaign.id}
+                  name={campaign.title}
+                  on={!!campaign.kidsCodeOn}
+                  kidsCode={campaign.kidsCode}
+                  canSwitch={isAdmin || isTreasurer}
+                  onChanged={() => void refetch()}
+                />
+              </div>
               {campaign.story ? (
                 <p className="mt-6 whitespace-pre-line text-sm leading-relaxed">{campaign.story}</p>
               ) : null}

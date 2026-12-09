@@ -28,7 +28,9 @@ import { formatKes } from "@/lib/receipts/format";
 
 export interface ResplitTarget {
   groupId: string;
-  purposeId: string;
+  /** null: the lines given to the department as a whole (ADR-0027) */
+  purposeId: string | null;
+  categoryId?: string | null;
   purposeName: string;
   payerId: string;
   payerName: string;
@@ -93,7 +95,9 @@ export function ResplitDialog({
         <div className="space-y-4">
           <ChildSplitPanel
             idPrefix="resplit"
+            alwaysShow
             purposeId={target.purposeId}
+            categoryId={target.categoryId}
             amount={amount}
             value={split}
             onChange={(v) => {

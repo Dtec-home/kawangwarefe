@@ -62,6 +62,8 @@ export const INITIATE_CAMPAIGN_CONTRIBUTION = gql`
     $purposeId: ID
     $campaignId: ID
     $championCode: String
+    $forChildren: Boolean
+    $childAllocations: [ChildShareInput!]
   ) {
     initiateContribution(
       phoneNumber: $phoneNumber
@@ -70,6 +72,8 @@ export const INITIATE_CAMPAIGN_CONTRIBUTION = gql`
       purposeId: $purposeId
       campaignId: $campaignId
       championCode: $championCode
+      forChildren: $forChildren
+      childAllocations: $childAllocations
     ) {
       success
       message
@@ -90,6 +94,9 @@ export interface InitiateCampaignContributionVars {
   campaignId: string;
   /** Only sent when the gift comes through a champion's link. */
   championCode?: string;
+  /** ADR-0027: for the signed-in giver's children (only where the campaign's children's code is on). */
+  forChildren?: boolean;
+  childAllocations?: { childId: string; amount: string }[];
 }
 
 export interface InitiateCampaignContributionData {
