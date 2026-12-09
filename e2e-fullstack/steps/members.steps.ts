@@ -26,7 +26,7 @@ When(
     const dialog = page.getByRole("dialog", { name: "Add New Member" });
     await dialog.getByPlaceholder("John", { exact: true }).fill(firstName);
     await dialog.getByPlaceholder("Doe", { exact: true }).fill(lastName);
-    await dialog.getByPlaceholder("0712345678", { exact: true }).fill(`0${world.values[PHONE].slice(3)}`);
+    await dialog.getByPlaceholder("07XX XXX XXX", { exact: true }).fill(`0${world.values[PHONE].slice(3)}`);
     await dialog.getByRole("button", { name: "Create Member" }).click();
   },
 );

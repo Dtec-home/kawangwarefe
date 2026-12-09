@@ -9,6 +9,7 @@ import React from "react";
 import { UseFormRegister, FieldError } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PHONE_PLACEHOLDER_9 } from "@/lib/phone/placeholders";
 
 interface PhoneInputProps {
   label?: string;
@@ -24,7 +25,7 @@ export function PhoneInput({
   name,
   register,
   error,
-  placeholder = "798765432",
+  placeholder = PHONE_PLACEHOLDER_9,
   required = true,
 }: PhoneInputProps) {
   return (
@@ -70,7 +71,7 @@ export function PhoneInput({
         <p className="text-sm text-destructive">{error.message}</p>
       )}
       <p className="text-sm text-muted-foreground">
-        Enter your 9-digit M-Pesa number (e.g., 798765432)
+        Type your own 9-digit M-Pesa number, starting with 7 or 1.
       </p>
     </div>
   );

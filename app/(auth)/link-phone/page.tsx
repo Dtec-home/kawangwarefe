@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Phone, ArrowLeft } from "lucide-react";
+import { PHONE_PLACEHOLDER_9 } from "@/lib/phone/placeholders";
 
 function LinkPhoneContent() {
   const router = useRouter();
@@ -207,7 +208,7 @@ function LinkPhoneContent() {
                     <Input
                       id="phoneNumber"
                       type="tel"
-                      placeholder="798765432"
+                      placeholder={PHONE_PLACEHOLDER_9}
                       value={phoneNumber}
                       onChange={handlePhoneChange}
                       required
@@ -216,7 +217,7 @@ function LinkPhoneContent() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Enter your 9-digit mobile number (e.g., 798765432)
+                    Type your own 9-digit mobile number, starting with 7 or 1.
                   </p>
                 </div>
 

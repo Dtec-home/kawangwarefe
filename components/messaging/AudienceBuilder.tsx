@@ -24,6 +24,7 @@ import {
   MEMBER_SEARCH,
 } from "@/lib/graphql/messaging-mutations";
 import type { AudienceFilter } from "@/lib/hooks/use-audience-filter";
+import { PHONE_LIST_EXAMPLE } from "@/lib/phone/placeholders";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -186,7 +187,7 @@ function ExternalNumbersInput({
         <span className="text-xs text-muted-foreground">(not in member list)</span>
       </div>
       <Textarea
-        placeholder={"Paste phone numbers — one per line or comma-separated\ne.g. 0712345678, 0723456789"}
+        placeholder={"Paste phone numbers — one per line or comma-separated\n" + PHONE_LIST_EXAMPLE}
         value={raw}
         onChange={e => handleChange(e.target.value)}
         rows={3}

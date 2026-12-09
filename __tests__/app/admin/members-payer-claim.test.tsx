@@ -47,7 +47,7 @@ function fillAndSubmit() {
   fireEvent.click(screen.getByText('Add Member'))
   fireEvent.change(screen.getByPlaceholderText('John'), { target: { value: 'Ruth' } })
   fireEvent.change(screen.getByPlaceholderText('Doe'), { target: { value: 'Achieng' } })
-  fireEvent.change(screen.getByPlaceholderText('0712345678'), { target: { value: '0712345678' } })
+  fireEvent.change(screen.getByPlaceholderText('07XX XXX XXX'), { target: { value: '0712345678' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create Member' }))
 }
 
