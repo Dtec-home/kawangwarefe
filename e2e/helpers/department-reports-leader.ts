@@ -163,6 +163,7 @@ function toGraphQL(r: FakeReport, period: Json, candidates: { id: string; text: 
     comments: r.comments.map((c) => ({ __typename: "ReportComment", ...c })),
     financial: statement(r, !editable),
     liveFinancial: null,
+    childrenPaidFor: [],
     carryForwardCandidates: editable
       ? candidates.map((c, order) => ({ __typename: "ReportItem", id: c.id, kind: "objective", order, text: c.text, fulfilsId: null, carriedFromId: null }))
       : [],

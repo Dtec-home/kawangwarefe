@@ -34,6 +34,8 @@ describe("department reports documents", () => {
     expect(new Set(covered("query"))).toEqual(new Set([
       "reportSectionSpecs", "reportingPeriods", "myDepartmentReports", "departmentReport",
       "departmentReportTracker", "exportDepartmentReport", "exportReportBook",
+      // Report writers (ADR-0024)
+      "reportWriters", "myWritingAssignments", "reportWriterCandidates",
     ]));
   });
 
@@ -43,6 +45,7 @@ describe("department reports documents", () => {
       "startDepartmentReport", "saveReportText", "saveReportItems", "saveReportLeaders",
       "saveReportFinancialNotes", "saveReportInventory", "carryForwardObjectives", "submitDepartmentReport",
       "returnDepartmentReport", "approveDepartmentReport", "reopenDepartmentReport",
+      "assignReportWriter", "revokeReportWriter",
     ]));
   });
 

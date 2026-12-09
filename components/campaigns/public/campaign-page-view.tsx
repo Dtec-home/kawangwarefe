@@ -17,6 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CampaignProgress } from "@/components/campaigns/shared/campaign-progress";
+import { MovedInCard } from "@/components/campaigns/shared/moved-in-card";
 import {
   PUBLIC_CAMPAIGN_PAGE,
   type PublicCampaignPageCampaign,
@@ -107,6 +108,7 @@ function CampaignPageBody({ campaign }: { campaign: PublicCampaignPageCampaign }
             </div>
           </section>
 
+          <MovedInCard lines={campaign.transfersIn} />
           <CampaignStory story={campaign.story} />
           <CampaignGallery items={campaign.gallery} title={campaign.title} />
           <CampaignUpdates updates={campaign.updates} />

@@ -36,6 +36,7 @@ import {
   fundLabel,
   isFundTransferError,
   transferErrorMessage,
+  transferCampaignText,
 } from "@/lib/fund-transfers/logic";
 import type { FundTransfer, FundTransferResult } from "@/lib/fund-transfers/types";
 import { useUserRole } from "@/lib/hooks/use-user-role";
@@ -213,6 +214,11 @@ export function FundTransfersView() {
                       {formatEntryDate(t.transferDate)} · Requested by {t.requestedBy}
                     </p>
                     <p className="text-sm break-words">{t.reason}</p>
+                    {transferCampaignText(t) && (
+                      <p className="text-xs text-muted-foreground" data-testid="fund-transfer-campaign">
+                        {transferCampaignText(t)}
+                      </p>
+                    )}
                     {decision && <p className="text-xs text-muted-foreground">{decision}</p>}
                     {(t.canApprove || t.canCancel) && (
                       <div className="flex flex-wrap gap-2 pt-1">

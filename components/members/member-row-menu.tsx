@@ -2,12 +2,13 @@
 
 /**
  * The "⋯" menu on a member row (F3 UX): Merge… (admins and treasurers; opens
- * the merge page with this member's number as the record to keep), then
+ * the merge page with this member's number as the record to keep), Family…
+ * (admins and treasurers; parents and children, ADR-0026), then
  * Activate/Deactivate and Delete.
  */
 
 import Link from "next/link";
-import { GitMerge, MoreHorizontal, Trash2, UserCheck, UserX } from "lucide-react";
+import { Baby, GitMerge, MoreHorizontal, Trash2, UserCheck, UserX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,12 +31,14 @@ interface MemberRowMenuProps<M extends RowMember> {
   canMerge: boolean;
   onToggleStatus: (member: M) => void;
   onDelete: (member: M) => void;
+  /** Opens the member's parents-and-children dialog; omitted when not allowed. */
+  onFamily?: (member: M) => void;
   /** Wider trigger for the mobile card layout. */
   variant?: "ghost" | "outline";
 }
 
 export function MemberRowMenu<M extends RowMember>({
-  member, canMerge, onToggleStatus, onDelete, variant = "ghost",
+  member, canMerge, onToggleStatus, onDelete, onFamily, variant = "ghost",
 }: MemberRowMenuProps<M>) {
   const mergeHref = `/admin/members/merge${member.phoneNumber ? `?keep=${encodeURIComponent(member.phoneNumber)}` : ""}`;
   return (
@@ -55,6 +58,11 @@ export function MemberRowMenu<M extends RowMember>({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
+        )}
+        {onFamily && (
+          <DropdownMenuItem onSelect={() => onFamily(member)}>
+            <Baby className="h-4 w-4 mr-2" /> Family…
+          </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={() => onToggleStatus(member)}>
           {member.isActive ? (

@@ -256,6 +256,8 @@ describe("New transfer dialog", () => {
       amount: "5000",
       transferDate: TODAY,
       reason: "Roof",
+      campaignId: null,
+      noCampaign: false,
     };
     let calls = 0;
     let list: FundTransfer[] = [];

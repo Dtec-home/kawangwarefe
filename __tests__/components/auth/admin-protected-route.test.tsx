@@ -117,11 +117,20 @@ describe('AdminProtectedRoute', () => {
       ['staff', { isStaff: true }],
       ['a category admin', { isCategoryAdmin: true }],
       ['a leader known only through a department-admin scope', { ledDepartmentIds: ['7'] }],
+      ['a named report writer (ADR-0024)', { writesReports: true }],
     ])('lets %s in', (_who, overrides) => {
       vi.mocked(useAuth).mockReturnValue({ isAuthenticated: true, isLoading: false } as unknown as AuthValue)
       vi.mocked(useUserRole).mockReturnValue({ ...base, ...overrides } as unknown as RoleValue)
       render(page)
       expect(screen.getByText('Reports page')).toBeInTheDocument()
+    })
+
+    it('keeps a plain member who writes nothing out', () => {
+      vi.mocked(useAuth).mockReturnValue({ isAuthenticated: true, isLoading: false } as unknown as AuthValue)
+      vi.mocked(useUserRole).mockReturnValue({ ...base, writesReports: false } as unknown as RoleValue)
+      render(page)
+      expect(screen.queryByText('Reports page')).not.toBeInTheDocument()
+      expect(mockPush).toHaveBeenCalledWith('/dashboard')
     })
 
     it('keeps a pure recorder out', () => {

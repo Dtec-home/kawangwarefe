@@ -145,7 +145,7 @@ describe("MyReports", () => {
 
   it("says when the user leads no department", async () => {
     renderPage([periodsMock(), rowsMock([])]);
-    expect(await screen.findByText("You don't lead a department")).toBeInTheDocument();
+    expect(await screen.findByText("You don't lead or write for a department")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /tracker/ })).not.toBeInTheDocument();
   });
 

@@ -21,6 +21,7 @@ vi.mock('next/navigation', async () => {
 })
 
 vi.mock('@apollo/client/react', () => ({
+  useLazyQuery: () => [vi.fn(), { data: undefined, loading: false, error: undefined }],
   useQuery: (query: { loc?: { source?: { body?: string } } }) => {
     const body = query?.loc?.source?.body || ''
     if (body.includes('categoryAllocations')) return { data: { categoryAllocations: [] }, loading: false, refetch: vi.fn() }

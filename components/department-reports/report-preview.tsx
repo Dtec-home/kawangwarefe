@@ -12,6 +12,8 @@
 import type { ReactNode } from "react";
 
 import { FinancialTable } from "@/components/department-reports/editor/financial-table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatKes } from "@/lib/receipts/format";
 import { formatAsOf } from "@/components/department-reports/editor/helpers";
 import {
   DEFAULT_SECTION_SPECS,
@@ -19,14 +21,25 @@ import {
   conditionLabel,
   isListSection,
 } from "@/lib/department-reports/sections";
-import type { DepartmentReport, ReportInventoryItem, ReportItem, ReportSectionSpec } from "@/lib/department-reports/types";
+import type {
+  DepartmentReport,
+  ReportChildrenPaidFor,
+  ReportInventoryItem,
+  ReportItem,
+  ReportSectionSpec,
+} from "@/lib/department-reports/types";
 import { cn } from "@/lib/utils";
 
 /** The parts of a report the preview reads. */
 export type ReportPreviewData = Pick<
   DepartmentReport,
   "introduction" | "conclusion" | "financialNote" | "leaders" | "items" | "financial" | "period" | "department"
-> & { inventoryItems?: ReportInventoryItem[] };
+> & {
+  childrenPaidFor?: ReportChildrenPaidFor[];
+  inventoryItems?: ReportInventoryItem[];
+  /** ADR-0024: "Prepared by X on behalf of Y" once a writer has handed it in. */
+  preparedLine?: string | null;
+};
 
 export interface ReportPreviewProps {
   report: ReportPreviewData;
@@ -102,6 +115,35 @@ function InventoryTable({ rows }: { rows: ReportInventoryItem[] }) {
   );
 }
 
+/** ADR-0026: gifts parents made for their children, per purpose (counts only). */
+function ChildrenPaidForTable({ rows }: { rows: ReportChildrenPaidFor[] }) {
+  return (
+    <div className="space-y-1 pt-2" data-testid="report-children-paid-for">
+      <h4 className="text-sm font-semibold">Children paid for, by purpose</h4>
+      <Table aria-label="Children paid for, by purpose">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Purpose</TableHead>
+            <TableHead className="text-right">Children</TableHead>
+            <TableHead className="text-right">Gifts</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => (
+            <TableRow key={r.purposeId}>
+              <TableCell>{r.purposeName}</TableCell>
+              <TableCell className="text-right tabular-nums">{r.children}</TableCell>
+              <TableCell className="text-right tabular-nums">{r.gifts}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatKes(r.total)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 function SectionBody({ spec, report }: { spec: ReportSectionSpec; report: ReportPreviewData }) {
   if (spec.kind === "text") {
     return <Paragraphs text={spec.key === "conclusion" ? report.conclusion : report.introduction} />;
@@ -142,6 +184,7 @@ function SectionBody({ spec, report }: { spec: ReportSectionSpec; report: Report
           {financial.frozen ? "Frozen on submission" : "From the treasurer's books"} as of {formatAsOf(financial.asOf)}
         </p>
         {report.financialNote.trim() ? <Paragraphs text={report.financialNote} /> : null}
+        {report.childrenPaidFor?.length ? <ChildrenPaidForTable rows={report.childrenPaidFor} /> : null}
       </div>
     );
   }
@@ -161,6 +204,11 @@ export function ReportPreview({ report, specs = DEFAULT_SECTION_SPECS, renderSec
           {report.department.name} Department Report
         </h2>
         <p className="text-muted-foreground">Period {report.period.label}</p>
+        {report.preparedLine ? (
+          <p className="text-sm text-muted-foreground" data-testid="prepared-line">
+            {report.preparedLine}
+          </p>
+        ) : null}
       </header>
       {ordered.map((spec) => (
         <section key={spec.key} id={previewSectionId(spec.key)} className="space-y-2">

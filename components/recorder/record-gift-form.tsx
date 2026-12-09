@@ -375,6 +375,9 @@ export function RecordGiftForm({
               giver="other"
               label="Departments & amounts"
               showTotal
+              // ADR-0026: staff choose the split for the giver's children; a pure
+              // recorder never sees the family (the server splits equally).
+              parentId={walkIn || giver?.isGuest ? null : (giver?.member?.id ?? null)}
             />
           </CardContent>
         </Card>

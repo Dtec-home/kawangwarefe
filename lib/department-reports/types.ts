@@ -59,7 +59,16 @@ export type ReportErrorCode =
   | "inventory_item_required"
   | "invalid_quantity"
   | "quantity_too_large"
-  | "invalid_condition";
+  | "invalid_condition"
+  // Report writers (ADR-0024)
+  | "leaderless_admin_only"
+  | "writer_already_assigned"
+  | "writer_needs_login"
+  | "already_leader"
+  | "invalid_on_behalf";
+
+/** How the caller relates to a report (ADR-0024). */
+export type ReportRole = "leader" | "writer" | "staff" | "reader";
 
 // ── Object types ─────────────────────────────────────────────────────────
 
@@ -177,12 +186,30 @@ export interface DepartmentReportDraft {
 export interface DepartmentReport extends DepartmentReportDraft {
   period: ReportingPeriod;
   department: ReportDepartment;
+  /** ADR-0024: how the caller relates to the report. */
+  myRole: ReportRole;
+  /** For a writer: "Leah Test (Youth leader)" or "the Youth department"; null otherwise. */
+  writingOnBehalfOf: string | null;
+  /** "Prepared by X on behalf of Y" once a writer has submitted; null otherwise. */
+  preparedLine: string | null;
+  canManageWriters: boolean;
+  writers: ReportWriter[];
   comments: ReportComment[];
   /** The snapshot when frozen, live figures otherwise. */
   financial: FinancialStatement;
   /** Treasurer/staff only, when frozen (US-15); null otherwise. */
   liveFinancial: FinancialStatement | null;
+  /** ADR-0026: per children's purpose, how many children were paid for (no names). */
+  childrenPaidFor?: ReportChildrenPaidFor[];
   carryForwardCandidates: ReportItem[];
+}
+
+export interface ReportChildrenPaidFor {
+  purposeId: string;
+  purposeName: string;
+  children: number;
+  gifts: number;
+  total: string;
 }
 
 /** The slice of a report a tracker row or "My reports" card shows. */
@@ -204,7 +231,35 @@ export interface TrackerRow {
   overdue: boolean;
   progress: number;
   leaderNames: string[];
+  /** ADR-0024: active report writers of the department in this period. */
+  writerNames: string[];
+  canManageWriters: boolean;
 }
+
+/** A member who can be named a report writer (name and member number only). */
+export interface WriterCandidate {
+  id: string;
+  fullName: string;
+  memberNumber: string;
+}
+
+/** Someone writing a department's report for one period on behalf of its leader (ADR-0024). */
+export interface ReportWriter {
+  __typename?: "ReportWriter";
+  id: string;
+  periodId: string;
+  departmentId: string;
+  departmentName: string;
+  member: WriterCandidate;
+  onBehalfOf: WriterCandidate | null;
+  forDepartment: boolean;
+  onBehalfOfLabel: string;
+  assignedBy: string;
+  assignedAt: string;
+  active: boolean;
+}
+
+export type ReportWriterResult = ReportWriter | ReportError;
 
 export interface ReportError {
   __typename: "ReportError";

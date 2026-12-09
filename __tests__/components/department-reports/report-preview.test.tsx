@@ -86,4 +86,18 @@ describe("ReportPreview", () => {
     const section = document.getElementById("preview-section-achievements")!;
     expect(within(section).getByTestId("extra-achievements")).toBeInTheDocument();
   });
+
+  it("shows the children paid for, by purpose, under the money (ADR-0026)", () => {
+    const rows = [{ purposeId: "7", purposeName: "T-shirts", children: 12, gifts: 9, total: "3600.00" }];
+    render(<ReportPreview report={{ ...report(), childrenPaidFor: rows }} specs={SERVER_SPECS} />);
+    const table = screen.getByRole("table", { name: "Children paid for, by purpose" });
+    expect(within(table).getByText("T-shirts")).toBeInTheDocument();
+    expect(within(table).getByText("12")).toBeInTheDocument();
+    expect(within(table).getByText(/3,600/)).toBeInTheDocument();
+  });
+
+  it("leaves the children table out when nothing was given for children", () => {
+    render(<ReportPreview report={report()} specs={SERVER_SPECS} />);
+    expect(screen.queryByTestId("report-children-paid-for")).not.toBeInTheDocument();
+  });
 });

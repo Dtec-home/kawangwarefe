@@ -56,6 +56,7 @@ const CLERK = {
   isClerk: true,
   adminCategoryIds: [],
   ledDepartmentIds: [],
+  writesReports: false,
   adminGroupNames: [],
   adminCategories: [],
 }
@@ -99,7 +100,7 @@ defineFeature(feature, (test) => {
       localStorage.setItem('access_token', 'jwt')
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
         json: async () => ({
-          data: { currentUserRole: { isStaff: false, isRecorder: false, isClerk: true, isCategoryAdmin: false, ledDepartmentIds: [] } },
+          data: { currentUserRole: { isStaff: false, isRecorder: false, isClerk: true, isCategoryAdmin: false, ledDepartmentIds: [], writesReports: false } },
         }),
       }))
     })

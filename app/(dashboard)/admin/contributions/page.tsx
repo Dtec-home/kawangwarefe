@@ -33,6 +33,8 @@ import { Search, Filter, DollarSign, CheckCircle, XCircle, Clock, Plus, ChevronD
 import Link from "next/link";
 import { toast } from "sonner";
 import { MoveGiftLoader } from "@/components/fund-transfers/move-gift-loader";
+import { ResplitDialog, type ResplitTarget } from "@/components/family-giving/resplit-dialog";
+import { ForChildrenChip, resplitTargetOf } from "@/components/family-giving/for-children-chip";
 
 interface Contribution {
   id: string;
@@ -49,6 +51,9 @@ interface Contribution {
   routedGroupName?: string | null;
   purposeName?: string | null;
   departmentMemberIdentifier?: string | null;
+  /** ADR-0026: purpose id (re-split) and the parent who paid this child's line */
+  purposeId?: string | null;
+  paidBy?: { id: string; fullName: string } | null;
   member: {
     id: string;
     fullName: string;
@@ -253,6 +258,7 @@ function ContributionsPageContent() {
   // RA-2: treasurer/admin may move a gift put in the wrong department/purpose.
   const canMoveGift = isAdmin || isTreasurer;
   const [moveGiftTarget, setMoveGiftTarget] = useState<ContributionGroup | null>(null);
+  const [resplitTarget, setResplitTarget] = useState<ResplitTarget | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [purposeFilter, setPurposeFilter] = useState<string>("all");
@@ -747,10 +753,11 @@ function ContributionsPageContent() {
                           </div>
                         </div>
                         <div className="text-sm">
-                          <span className="font-medium">{rep.member.fullName}</span>
-                          {rep.member.memberNumber && (
+                          <span className="font-medium">{rep.paidBy?.fullName ?? rep.member.fullName}</span>
+                          {!rep.paidBy && rep.member.memberNumber && (
                             <span className="text-xs text-muted-foreground ml-1">#{rep.member.memberNumber}</span>
                           )}
+                          <ForChildrenChip lines={group.contributions} />
                         </div>
                         <div className="flex items-center justify-between text-sm text-muted-foreground">
                           <span>
@@ -803,6 +810,11 @@ function ContributionsPageContent() {
                           {canMoveGift && rep.contributionGroupId && rep.status !== "failed" && (
                             <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setMoveGiftTarget(group)}>
                               Move gift…
+                            </Button>
+                          )}
+                          {canMoveGift && resplitTargetOf(group) && (
+                            <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setResplitTarget(resplitTargetOf(group))}>
+                              Re-split…
                             </Button>
                           )}
                         </div>
@@ -893,12 +905,13 @@ function ContributionsPageContent() {
                             </td>
                             <td className="p-3 text-sm">
                               <div>
-                                <div className="font-medium">{rep.member.fullName}</div>
-                                {rep.member.memberNumber && (
+                                <div className="font-medium">{rep.paidBy?.fullName ?? rep.member.fullName}</div>
+                                {!rep.paidBy && rep.member.memberNumber && (
                                   <div className="text-xs text-muted-foreground">
                                     #{rep.member.memberNumber}
                                   </div>
                                 )}
+                                <ForChildrenChip lines={group.contributions} />
                               </div>
                             </td>
                             <td className="p-3 text-sm font-mono">
@@ -982,6 +995,11 @@ function ContributionsPageContent() {
                                     Move gift…
                                   </Button>
                                 )}
+                                {canMoveGift && resplitTargetOf(group) && (
+                                  <Button variant="ghost" size="sm" className="h-7 px-2 whitespace-nowrap" onClick={() => setResplitTarget(resplitTargetOf(group))}>
+                                    Re-split…
+                                  </Button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -1053,6 +1071,13 @@ function ContributionsPageContent() {
         onOpenChange={(v) => { if (!v) setBookReceiptTarget(null); }}
         onSaved={refetchActive}
       />
+      {resplitTarget && (
+        <ResplitDialog
+          target={resplitTarget}
+          onClose={() => setResplitTarget(null)}
+          onDone={() => void (isGroupScopedView ? refetchGroup() : refetch())}
+        />
+      )}
       {moveGiftTarget?.representative.contributionGroupId && (
         <MoveGiftLoader
           onClose={() => setMoveGiftTarget(null)}

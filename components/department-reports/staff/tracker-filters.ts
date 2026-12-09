@@ -56,11 +56,15 @@ export function canDownloadBook(rows: readonly RowStatus[]): boolean {
  * versus giving funds nobody leads, such as Tithe: the tracker lists the
  * second group apart, collapsed, so it does not crowd the real departments.
  */
-export function splitByLeader<R extends Pick<TrackerRow, "leaderNames" | "report">>(
-  rows: readonly R[],
-): { reporting: R[]; unassigned: R[] } {
+export function splitByLeader<
+  R extends Pick<TrackerRow, "leaderNames" | "report"> & Partial<Pick<TrackerRow, "writerNames">>,
+>(rows: readonly R[]): { reporting: R[]; unassigned: R[] } {
   const reporting: R[] = [];
   const unassigned: R[] = [];
-  for (const row of rows) (row.leaderNames.length > 0 || row.report ? reporting : unassigned).push(row);
+  // A department with no leader but a named writer (ADR-0024) is being reported on.
+  for (const row of rows) {
+    const staffed = row.leaderNames.length > 0 || (row.writerNames?.length ?? 0) > 0;
+    (staffed || row.report ? reporting : unassigned).push(row);
+  }
   return { reporting, unassigned };
 }

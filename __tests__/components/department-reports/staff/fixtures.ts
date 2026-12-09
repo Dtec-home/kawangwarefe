@@ -100,6 +100,8 @@ export function makeRow(
     overdue,
     progress: status === "not_started" ? 0 : status === "draft" ? 4 : 8,
     leaderNames: ["Jane Wanjiru"],
+    writerNames: [],
+    canManageWriters: false,
     ...overrides,
   } as TrackerRow;
 }

@@ -45,7 +45,7 @@ export function AdminProtectedRoute({
 }: AdminProtectedRouteProps) {
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { isStaff, isCategoryAdmin, canAccessContent, canAccessAdmin, canSendBulkMessage, isRecorder, isPureRecorder, isClerk, isPureClerk, ledDepartmentIds, loading: roleLoading, roleInfo } = useUserRole();
+  const { isStaff, isCategoryAdmin, canAccessContent, canAccessAdmin, canSendBulkMessage, isRecorder, isPureRecorder, isClerk, isPureClerk, ledDepartmentIds, writesReports, loading: roleLoading, roleInfo } = useUserRole();
 
   // Treat as loading if: auth is loading, role query is loading, OR
   // role query returned loading:false but hasn't delivered data yet
@@ -68,9 +68,9 @@ export function AdminProtectedRoute({
       case "recorder":
         return isStaff || isRecorder;
       case "department-reports":
-        // Staff, the clerk (R4), or anyone who leads a department under
-        // either assignment (D1).
-        return isStaff || !!isClerk || isCategoryAdmin || (ledDepartmentIds?.length ?? 0) > 0;
+        // Staff, the clerk (R4), anyone who leads a department under
+        // either assignment (D1), or a named report writer (ADR-0024).
+        return isStaff || !!isClerk || isCategoryAdmin || (ledDepartmentIds?.length ?? 0) > 0 || writesReports;
       case "department-leaders":
         // Money pages scoped to a leader's own department: no clerk (R4).
         return isStaff || isCategoryAdmin || (ledDepartmentIds?.length ?? 0) > 0;
@@ -80,7 +80,7 @@ export function AdminProtectedRoute({
       default:
         return false;
     }
-  }, [requiredAccess, isStaff, isCategoryAdmin, canAccessContent, canAccessAdmin, canSendBulkMessage, isRecorder, isClerk, ledDepartmentIds]);
+  }, [requiredAccess, isStaff, isCategoryAdmin, canAccessContent, canAccessAdmin, canSendBulkMessage, isRecorder, isClerk, ledDepartmentIds, writesReports]);
 
   // Redirect when not authenticated or not authorized
   useEffect(() => {

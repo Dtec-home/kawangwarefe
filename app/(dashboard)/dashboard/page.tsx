@@ -39,6 +39,9 @@ interface Contribution {
   contributionGroupId: string | null;
   purposeName: string | null;
   routedGroupName: string | null;
+  /** ADR-0026: paid by me for my child */
+  forChild?: boolean;
+  member?: { fullName: string };
   category: {
     id: string;
     name: string;
@@ -405,6 +408,7 @@ function DashboardContent() {
                             <div key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
                               <span className="text-muted-foreground">
                                 {c.purposeName || c.category.name}
+                                {c.forChild && c.member ? ` · for ${c.member.fullName.split(" ")[0]}` : ""}
                               </span>
                               <span className="font-medium">
                                 KES {Number.parseFloat(c.amount).toLocaleString()}
@@ -477,6 +481,7 @@ function DashboardContent() {
                               <td className="p-2 text-sm text-muted-foreground pl-6" />
                               <td className="p-2 text-sm text-muted-foreground pl-6">
                                 ↳ {c.purposeName || c.category.name}
+                                {c.forChild && c.member ? ` · for ${c.member.fullName.split(" ")[0]}` : ""}
                               </td>
                               <td className="p-2 text-sm text-right text-muted-foreground">
                                 KES {Number.parseFloat(c.amount).toLocaleString()}

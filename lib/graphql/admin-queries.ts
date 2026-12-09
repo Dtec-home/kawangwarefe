@@ -27,11 +27,16 @@ export const GET_ALL_CONTRIBUTIONS = gql`
         purposeName
         departmentMemberIdentifier
         contributionGroupId
+        purposeId
         member {
           id
           fullName
           phoneNumber
           memberNumber
+        }
+        paidBy {
+          id
+          fullName
         }
         category {
           id

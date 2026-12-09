@@ -8,6 +8,7 @@ import type { MockedResponse } from "@apollo/client/testing/react";
 
 import {
   GET_FUND_AVAILABLE_BALANCE,
+  GET_FUND_TRANSFER_CAMPAIGN_PREVIEW,
   GET_FUND_TRANSFERS,
   PREVIEW_PAYMENT_REALLOCATION,
   REALLOCATE_PAYMENT,
@@ -70,6 +71,8 @@ export function makeTransfer(overrides: Partial<FundTransfer> = {}): FundTransfe
     decisionNote: "",
     canApprove: false,
     canCancel: false,
+    campaign: null,
+    campaignChosen: false,
     ...overrides,
   };
 }
@@ -101,6 +104,26 @@ export const balanceMock = (
 ): MockedResponse => ({
   request: { query: GET_FUND_AVAILABLE_BALANCE, variables: { departmentId, purposeId, onDate } },
   result: { data: { fundAvailableBalance: value } },
+  maxUsageCount: MANY,
+});
+
+export const campaignPreviewMock = (
+  toDepartmentId: string,
+  toPurposeId: string | null,
+  transferDate: string,
+  auto: { id: string; title: string } | null,
+  choices: { id: string; title: string }[] = auto ? [auto] : [],
+): MockedResponse => ({
+  request: { query: GET_FUND_TRANSFER_CAMPAIGN_PREVIEW, variables: { toDepartmentId, toPurposeId, transferDate } },
+  result: {
+    data: {
+      fundTransferCampaignPreview: {
+        __typename: "FundTransferCampaignPreview",
+        auto: auto && { __typename: "CampaignRefType", ...auto },
+        choices: choices.map((c) => ({ __typename: "CampaignRefType", ...c })),
+      },
+    },
+  },
   maxUsageCount: MANY,
 });
 

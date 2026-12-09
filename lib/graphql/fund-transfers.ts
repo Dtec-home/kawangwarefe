@@ -11,6 +11,7 @@ import { gql, type TypedDocumentNode } from "@apollo/client";
 
 import type {
   FundTransfer,
+  FundTransferCampaignPreview,
   FundTransferInput,
   FundTransferResult,
   ReallocationPreview,
@@ -50,6 +51,11 @@ export const FUND_TRANSFER_FIELDS = gql`
     decisionNote
     canApprove
     canCancel
+    campaign {
+      id
+      title
+    }
+    campaignChosen
   }
 `;
 
@@ -82,6 +88,25 @@ export const GET_FUND_AVAILABLE_BALANCE: TypedDocumentNode<
 > = gql`
   query GetFundAvailableBalance($departmentId: ID!, $purposeId: ID, $onDate: Date) {
     fundAvailableBalance(departmentId: $departmentId, purposeId: $purposeId, onDate: $onDate)
+  }
+`;
+
+/** The campaign a transfer into this fund would count on, and what may be picked instead (ADR-0025). */
+export const GET_FUND_TRANSFER_CAMPAIGN_PREVIEW: TypedDocumentNode<
+  { fundTransferCampaignPreview: FundTransferCampaignPreview },
+  { toDepartmentId: string; toPurposeId: string | null; transferDate: string }
+> = gql`
+  query GetFundTransferCampaignPreview($toDepartmentId: ID!, $toPurposeId: ID, $transferDate: Date!) {
+    fundTransferCampaignPreview(toDepartmentId: $toDepartmentId, toPurposeId: $toPurposeId, transferDate: $transferDate) {
+      auto {
+        id
+        title
+      }
+      choices {
+        id
+        title
+      }
+    }
   }
 `;
 

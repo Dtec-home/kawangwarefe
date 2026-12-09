@@ -110,6 +110,8 @@ defineFeature(feature, (test) => {
       amount: "5000",
       transferDate: TODAY,
       reason: "Youth surplus to the roof",
+      campaignId: null,
+      noCampaign: false,
     };
     given("the treasurer opens Fund transfers", () => {
       role.isTreasurer = true;

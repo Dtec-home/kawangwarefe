@@ -32,6 +32,13 @@ export const GET_CAMPAIGN_STATEMENT = gql`
       totalIn
       totalOut
       balance
+      transfersIn {
+        id
+        label
+        amount
+        date
+      }
+      transferTotal
     }
   }
 `;

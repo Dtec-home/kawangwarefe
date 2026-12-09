@@ -15,6 +15,8 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { INITIATE_MULTI_CONTRIBUTION } from "@/lib/graphql/multi-contribution-mutations";
 import { GET_GIVING_CATEGORIES } from "@/lib/graphql/queries";
 import { useAuth } from "@/lib/auth/auth-context";
+import { LineChildSplits } from "@/components/family-giving/line-child-splits";
+import { childSplitInput, childSplitProblem } from "@/lib/family-giving/split";
 import { PhoneInput } from "./phone-input";
 import { MultiCategorySelector, CategoryAmount } from "./multi-category-selector";
 import { ContributionSummary } from "./contribution-summary";
@@ -38,6 +40,8 @@ const multiContributionSchema = z.object({
         categoryId: z.string().min(1, "Please select a department"),
         purposeId: z.string().optional(),
         memberIdentifier: z.string().optional(),
+        // Giving for children (ADR-0026): kept as typed, checked in handleReviewClick.
+        childSplit: z.any().optional(),
         amount: z
           .string()
           .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) >= 1, {
@@ -308,6 +312,14 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
         return;
       }
 
+      const splitProblem = contributions
+        .map((c) => childSplitProblem(c.childSplit, c.amount))
+        .find(Boolean);
+      if (splitProblem) {
+        toast.error(splitProblem);
+        return;
+      }
+
       setStep("summary");
     })();
   };
@@ -377,6 +389,7 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
             amount: c.amount,
             purposeId: c.purposeId || undefined,
             memberIdentifier: c.memberIdentifier?.trim() || undefined,
+            ...childSplitInput(c.childSplit),
           })),
           eventId: eventId || undefined,
         },
@@ -549,6 +562,13 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
                       : undefined
                   }
                 />
+                {/* family-giving: a children's purpose is shared between the giver's children (ADR-0026) */}
+                {authUser && (
+                  <LineChildSplits
+                    lines={contributions}
+                    onChange={(lines) => setValue("contributions", lines, { shouldValidate: true })}
+                  />
+                )}
                 {errors.contributions?.message && typeof errors.contributions.message === 'string' && (
                   <p className="text-sm text-destructive">
                     {errors.contributions.message}

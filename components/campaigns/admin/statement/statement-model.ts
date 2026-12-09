@@ -15,6 +15,7 @@ const STATEMENT_CHANNEL_LABELS: Record<string, string> = {
   manual: "Manual",
   cash: "Local Evangelism/Loose Money",
   envelope: "Envelope",
+  transfer: "Fund transfer",
   expense: "Expense",
   payout: "Payout",
   opening: "Brought forward",

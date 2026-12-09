@@ -43,6 +43,7 @@ function role(overrides: Record<string, unknown>) {
     isTreasurer: false,
     adminCategoryIds: [],
     ledDepartmentIds: [],
+    writesReports: false,
     isClerk: false,
     adminGroupNames: [],
     adminCategories: [],

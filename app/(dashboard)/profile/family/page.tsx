@@ -34,6 +34,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useTour } from "@/hooks/use-tour";
 import { PROFILE_FAMILY_TOUR_CONFIG } from "@/lib/tours/configs/profile-family";
 import { ReplayTourButton } from "@/components/help/ReplayTourButton";
+import { MyChildrenParents } from "@/components/members/family/my-children-parents";
 
 interface Dependent {
   id: string;
@@ -90,6 +91,7 @@ function FamilyContent() {
           lastName: lastName.trim(),
           dateOfBirth: dob || null,
         },
+        refetchQueries: ["MyFamily"],
       });
       const result = resp?.addChild;
       if (result?.success) {
@@ -159,6 +161,8 @@ function FamilyContent() {
           )}
         </CardContent>
       </Card>
+
+      <MyChildrenParents />
 
       <Card data-tour="family-add-form">
         <CardHeader>
