@@ -151,6 +151,8 @@ export const GET_ALL_CATEGORIES = gql`
       statementOrder
       acceptsGiving
       filesYearlyReport
+      kidsCodeOn
+      kidsCode
       allowedGroups {
         id
         name

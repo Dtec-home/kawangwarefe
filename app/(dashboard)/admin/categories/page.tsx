@@ -54,6 +54,7 @@ import { StatementColumnsPreviewDialog } from "@/components/treasury/statement-c
 import Link from "next/link";
 import { toast } from "sonner";
 import { useUserRole } from "@/lib/hooks/use-user-role";
+import { KidsCodeSwitch } from "@/components/family-giving/kids-code-switch";
 
 type Audience = "all" | "adult" | "children";
 type RoutingMode = "TOP_LEVEL" | "AUTO_MEMBER_GROUP" | "REQUIRES_PURPOSE" | "OPTIONAL_DETAILS";
@@ -76,6 +77,9 @@ interface Category {
   acceptsGiving?: boolean;
   /** R1: asked for a yearly department report. */
   filesYearlyReport?: boolean;
+  /** ADR-0027: "<code>-KIDS" gives for the payer's children */
+  kidsCodeOn?: boolean;
+  kidsCode?: string;
   allowedGroups?: GroupItem[];
 }
 
@@ -1221,6 +1225,15 @@ function CategoryManagementPageContent() {
                           {category.description && (
                             <p className="text-sm text-muted-foreground">{category.description}</p>
                           )}
+                          <KidsCodeSwitch
+                            target="DEPARTMENT"
+                            id={category.id}
+                            name={category.name}
+                            on={!!category.kidsCodeOn}
+                            kidsCode={category.kidsCode}
+                            canSwitch={isAdmin || isTreasurer}
+                            onChanged={() => void refetch()}
+                          />
                         </div>
                         <div className="flex gap-2 shrink-0 flex-wrap">
                           <Button

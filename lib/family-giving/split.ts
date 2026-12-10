@@ -1,9 +1,11 @@
 /**
- * The "For my children" choice on a give / desk / C2B line (ADR-0026, D-C5).
+ * The "For my children" choice on a give / desk / C2B line (ADR-0026 D-C5, ADR-0027 K4).
  *
- * - "equal"  (default): the server splits equally between the giver's children.
+ * - "myself" (default): the gift is the giver's own.
+ * - "equal": the server splits equally between the giver's children.
  * - "custom": the amounts typed per child; they must add up to the line amount.
- * - "myself": the gift stays the giver's own.
+ *
+ * Offered only where the children's code is on (campaign, department or purpose).
  */
 
 import type { ChildShareInput } from "@/lib/graphql/child-giving";
@@ -16,15 +18,16 @@ export interface ChildSplit {
   amounts: Record<string, string>;
 }
 
+export const MYSELF_SPLIT: ChildSplit = { mode: "myself", amounts: {} };
 export const EQUAL_SPLIT: ChildSplit = { mode: "equal", amounts: {} };
 
-/** The mutation fields for a line: nothing for the default equal split. */
+/** The mutation fields for a line: nothing for the giver's own gift (the default). */
 export function childSplitInput(split: ChildSplit | undefined): {
   childAllocations?: ChildShareInput[];
-  forMyself?: boolean;
+  forChildren?: boolean;
 } {
-  if (!split || split.mode === "equal") return {};
-  if (split.mode === "myself") return { forMyself: true };
+  if (!split || split.mode === "myself") return {};
+  if (split.mode === "equal") return { forChildren: true };
   return { childAllocations: customShares(split) };
 }
 

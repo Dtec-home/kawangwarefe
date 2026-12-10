@@ -13,6 +13,7 @@ export interface ChildLine {
   contributionGroupId?: string | null;
   purposeId?: string | null;
   purposeName?: string | null;
+  category?: { id: string; name: string } | null;
   paidBy?: { id: string; fullName: string } | null;
   member: { fullName: string };
 }
@@ -37,19 +38,19 @@ export function ForChildrenChip({ lines }: { lines: ChildLine[] }) {
   );
 }
 
-/** The payment's children's purpose, when its lines were paid for children (first such purpose). */
+/** The payment's lines paid for children (first such purpose, or the department as a whole: ADR-0027). */
 export function resplitTargetOf(group: { contributions: ChildLine[] }): ResplitTarget | null {
-  const first = group.contributions.find(
-    (l) => l.paidBy && l.purposeId && l.contributionGroupId && l.status === "completed"
-  );
-  if (!first?.paidBy || !first.purposeId || !first.contributionGroupId) return null;
+  const first = group.contributions.find((l) => l.paidBy && l.contributionGroupId && l.status === "completed");
+  if (!first?.paidBy || !first.contributionGroupId) return null;
+  const purposeId = first.purposeId || null;
   const amount = group.contributions
-    .filter((l) => l.purposeId === first.purposeId)
+    .filter((l) => (l.purposeId || null) === purposeId && (purposeId || l.category?.id === first.category?.id))
     .reduce((sum, l) => sum + Number.parseFloat(l.amount), 0);
   return {
     groupId: first.contributionGroupId,
-    purposeId: first.purposeId,
-    purposeName: first.purposeName ?? "this purpose",
+    purposeId,
+    categoryId: first.category?.id ?? null,
+    purposeName: first.purposeName || first.category?.name || "this gift",
     payerId: first.paidBy.id,
     payerName: first.paidBy.fullName,
     amount: String(amount),

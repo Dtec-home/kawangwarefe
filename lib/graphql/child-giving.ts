@@ -1,7 +1,8 @@
 /**
- * Giving for children (ADR-0026, S4). Hand-written against church_BE
- * `api_schema/child_giving_api.py`. The give, desk and C2B line inputs carry
- * `childAllocations` / `forMyself` (see lib/family-giving/split.ts).
+ * Giving for children (ADR-0026 S4, ADR-0027 the KIDS code). Hand-written
+ * against church_BE `api_schema/child_giving_api.py`. The give, desk and C2B
+ * line inputs carry `forChildren` / `childAllocations` / `forMyself` (see
+ * lib/family-giving/split.ts).
  */
 
 import { gql, type TypedDocumentNode } from "@apollo/client";
@@ -15,10 +16,17 @@ export interface ChildShare {
 
 export interface ChildSplitPreview {
   applies: boolean;
+  /** ADR-0026 name of kidsCodeOn */
   givesForChildren: boolean;
+  /** The children's code is on for this campaign, department or purpose (ADR-0027) */
+  kidsCodeOn: boolean;
+  /** The Pay Bill account number for giving here for one's children, e.g. "SHAMBA-KIDS" */
+  kidsCode: string;
   shares: ChildShare[];
   children: ChildShare[];
 }
+
+export type KidsCodeTarget = "CAMPAIGN" | "DEPARTMENT" | "PURPOSE";
 
 export interface ChildPaidRow {
   childId: string;
@@ -34,6 +42,7 @@ export interface ChildGivingResult {
   success: boolean;
   message: string;
   code: string | null;
+  kidsCode?: string | null;
 }
 
 export interface ChildShareInput {
@@ -41,14 +50,28 @@ export interface ChildShareInput {
   amount: string;
 }
 
+export interface ChildSplitTarget {
+  purposeId?: string | null;
+  categoryId?: string | null;
+  campaignId?: string | null;
+}
+
 export const CHILD_SPLIT_PREVIEW: TypedDocumentNode<
   { childSplitPreview: ChildSplitPreview },
-  { purposeId: string; amount: string; parentId?: string | null }
+  ChildSplitTarget & { amount: string; parentId?: string | null }
 > = gql`
-  query ChildSplitPreview($purposeId: ID!, $amount: Decimal!, $parentId: ID) {
-    childSplitPreview(purposeId: $purposeId, amount: $amount, parentId: $parentId) {
+  query ChildSplitPreview($purposeId: ID, $categoryId: ID, $campaignId: ID, $amount: Decimal!, $parentId: ID) {
+    childSplitPreview(
+      purposeId: $purposeId
+      categoryId: $categoryId
+      campaignId: $campaignId
+      amount: $amount
+      parentId: $parentId
+    ) {
       applies
       givesForChildren
+      kidsCodeOn
+      kidsCode
       shares {
         childId
         firstName
@@ -82,26 +105,28 @@ export const CHILDREN_PAID_FOR: TypedDocumentNode<
   }
 `;
 
-export const SET_PURPOSE_GIVES_FOR_CHILDREN: TypedDocumentNode<
-  { setPurposeGivesForChildren: ChildGivingResult },
-  { purposeId: string; on: boolean }
+/** The children's code ("<code>-KIDS") of a campaign, department or purpose (admin or treasurer). */
+export const SET_KIDS_CODE: TypedDocumentNode<
+  { setKidsCode: ChildGivingResult },
+  { target: KidsCodeTarget; id: string; on: boolean }
 > = gql`
-  mutation SetPurposeGivesForChildren($purposeId: ID!, $on: Boolean!) {
-    setPurposeGivesForChildren(purposeId: $purposeId, on: $on) {
+  mutation SetKidsCode($target: KidsCodeTarget!, $id: ID!, $on: Boolean!) {
+    setKidsCode(target: $target, id: $id, on: $on) {
       success
       message
       code
+      kidsCode
     }
   }
 `;
 
 export const RESPLIT_CONTRIBUTION: TypedDocumentNode<
   { resplitContribution: ChildGivingResult },
-  { groupId: string; purposeId: string; allocations: ChildShareInput[] | null; forMyself: boolean; reason: string }
+  { groupId: string; purposeId: string | null; allocations: ChildShareInput[] | null; forMyself: boolean; reason: string }
 > = gql`
   mutation ResplitContribution(
     $groupId: ID!
-    $purposeId: ID!
+    $purposeId: ID
     $allocations: [ChildShareInput!]
     $forMyself: Boolean!
     $reason: String!

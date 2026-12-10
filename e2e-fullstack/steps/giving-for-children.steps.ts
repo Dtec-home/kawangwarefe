@@ -1,13 +1,15 @@
 /**
- * Parents giving for their children, full stack (FAMILY_GIVING S4/S5,
- * ADR-0026): the purpose switch, Pay Bill's equal split, the contributions
- * chip and re-split, the desk's chosen split and USSD "One child".
+ * Parents giving for their children, full stack (FAMILY_GIVING S4/S5 and K1–K3,
+ * ADR-0026/0027): the children's code switch, "-KIDS" on Pay Bill, the
+ * contributions chip and re-split, the desk's chosen split, USSD "One child",
+ * and a campaign's children's day crediting the children.
  */
 
 import { randomUUID } from "node:crypto";
 import { Given, Then, When, expect } from "../support/fixtures";
 import type { World } from "../support/fixtures";
 import type { Backend } from "../support/backend";
+import { campaignThroughApi } from "../support/campaigns";
 import { dismissTours, pickOption, ussdPost } from "../support/desk";
 
 const CATEGORY = "kids.categoryId";
@@ -86,26 +88,79 @@ Given(
   },
 );
 
-Given("the purpose {string} in {string} is for children", async ({ backend, world }, _purpose: string, _dept: string) => {
+async function setKidsCode(backend: Backend, world: World, target: string, id: string) {
   const result = await backend.graphql(
-    `mutation($p: ID!) { setPurposeGivesForChildren(purposeId: $p, on: true) { success message } }`,
-    { p: world.values[PURPOSE] },
+    `mutation($t: KidsCodeTarget!, $id: ID!) { setKidsCode(target: $t, id: $id, on: true) { success message } }`,
+    { t: target, id },
     await adminToken(backend, world),
   );
-  expect(result.data.setPurposeGivesForChildren.success, result.data.setPurposeGivesForChildren.message).toBe(true);
-});
+  expect(result.data.setKidsCode.success, result.data.setKidsCode.message).toBe(true);
+}
+
+Given(
+  "the purpose {string} in {string} has the children's code on",
+  async ({ backend, world }, _purpose: string, _dept: string) => {
+    await setKidsCode(backend, world, "PURPOSE", String(world.values[PURPOSE]));
+  },
+);
 
 When(
-  "I switch on parents giving for their children for {string} in {string}",
+  "I switch on the children's code for {string} in {string}",
   async ({ page, backend, world }, purpose: string, _department: string) => {
     await dismissTours(backend, page, ["admin_category_purposes_v1"]);
     await page.goto(`/admin/categories/${world.values[CATEGORY]}/purposes`);
-    const toggle = page.getByRole("switch", { name: `Parents give for their children: ${purpose}` });
+    const toggle = page.getByRole("switch", { name: `Children's code: ${purpose}` });
     await expect(toggle).toBeVisible();
     await toggle.click();
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "parents now give for their children" }).first())
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "parents can give for their children" }).first())
       .toBeVisible();
     await expect(toggle).toBeChecked();
+  },
+);
+
+Then("the purposes page shows the children's code {string}", async ({ page }, code: string) => {
+  await expect(page.getByTestId("kids-code-value").filter({ hasText: code }).first()).toBeVisible();
+});
+
+Given(
+  "an approved campaign {string} in the {string} department with Pay Bill code {string}",
+  async ({ backend, world }, title: string, department: string, code: string) => {
+    const campaign = await campaignThroughApi(backend, world, { title, code, department, stage: "approved" });
+    world.values["kids.campaignId"] = campaign.id;
+  },
+);
+
+When("I switch on the campaign's children's code", async ({ page, backend, world }) => {
+  await page.goto(`/admin/campaigns/${world.values["kids.campaignId"]}`);
+  const toggle = page.getByRole("switch", { name: /^Children's code: / });
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  await toggle.click();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "parents can give for their children" }).first())
+    .toBeVisible();
+  await expect(toggle).toBeChecked();
+});
+
+Then("the campaign shows the children's code {string}", async ({ page }, code: string) => {
+  await expect(page.getByTestId("kids-code-campaign").getByTestId("kids-code-value")).toHaveText(code);
+});
+
+Then(
+  "the campaign's WhatsApp list names the children with {int} each and not the member",
+  async ({ backend, world }, amount: number) => {
+    const lastInitial = world.seed!.people.member.name.split(" ").slice(-1)[0][0];
+    const text = async () => {
+      const result = await backend.graphql(
+        `query($c: ID!) { whatsappContributorList(campaignId: $c) { text } }`,
+        { c: world.values["kids.campaignId"] },
+        await adminToken(backend, world),
+      );
+      return String(result.data?.whatsappContributorList?.text ?? "");
+    };
+    await expect.poll(text, { timeout: 15_000 }).toContain(`Baraka ${lastInitial}.`);
+    const list = await text();
+    expect(list).toContain(`Neema ${lastInitial}.`);
+    expect(list).toContain(amount.toLocaleString("en-KE"));
+    expect(list).not.toContain(world.seed!.people.member.name);
   },
 );
 

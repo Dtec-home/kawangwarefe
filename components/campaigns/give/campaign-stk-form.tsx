@@ -7,6 +7,9 @@
  *
  * On success it goes to /confirmation with `&campaign=<slug>` so the
  * confirmation page can offer to share the campaign.
+ *
+ * A signed-in parent may give for their children where the campaign's
+ * children's code is on (ADR-0027): the children are then credited.
  */
 
 "use client";
@@ -30,6 +33,8 @@ import {
   type InitiateCampaignContributionData,
   type InitiateCampaignContributionVars,
 } from "@/lib/graphql/fundraising/give";
+import { ChildSplitPanel } from "@/components/family-giving/child-split-panel";
+import { childSplitInput, childSplitProblem, type ChildSplit } from "@/lib/family-giving/split";
 import { toKenyanMsisdn } from "./phone";
 
 // Quick-amount preset chips for faster entry on mobile.
@@ -69,6 +74,7 @@ export function CampaignStkForm({ slug, categoryId, purposeId, campaignId, champ
   const router = useRouter();
   const { user } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [childSplit, setChildSplit] = useState<ChildSplit | undefined>(undefined);
   const [initiate, { loading }] = useMutation<InitiateCampaignContributionData, InitiateCampaignContributionVars>(
     INITIATE_CAMPAIGN_CONTRIBUTION
   );
@@ -92,6 +98,11 @@ export function CampaignStkForm({ slug, categoryId, purposeId, campaignId, champ
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
+    const splitProblem = childSplitProblem(childSplit, values.amount);
+    if (splitProblem) {
+      setServerError(splitProblem);
+      return;
+    }
     try {
       const { data } = await initiate({
         variables: {
@@ -101,6 +112,7 @@ export function CampaignStkForm({ slug, categoryId, purposeId, campaignId, champ
           ...(purposeId ? { purposeId } : {}),
           campaignId,
           ...(championCode ? { championCode } : {}),
+          ...(user ? childSplitInput(childSplit) : {}),
         },
       });
       const result = data?.initiateContribution;
@@ -155,6 +167,17 @@ export function CampaignStkForm({ slug, categoryId, purposeId, campaignId, champ
         </div>
         {errors.amount ? <p className="text-xs text-destructive">{errors.amount.message}</p> : null}
       </div>
+      {user ? (
+        <ChildSplitPanel
+          idPrefix="campaign-split"
+          categoryId={categoryId}
+          purposeId={purposeId}
+          campaignId={campaignId}
+          amount={currentAmount}
+          value={childSplit}
+          onChange={setChildSplit}
+        />
+      ) : null}
       {serverError ? (
         <Alert variant="destructive">
           <AlertDescription>{serverError}</AlertDescription>
