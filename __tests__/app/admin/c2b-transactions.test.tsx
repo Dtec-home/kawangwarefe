@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 
 // Mutable so individual tests can override what the stale-STK query returns
 // without disturbing the other three queries this page fires.
@@ -183,7 +183,11 @@ describe('C2BTransactionsPage', () => {
     render(<C2BTransactionsPage />)
     expect(screen.getByText('Stale STK Transactions')).toBeInTheDocument()
     expect(screen.queryByText('Nothing needs review')).not.toBeInTheDocument()
-    expect(screen.getByText('254711000111')).toBeInTheDocument()
+    // Masked by default (hotfix lane H): never the full dialable number.
+    expect(screen.getByText('0711 ••• 111')).toBeInTheDocument()
+    expect(screen.queryByText('254711000111')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show phone number' }))
+    expect(screen.getByText('0711 000 111')).toBeInTheDocument()
     expect(screen.getByText('ws_CO_STALE001')).toBeInTheDocument()
   })
 

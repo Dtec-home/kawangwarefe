@@ -13,6 +13,7 @@ import { Fragment, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { AlertCircle, CheckCheck, Coins, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { AdminProtectedRoute } from "@/components/auth/admin-protected-route";
 import { AdminLayout } from "@/components/layouts/admin-layout";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,26 @@ function CollectionSessionsContent() {
   const sessions = data?.collectionSessions ?? [];
   const groups = groupByDate(sessions);
 
+  const { confirm, ConfirmDialog } = useConfirmDialog();
+
+  /** What the treasurer is signing for: recorded, counted, and the difference. */
+  const handoverSummary = (session: CollectionSession) => {
+    const counted = session.countedCash == null ? "not counted" : formatKes(session.countedCash);
+    const cents = signedToCents(session.variance);
+    const difference =
+      cents === null || cents === 0
+        ? "no difference"
+        : `${cents < 0 ? "short by" : "over by"} KES ${formatCents(Math.abs(cents))}${session.varianceReason ? ` (${session.varianceReason})` : ""}`;
+    return `${session.name} on ${formatEntryDate(session.date)}: recorded ${formatKes(session.recordedTotal)}, counted ${counted}, ${difference}.`;
+  };
+
   const handleConfirm = async (session: CollectionSession) => {
+    const ok = await confirm({
+      title: "Confirm you received this cash?",
+      description: `${handoverSummary(session)} Confirming records that you received the cash. It can't be undone here.`,
+      confirmText: "Confirm handover",
+    });
+    if (!ok) return;
     setConfirmingId(session.id);
     try {
       const { data: result } = await confirmSession({ variables: { id: session.id } });
@@ -125,6 +145,7 @@ function CollectionSessionsContent() {
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog />
       <PageHeader
         title="Collection sessions"
         description="Recorded versus counted cash for each collection, the handover to the treasurer, and whether each date's statement is certified."

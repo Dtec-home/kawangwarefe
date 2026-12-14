@@ -51,6 +51,13 @@ describe('NotificationPreferencesPage', () => {
     expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument()
   })
 
+  it('says plainly that the switches are saved on this phone only and do not change SMS or WhatsApp (hotfix lane H)', () => {
+    render(<NotificationPreferencesPage />)
+    const note = screen.getByTestId('notifications-device-only')
+    expect(note).toHaveTextContent('Saved on this phone only, for now')
+    expect(note).toHaveTextContent(/don.t yet change the SMS or WhatsApp messages/)
+  })
+
   it('given a switch toggled and Save clicked, when submitted, then the updated prefs are persisted', async () => {
     render(<NotificationPreferencesPage />)
 

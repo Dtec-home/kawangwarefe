@@ -56,6 +56,7 @@ When("the admin approves the transfer {string}", async ({ page, backend, world }
   await page.goto("/admin/transfers");
   await expect(page.getByRole("heading", { name: "Fund transfers", level: 1 })).toBeVisible();
   await transferRow(page, reason).getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Approve transfer" }).click();
   await expect(page.getByText("Transfer approved")).toBeVisible();
 });
 

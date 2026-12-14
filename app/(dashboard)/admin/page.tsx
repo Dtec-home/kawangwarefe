@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { StatCard } from "@/components/ui/stat-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
+import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge, statusToVariant } from "@/components/ui/status-badge";
 import { DollarSign, TrendingUp, Users, Calendar, Wallet, Receipt } from "lucide-react";
@@ -94,11 +95,11 @@ function ContributionStatusBadge({ status }: { status: string }) {
 }
 
 function AdminDashboardContent() {
-  const { data: statsData, loading: statsLoading } = useQuery<{ dashboardStats: DashboardStats }>(
+  const { data: statsData, loading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<{ dashboardStats: DashboardStats }>(
     GET_DASHBOARD_STATS
   );
 
-  const { data: recentData, loading: recentLoading } = useQuery<{
+  const { data: recentData, loading: recentLoading, error: recentError, refetch: refetchRecent } = useQuery<{
     allContributions: { items: Contribution[] };
   }>(GET_ALL_CONTRIBUTIONS, {
     variables: {
@@ -187,6 +188,20 @@ function AdminDashboardContent() {
         />
       </div>
 
+      {/* A failed load must never show "KES 0": a treasurer would read it as
+          real figures. Show what failed and offer Try again instead. */}
+      {statsError && !stats ? (
+        <Card data-tour="admin-stats">
+          <CardContent>
+            <ErrorState
+              title="We couldn't load the totals"
+              description="The figures below are not available right now. Check your connection and try again. No money has been changed."
+              onRetry={() => refetchStats()}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+      <>
       {/* Stats Grid - Using new StatCard component */}
       <div data-tour="admin-stats" className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -244,6 +259,8 @@ function AdminDashboardContent() {
           />
         </div>
       )}
+      </>
+      )}
 
       {/* Recent Contributions */}
       <Card>
@@ -258,6 +275,11 @@ function AdminDashboardContent() {
                 <Skeleton key={i} className="h-12 w-full rounded-lg" />
               ))}
             </div>
+          ) : recentError && !recentData ? (
+            <ErrorState
+              title="We couldn't load recent contributions"
+              onRetry={() => refetchRecent()}
+            />
           ) : recentContributions.length === 0 ? (
             // F4.5 — empty state with action
             <Empty
@@ -331,7 +353,9 @@ function AdminDashboardContent() {
         </CardContent>
       </Card>
 
-      {/* Member Stats — F4.3 consistent text size */}
+      {/* Member Stats — F4.3 consistent text size. Hidden when the totals
+          failed to load (the error card above says so) — never show zeros. */}
+      {stats && (
       <div data-tour="admin-members" className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -368,6 +392,7 @@ function AdminDashboardContent() {
           </CardContent>
         </Card>
       </div>
+      )}
     </div>
   );
 }

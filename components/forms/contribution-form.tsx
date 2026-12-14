@@ -24,7 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Loader2, ArrowRight, CheckCircle2, Check, Info } from "lucide-react";
+import { Loader2, ArrowRight, CheckCircle2, Check, Info, Clock } from "lucide-react";
+import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { GET_PAYMENT_STATUS } from "@/lib/graphql/payment-status-query";
@@ -65,7 +66,18 @@ interface ContributionFormProps {
   onSuccess?: (data: any) => void;
 }
 
-type FormStep = "input" | "summary" | "processing" | "waiting" | "success";
+type FormStep = "input" | "summary" | "processing" | "waiting" | "unconfirmed" | "success";
+
+/** Fast polling: every 2 s for 60 s while the member enters their PIN. */
+export const FAST_POLL_MS = 2000;
+export const FAST_POLL_ATTEMPTS = 30;
+/**
+ * After 60 s the prompt may still be in flight (slow network, late PIN). We must
+ * never drop the member back to an empty form — that invites a second payment.
+ * Keep checking every 10 s for 5 more minutes on the "unconfirmed" screen.
+ */
+export const SLOW_POLL_MS = 10000;
+export const SLOW_POLL_ATTEMPTS = 30;
 
 // Type definitions for GraphQL
 type InitiateMultiContributionResult = {
@@ -141,7 +153,8 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
   const [contributionDetails, setContributionDetails] = useState<ContributionDetails | null>(null);
   const [pollingAttempts, setPollingAttempts] = useState(0);
   const pollingAttemptsRef = useRef(0);
-  const [pollingIntervalId, setPollingIntervalId] = useState<NodeJS.Timeout | null>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [checkingNow, setCheckingNow] = useState(false);
   const onSuccessRef = useRef(onSuccess);
 
   // Payable-event deep-link: remember the event so we can attribute the contribution.
@@ -324,6 +337,62 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
     })();
   };
 
+  const stopPolling = () => {
+    if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
+    pollingIntervalRef.current = null;
+  };
+
+  // Stop polling if the member leaves the page.
+  useEffect(() => () => {
+    if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
+  }, []);
+
+  /** Act on one status answer. Returns true when polling should stop. */
+  const applyPaymentStatus = (status: string | null | undefined, checkoutRequestId: string): boolean => {
+    if (status === "completed") {
+      stopPolling();
+      toast.success("Payment completed successfully!");
+      setStep("success");
+      // Redirect to confirmation page so the user sees the real DB status
+      // (with actual M-Pesa receipt number). Give toast 800ms to render first.
+      setTimeout(() => {
+        onSuccessRef.current?.({ checkoutRequestId });
+      }, 800);
+      return true;
+    }
+    if (status === "failed") {
+      stopPolling();
+      toast.error("Payment failed. No money was taken. Please try again.");
+      setStep("input");
+      return true;
+    }
+    return false;
+  };
+
+  const pollOnce = async (checkoutRequestId: string): Promise<boolean> => {
+    try {
+      const { data } = await checkPaymentStatus({ checkoutRequestId });
+      return applyPaymentStatus(data?.paymentStatus, checkoutRequestId);
+    } catch (error) {
+      console.error("Error checking payment status:", error);
+      return false;
+    }
+  };
+
+  const startSlowPolling = (checkoutRequestId: string) => {
+    let slowAttempts = 0;
+    const interval = setInterval(async () => {
+      slowAttempts += 1;
+      if (slowAttempts > SLOW_POLL_ATTEMPTS) {
+        // Stay on the "unconfirmed" screen: the member can still check by hand.
+        stopPolling();
+        return;
+      }
+      await pollOnce(checkoutRequestId);
+    }, SLOW_POLL_MS);
+    pollingIntervalRef.current = interval;
+  };
+
   const startPaymentPolling = (checkoutRequestId: string) => {
     setPollingAttempts(0);
     pollingAttemptsRef.current = 0;
@@ -332,49 +401,27 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
       pollingAttemptsRef.current += 1;
       setPollingAttempts(pollingAttemptsRef.current);
 
-      // Check if we've exceeded max attempts (60 seconds)
-      if (pollingAttemptsRef.current >= 30) {
-        clearInterval(pollInterval);
-        setPollingIntervalId(null);
-        toast.error("Payment confirmation timeout. Please check your M-Pesa messages.");
-        setStep("input");
+      if (pollingAttemptsRef.current >= FAST_POLL_ATTEMPTS) {
+        // Not confirmed yet is NOT "failed": never send the member back to the
+        // empty form (they would pay twice). Show "still confirming" instead.
+        stopPolling();
+        setStep("unconfirmed");
+        startSlowPolling(checkoutRequestId);
         return;
       }
 
-      try {
-        const { data } = await checkPaymentStatus({
-          checkoutRequestId,
-        });
+      await pollOnce(checkoutRequestId);
+    }, FAST_POLL_MS);
 
-        const status = data?.paymentStatus;
+    pollingIntervalRef.current = pollInterval;
+  };
 
-        if (status === 'completed') {
-          clearInterval(pollInterval);
-          setPollingIntervalId(null);
-
-          toast.success("Payment completed successfully!");
-          setStep("success");
-
-          // Redirect to confirmation page so the user sees the real DB status
-          // (with actual M-Pesa receipt number). Give toast 800ms to render first.
-          setTimeout(() => {
-            if (onSuccessRef.current && contributionDetails) {
-              onSuccessRef.current({ checkoutRequestId: contributionDetails.checkoutRequestId });
-            }
-          }, 800);
-        } else if (status === 'failed') {
-          clearInterval(pollInterval);
-          setPollingIntervalId(null);
-          toast.error("Payment failed. Please try again.");
-          setStep("input");
-        }
-        // If still pending, continue polling
-      } catch (error) {
-        console.error("Error checking payment status:", error);
-      }
-    }, 2000); // Poll every 2 seconds
-
-    setPollingIntervalId(pollInterval);
+  const handleCheckAgain = async () => {
+    if (!contributionDetails) return;
+    setCheckingNow(true);
+    const done = await pollOnce(contributionDetails.checkoutRequestId);
+    setCheckingNow(false);
+    if (!done) toast("Still waiting for M-Pesa. Please don't pay again.");
   };
 
   const handleConfirmSubmit = async () => {
@@ -426,20 +473,12 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
   };
 
   const handleEdit = () => {
-    // Clear polling if active
-    if (pollingIntervalId) {
-      clearInterval(pollingIntervalId);
-      setPollingIntervalId(null);
-    }
+    stopPolling();
     setStep("input");
   };
 
   const handleCancelWaiting = () => {
-    // Clear polling
-    if (pollingIntervalId) {
-      clearInterval(pollingIntervalId);
-      setPollingIntervalId(null);
-    }
+    stopPolling();
     toast("Payment cancelled. You can try again.");
     setStep("input");
   };
@@ -449,7 +488,8 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
     { id: "summary" as const, label: "Review"  },
     { id: "waiting" as const, label: "Payment" },
   ];
-  const stepIndex = FORM_STEPS.findIndex(s => s.id === step);
+  // "unconfirmed" is still the Payment step.
+  const stepIndex = FORM_STEPS.findIndex(s => s.id === (step === "unconfirmed" ? "waiting" : step));
 
   const StepIndicator = () => (
     <div className="flex items-center justify-center mb-6 px-2">
@@ -694,6 +734,44 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
           >
             Cancel
           </Button>
+        </CardContent>
+      </Card>
+      </div>
+    );
+  }
+
+  // Not confirmed after 60 s: the payment may still go through. Never show the
+  // empty form here — a second prompt would charge the member twice.
+  if (step === "unconfirmed" && contributionDetails) {
+    const total = parseFloat(contributionDetails.totalAmount).toLocaleString("en-KE");
+    return (
+      <div className="w-full space-y-0">
+      <StepIndicator />
+      <Card className="w-full shadow-lg">
+        <CardContent className="flex flex-col items-center py-10 space-y-6" role="status" aria-live="polite">
+          <Clock className="h-14 w-14 text-warning" aria-hidden />
+          <div className="text-center space-y-2 max-w-md">
+            <h3 className="text-xl font-bold">Still confirming. Please don&apos;t pay again.</h3>
+            <p className="text-sm text-muted-foreground">
+              M-Pesa hasn&apos;t confirmed your payment of{" "}
+              <span className="font-semibold text-foreground">KES {total}</span> yet. If you entered your PIN,
+              the money will be recorded and you will get an SMS receipt. We are still checking.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Check your M-Pesa SMS. If no money left your account, you can give again later.
+            </p>
+          </div>
+          <div className="w-full max-w-sm flex flex-col gap-3">
+            <Button size="mobile" onClick={handleCheckAgain} disabled={checkingNow}>
+              {checkingNow ? <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden /> : null}
+              Check again
+            </Button>
+            {authUser ? (
+              <Button asChild variant="outline" size="mobile">
+                <Link href="/dashboard">See my giving history</Link>
+              </Button>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
       </div>

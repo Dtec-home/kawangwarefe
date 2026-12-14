@@ -180,8 +180,10 @@ defineFeature(feature, (test) => {
       ]);
       await screen.findByTestId("fund-transfer-row");
     });
-    when("they approve it", () => {
+    when("they approve it", async () => {
       fireEvent.click(within(row()).getByRole("button", { name: /Approve/ }));
+      const dialog = await screen.findByRole("alertdialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Approve transfer" }));
     });
     then(/^the transfer is listed as "(.*)"$/, async (status: string) => {
       await waitFor(() => expect(row()).toHaveTextContent(status));

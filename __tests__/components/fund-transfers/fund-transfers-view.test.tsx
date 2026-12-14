@@ -130,6 +130,7 @@ describe("row actions", () => {
     ]);
     const [row] = await rows();
     fireEvent.click(within(row).getByRole("button", { name: /Approve/ }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Approve transfer" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Transfer approved"));
     await waitFor(() => expect(screen.getByTestId("fund-transfer-row")).toHaveTextContent("Approved by Peter Admin"));
   });
@@ -143,6 +144,7 @@ describe("row actions", () => {
     ]);
     const [row] = await rows();
     fireEvent.click(within(row).getByRole("button", { name: /Approve/ }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Approve transfer" }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("The source fund does not hold that much on the transfer date."),
     );
@@ -181,7 +183,48 @@ describe("row actions", () => {
     ]);
     const [row] = await rows();
     fireEvent.click(within(row).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel transfer" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Transfer cancelled"));
+  });
+
+  it("asks before approving, and does nothing when the treasurer backs out", async () => {
+    let sent = false;
+    renderView(() => [makeTransfer({ canApprove: true })], [
+      {
+        request: { query: APPROVE_FUND_TRANSFER, variables: { id: "10" } },
+        result: () => {
+          sent = true;
+          return { data: { approveFundTransfer: makeTransfer({ status: "approved" }) } };
+        },
+      },
+    ]);
+    const [row] = await rows();
+    fireEvent.click(within(row).getByRole("button", { name: /Approve/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Approve this transfer?");
+    expect(dialog).toHaveTextContent(/from .* to /);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sent).toBe(false);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("keeps my request when I back out of cancelling", async () => {
+    let sent = false;
+    renderView(() => [makeTransfer({ canCancel: true })], [
+      {
+        request: { query: CANCEL_FUND_TRANSFER, variables: { id: "10" } },
+        result: () => {
+          sent = true;
+          return { data: { cancelFundTransfer: makeTransfer({ status: "cancelled" }) } };
+        },
+      },
+    ]);
+    const [row] = await rows();
+    fireEvent.click(within(row).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep request" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sent).toBe(false);
   });
 });
 

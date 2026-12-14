@@ -28,6 +28,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Info } from "lucide-react";
 import { useNotificationPreferences } from "@/lib/hooks/use-notification-preferences";
 import {
   NOTIFICATION_CHANNELS,
@@ -65,7 +67,7 @@ function NotificationPreferencesContent() {
 
   const onSubmit = (values: NotificationPreferences) => {
     save(values);
-    toast.success("Notification preferences saved");
+    toast.success("Saved on this phone");
   };
 
   return (
@@ -74,8 +76,7 @@ function NotificationPreferencesContent() {
         <CardHeader data-tour="notifications-header">
           <CardTitle>Notification Preferences</CardTitle>
           <CardDescription>
-            Choose which updates you&apos;d like to receive. Saved on this
-            device.
+            Choose which updates you&apos;d like to receive.
           </CardDescription>
           <CardAction>
             <ReplayTourButton
@@ -84,7 +85,19 @@ function NotificationPreferencesContent() {
             />
           </CardAction>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Hotfix lane H: nothing on the server reads these switches yet
+              (UI_REVAMP S7 saves them on the server). Say so plainly, so a
+              member doesn't think they turned off SMS or WhatsApp messages. */}
+          <Alert data-testid="notifications-device-only">
+            <Info aria-hidden />
+            <AlertTitle>Saved on this phone only, for now</AlertTitle>
+            <AlertDescription>
+              These switches don&apos;t yet change the SMS or WhatsApp messages
+              the church sends you, such as receipts. To stop those, please
+              ask the church office.
+            </AlertDescription>
+          </Alert>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <ul data-tour="notifications-channels" className="divide-y divide-border">
               {NOTIFICATION_CHANNELS.map((channel) => (

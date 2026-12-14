@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MaskedPhone } from "@/components/ui/masked-phone";
 import { Empty } from "@/components/ui/empty";
 import { PageHeader } from "@/components/ui/page-header";
 import { FindMpesaPayment } from "@/components/c2b/find-mpesa-payment";
@@ -925,7 +926,7 @@ export default function C2BTransactionsPage() {
                   <tbody>
                     {staleTransactions.map((tx) => (
                       <tr key={tx.id} className="border-b hover:bg-muted/60">
-                        <td className="p-3 font-mono">{tx.phoneNumber}</td>
+                        <td className="p-3"><MaskedPhone phone={tx.phoneNumber} /></td>
                         <td className="p-3 text-right font-semibold">{fmtAmount(tx.amount)}</td>
                         <td className="p-3 font-mono text-xs">{tx.checkoutRequestId}</td>
                         <td className="p-3 text-xs text-muted-foreground">

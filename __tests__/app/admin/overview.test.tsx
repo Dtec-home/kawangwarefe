@@ -1,9 +1,17 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+
+// `failing` makes every query fail, as when the network is down.
+const apollo = vi.hoisted(() => ({ failing: false, refetch: vi.fn() }))
 
 // Mock Apollo
 vi.mock('@apollo/client/react', () => ({
-  useQuery: vi.fn().mockImplementation(() => ({
+  useQuery: vi.fn().mockImplementation(() => apollo.failing ? ({
+    data: undefined,
+    loading: false,
+    error: new Error('Failed to fetch'),
+    refetch: apollo.refetch,
+  }) : ({
     data: {
       dashboardStats: {
         todayTotal: '25000.00',
@@ -83,6 +91,23 @@ vi.mock('@/components/auth/protected-route', () => ({
 import AdminOverviewPage from '@/app/(dashboard)/admin/page'
 
 describe('AdminOverviewPage', () => {
+  beforeEach(() => {
+    apollo.failing = false
+    apollo.refetch.mockReset()
+  })
+
+  it('never shows KES 0 when the totals fail to load (hotfix lane H)', () => {
+    apollo.failing = true
+    render(<AdminOverviewPage />)
+    expect(screen.getByText("We couldn't load the totals")).toBeInTheDocument()
+    expect(screen.queryByText(/KES 0\b/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument()
+    expect(screen.getByText("We couldn't load recent contributions")).toBeInTheDocument()
+    expect(screen.queryByText('No contributions recorded yet')).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: /try again/i })[0])
+    expect(apollo.refetch).toHaveBeenCalled()
+  })
+
   it('renders the heading', () => {
     const { container } = render(<AdminOverviewPage />)
     expect(screen.getByText('Dashboard Overview')).toBeInTheDocument()
