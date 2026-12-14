@@ -343,6 +343,10 @@ defineFeature(feature, (test) => {
     })
     when(/^they confirm the handover for "(.*)"$/, async (name: string) => {
       fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Confirm handover for ${name}`) }))
+      // Hotfix lane H: the handover asks first, showing recorded vs counted.
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveTextContent(name)
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm handover' }))
     })
     then(/^the session "(.*)" is shown as confirmed$/, async () => {
       const row = screen.getByTestId('session-row-7')

@@ -50,6 +50,7 @@ import { ADMIN_EXPENSES_TOUR_CONFIG } from "@/lib/tours/configs/admin-expenses";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Filter, Plus, CheckCircle, XCircle, Banknote, Pencil, Receipt, Send, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { PayoutChannelFields, PAYOUT_CHANNELS, isValidKenyanPhone } from "./payout-channel-fields";
 
 interface KcbDisbursement {
@@ -973,8 +974,18 @@ export default function ExpensesPage() {
 
   const [approveExpense] = useMutation<ApproveExpenseData>(APPROVE_EXPENSE);
   const [markExpensePaid] = useMutation<MarkPaidData>(MARK_EXPENSE_PAID);
+  const { confirm, ConfirmDialog } = useConfirmDialog();
+
+  const describeExpense = (e: Expense) =>
+    `KES ${Number.parseFloat(e.amount).toLocaleString()} to ${e.payee}${e.category ? ` from ${e.category.name}` : ""}`;
 
   const handleApprove = async (expense: Expense) => {
+    const ok = await confirm({
+      title: "Approve this expense?",
+      description: `${describeExpense(expense)}. Once approved it can be paid out.`,
+      confirmText: "Approve",
+    });
+    if (!ok) return;
     try {
       const { data } = await approveExpense({ variables: { id: expense.id } });
       if (data?.approveExpense.success) {
@@ -989,6 +1000,12 @@ export default function ExpensesPage() {
   };
 
   const handleMarkPaid = async (expense: Expense) => {
+    const ok = await confirm({
+      title: "Mark this expense as paid?",
+      description: `${describeExpense(expense)}. Only do this after the money has actually been paid. It will count as money out of the fund.`,
+      confirmText: "Mark paid",
+    });
+    if (!ok) return;
     try {
       const { data } = await markExpensePaid({ variables: { id: expense.id } });
       if (data?.markExpensePaid.success) {
@@ -1026,6 +1043,7 @@ export default function ExpensesPage() {
 
   return (
     <AdminLayout>
+      <ConfirmDialog />
       <div className="space-y-6">
         {/* Page Header */}
         <div data-tour="expenses-header">

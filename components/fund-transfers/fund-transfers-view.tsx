@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { ArrowLeftRight, ArrowRight, CheckCircle, Plus, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -81,6 +82,7 @@ export function FundTransfersView() {
   const [approve] = useMutation(APPROVE_FUND_TRANSFER);
   const [reject] = useMutation(REJECT_FUND_TRANSFER);
   const [cancel] = useMutation(CANCEL_FUND_TRANSFER);
+  const { confirm, ConfirmDialog } = useConfirmDialog();
 
   const run = async (
     transfer: FundTransfer,
@@ -105,10 +107,25 @@ export function FundTransfersView() {
     }
   };
 
-  const onApprove = (t: FundTransfer) =>
-    run(t, async () => (await approve({ variables: { id: t.id } })).data?.approveFundTransfer, "Transfer approved");
-  const onCancel = (t: FundTransfer) =>
-    run(t, async () => (await cancel({ variables: { id: t.id } })).data?.cancelFundTransfer, "Transfer cancelled");
+  const onApprove = async (t: FundTransfer) => {
+    const ok = await confirm({
+      title: "Approve this transfer?",
+      description: `${summary(t)}. The money moves between the funds as soon as you approve.`,
+      confirmText: "Approve transfer",
+    });
+    if (!ok) return;
+    await run(t, async () => (await approve({ variables: { id: t.id } })).data?.approveFundTransfer, "Transfer approved");
+  };
+  const onCancel = async (t: FundTransfer) => {
+    const ok = await confirm({
+      title: "Cancel this transfer request?",
+      description: `${summary(t)}. The request is withdrawn and nobody can approve it.`,
+      confirmText: "Cancel transfer",
+      cancelText: "Keep request",
+    });
+    if (!ok) return;
+    await run(t, async () => (await cancel({ variables: { id: t.id } })).data?.cancelFundTransfer, "Transfer cancelled");
+  };
   const onReject = async (note: string) => {
     if (!rejectTarget) return;
     const ok = await run(
@@ -124,6 +141,7 @@ export function FundTransfersView() {
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog />
       <PageHeader
         title="Fund transfers"
         description="Move money between department and purpose funds. Every transfer needs a second person to approve it."

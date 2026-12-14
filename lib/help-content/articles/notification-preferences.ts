@@ -12,7 +12,7 @@ export const NOTIFICATION_PREFERENCES_ARTICLE: HelpArticle = {
 - Devotionals — daily devotionals and scripture readings.
 - Contribution reminders — gentle reminders about your giving.
 
-Every channel is switched on by default. Toggle any of them off and press "Save preferences" to apply your choice. These preferences are saved on this device, so they may need to be set again if you sign in on another device or browser.`,
+Every channel is switched on by default. Toggle any of them off and press "Save preferences" to apply your choice. For now these preferences are saved on this phone or computer only, so you may need to set them again on another device. They don't yet change the SMS or WhatsApp messages the church sends you, such as receipts. To stop those, please ask the church office.`,
   relatedRoute: "/profile/notifications",
   relatedTourKey: "profile_notifications_v1",
 };

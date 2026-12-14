@@ -138,6 +138,10 @@ describe('CollectionSessionsPage', () => {
     confirmMock.mockResolvedValue({ data: { confirmCollectionSession: { success: true, message: 'Collection session confirmed', session: null } } })
     render(<CollectionSessionsPage />)
     fireEvent.click(screen.getByRole('button', { name: /Confirm handover for Sabbath School/ }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Confirm you received this cash?')
+    expect(dialog).toHaveTextContent(/Sabbath School .*recorded .*counted/)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm handover' }))
     await waitFor(() => expect(confirmMock).toHaveBeenCalledWith({ variables: { id: '2' } }))
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Collection session confirmed'))
     expect(refetchMock).toHaveBeenCalled()
@@ -148,7 +152,17 @@ describe('CollectionSessionsPage', () => {
     confirmMock.mockResolvedValue({ data: { confirmCollectionSession: { success: false, message: 'Permission denied', session: null } } })
     render(<CollectionSessionsPage />)
     fireEvent.click(screen.getByRole('button', { name: /Confirm handover/ }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Confirm handover' }))
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Permission denied'))
+  })
+
+  it('does nothing when the treasurer backs out of the handover', async () => {
+    state.sessions = [session({ id: '2', name: 'Sabbath School' })]
+    render(<CollectionSessionsPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Confirm handover for Sabbath School/ }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(confirmMock).not.toHaveBeenCalled()
   })
 
   it('hides Confirm handover from staff who cannot manage the books', () => {
