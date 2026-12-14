@@ -8,8 +8,11 @@ import { signInThroughUi } from "../support/session";
 
 async function expectDrawnIn(page: import("@playwright/test").Page, look: UiLook) {
   await expect(page.locator("html")).toHaveAttribute("data-ui-look", look, { timeout: 15_000 });
-  const cookies = await page.context().cookies();
-  expect(cookies.find((c) => c.name === "ui_look")?.value).toBe(look);
+  // The page rewrites the cookie once the server has answered; an answer still
+  // in flight from the page before may land first, so wait for it to settle.
+  await expect
+    .poll(async () => (await page.context().cookies()).find((c) => c.name === "ui_look")?.value, { timeout: 15_000 })
+    .toBe(look);
 }
 
 Then("the page is drawn in this run's look", async ({ page }) => {
