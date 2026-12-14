@@ -2,51 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, HandCoins, Calendar, Video, MoreHorizontal, BookOpen, Bell, LogIn, LayoutDashboard, UserRound, X, LogOut, Users, Heart } from "lucide-react";
+import { MoreHorizontal, LogIn, X, LogOut } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { MEMBER_BOTTOM, visiblePlacements } from "@/lib/navigation/registry";
 
-const primaryLinks = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/contribute", label: "Give", icon: Heart },
-  { href: "/events", label: "Events", icon: Calendar },
-  { href: "/sermons", label: "Sermons", icon: Video },
+// From the navigation registry (UI revamp S1).
+const memberPrimaryLinks = [
+  ...visiblePlacements(MEMBER_BOTTOM.member.primary, null),
+  { id: "more", href: "#more", name: "More", icon: MoreHorizontal },
 ];
-
-const guestMoreLinks = [
-  { href: "/announcements", label: "Announcements", icon: Bell },
-  { href: "/devotionals", label: "Devotionals", icon: BookOpen },
-];
+const memberMoreLinks = visiblePlacements(MEMBER_BOTTOM.member.more, null);
+const guestPrimaryLinks = visiblePlacements(MEMBER_BOTTOM.guest.primary, null);
+const guestMoreLinks = visiblePlacements(MEMBER_BOTTOM.guest.more, null);
 
 export function BottomNav() {
   const pathname = usePathname();
   const { isAuthenticated, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
 
-  const guestPrimaryLinks = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/contribute", label: "Give", icon: HandCoins },
-    { href: "/events", label: "Events", icon: Calendar },
-    { href: "/sermons", label: "Sermons", icon: Video },
-  ];
-
-  const memberPrimaryLinks = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/contribute", label: "Give", icon: HandCoins },
-    { href: "/profile", label: "Profile", icon: UserRound },
-    { href: "#more", label: "More", icon: MoreHorizontal },
-  ];
-
   const primaryLinks = isAuthenticated ? memberPrimaryLinks : guestPrimaryLinks;
-  const moreLinks = isAuthenticated
-    ? [
-        { href: "/prayers/new", label: "Prayer Request", icon: Heart },
-        { href: "/profile/family", label: "Family", icon: Users },
-        { href: "/announcements", label: "Announcements", icon: Bell },
-        { href: "/devotionals", label: "Devotionals", icon: BookOpen },
-      ]
-    : guestMoreLinks;
+  const moreLinks = isAuthenticated ? memberMoreLinks : guestMoreLinks;
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -93,7 +70,7 @@ export function BottomNav() {
                   }`}
                 >
                   <Icon className="h-5 w-5" />
-                  {link.label}
+                  {link.name}
                 </Link>
               );
             })}
@@ -129,12 +106,12 @@ export function BottomNav() {
         <div className="flex items-center justify-around h-16">
           {primaryLinks.map((link) => {
             const Icon = link.icon;
-            const isMoreButton = link.label === "More";
+            const isMoreButton = link.name === "More";
             const active = isActive(link.href);
             if (isMoreButton) {
               return (
                 <button
-                  key={link.label}
+                  key={link.name}
                   onClick={() => setMoreOpen(!moreOpen)}
                   className={`flex flex-col items-center justify-center min-w-[3rem] py-1.5 px-2 transition-colors flex-1 h-full gap-0.5 ${
                     moreOpen ? "text-primary" : "text-muted-foreground"
@@ -162,7 +139,7 @@ export function BottomNav() {
                 }`}>
                   <Icon className={`h-5 w-5 ${active ? "stroke-[2.5]" : ""}`} />
                 </span>
-                <span className="text-xs font-medium leading-none">{link.label}</span>
+                <span className="text-xs font-medium leading-none">{link.name}</span>
               </Link>
             );
           })}

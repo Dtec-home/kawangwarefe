@@ -18,42 +18,17 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HelpButton } from "@/components/help/HelpButton";
 import { GET_ME } from "@/lib/graphql/profile-mutations";
 import {
-  LayoutDashboard,
-  DollarSign,
-  Users,
-  FileText,
   LogOut,
   Menu,
   X,
-  Shield,
   FolderKey,
-  FolderOpen,
   UserRound,
-  Smartphone,
-  Newspaper,
-  MessageSquare,
-  MessageCircle,
-  Settings2,
-  Heart,
-  Receipt,
-  UsersRound,
   Info,
-  NotebookPen,
-  CalendarClock,
-  ReceiptText,
-  Coins,
-  Target,
-  HandCoins,
-  GitMerge,
-  History,
-  Upload,
-  Baby,
-  ClipboardList,
-  ArrowLeftRight,
 } from "lucide-react";
 import { useState } from "react";
 import { AdminBottomNav } from "@/components/layouts/admin-bottom-nav";
-import { SidebarNav, visibleNavGroups, type NavGroup } from "@/components/layouts/sidebar-nav";
+import { SidebarNav } from "@/components/layouts/sidebar-nav";
+import { classicAdminSidebarGroups } from "@/lib/navigation/classic-menus";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RoleBadge, type RoleTone } from "@/components/ui/status-badge";
 import { toast } from "sonner";
@@ -72,7 +47,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { isStaff, isTreasurer, isCategoryAdmin, isGroupAdmin, isContentAdmin, canSendBulkMessage, isPureRecorder, isClerk, canVoidReceipts, canAccessFeature, adminCategories, isAdmin, loading: roleLoading } = useUserRole();
+  const viewer = useUserRole();
+  const { isStaff, isCategoryAdmin, isGroupAdmin, isContentAdmin, canSendBulkMessage, isPureRecorder, isClerk, canVoidReceipts, adminCategories, loading: roleLoading } = viewer;
   // T2.6 — pending receipt void requests (treasurer/admin only)
   const pendingVoidRequests = usePendingVoidRequestCount({ enabled: !!canVoidReceipts });
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -90,77 +66,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     router.push("/login");
   };
 
-  // Navigation grouped by function — reduces cognitive load vs flat list of 11
-  const allNavGroups: NavGroup[] = [
-    {
-      items: [
-        { name: "Overview",      href: "/admin",               icon: LayoutDashboard, feature: "overview" },
-        { name: "Contributions", href: "/admin/contributions", icon: DollarSign,      feature: "contributions" },
-        {
-          name: "Members", href: "/admin/members", icon: Users, feature: "members",
-          // F3 UX: merging lives with members (admins and treasurers only).
-          children: [
-            { name: "All members",      href: "/admin/members",        icon: Users,    feature: "members" },
-            { name: "Merge duplicates", href: "/admin/members/merge",  icon: GitMerge, feature: "member-merge" },
-            { name: "Recent merges",    href: "/admin/members/merges", icon: History,  feature: "member-merge" },
-            { name: "Import",           href: "/admin/members/import", icon: Upload,   feature: "members" },
-            { name: "Families",         href: "/admin/members/family-import", icon: Baby, feature: "family-links" },
-          ],
-        },
-        { name: "Record giving", href: "/record",              icon: NotebookPen,     feature: "record" },
-      ],
-    },
-    {
-      label: "Finance",
-      items: [
-        { name: "Reports",      href: "/admin/reports",          icon: FileText,  feature: "reports" },
-        { name: "Receipts",     href: "/admin/receipts",         icon: ReceiptText, feature: "receipts" },
-        { name: "Expenses",     href: "/admin/expenses",         icon: Receipt,   feature: "expenses" },
-        { name: "Fund transfers", href: "/admin/transfers",      icon: ArrowLeftRight, feature: "expenses" },
-        { name: "C2B / M-Pesa", href: "/admin/c2b-transactions", icon: Smartphone, feature: "c2b-transactions" },
-        { name: "Catch-up windows", href: "/admin/catch-up-windows", icon: CalendarClock, feature: "catch-up-windows" },
-        { name: "Collection sessions", href: "/admin/collection-sessions", icon: Coins, feature: "collection-sessions" },
-        // S2/S4: LCB purpose and column order of the cash statement — treasurer and admin.
-        ...((isAdmin || isTreasurer) ? [{ name: "Statement settings", href: "/admin/statement-settings", icon: Settings2, feature: "reports" as const }] : []),
-      ],
-    },
-    {
-      label: "Fundraising",
-      items: [
-        { name: "Campaigns", href: "/admin/campaigns", icon: Target,    feature: "campaigns" },
-        { name: "Pledges",   href: "/admin/pledges",   icon: HandCoins, feature: "pledges" },
-        // S6 (ADR-0020): reusable totals / long-list post profiles — whoever runs campaigns.
-        { name: "Post profiles", href: "/admin/whatsapp-profiles", icon: MessageCircle, feature: "campaigns" },
-      ],
-    },
-    {
-      label: "Organisation",
-      items: [
-        { name: "Departments",    href: "/admin/categories",     icon: FolderOpen, feature: "categories" },
-        { name: "Groups",         href: "/admin/groups",         icon: UserRound,  feature: "groups" },
-        { name: "Dept. Admins",   href: "/admin/category-admins", icon: Shield,   feature: "category-admins" },
-        // DR-6: yearly department reports — department leaders and staff.
-        // A real link (UI test contract: link "Department Reports").
-        { name: "Department Reports", href: "/admin/department-reports", icon: ClipboardList, feature: "department-reports", asLink: true },
-      ],
-    },
-    {
-      label: "Engagement",
-      items: [
-        { name: "Church Content", href: "/admin/content",   icon: Newspaper,    feature: "content" },
-        { name: "Leaders",        href: "/admin/leaders",   icon: UsersRound,    feature: "leaders" },
-        { name: "Messaging",      href: "/admin/messaging", icon: MessageSquare, feature: "messaging" },
-        // WA-3: the church WhatsApp totals posts — admins only (not treasurers or pastors).
-        ...(isAdmin ? [{ name: "WhatsApp posts", href: "/admin/whatsapp-posts", icon: MessageCircle, feature: "messaging" as const }] : []),
-        // S5: link the church WhatsApp number (QR) — admins only.
-        ...(isAdmin ? [{ name: "WhatsApp number", href: "/admin/settings/whatsapp", icon: Smartphone, feature: "messaging" as const }] : []),
-        { name: "Prayers",        href: "/admin/prayers",   icon: Heart,         feature: "prayers" },
-      ],
-    },
-  ];
-
-  // Filter each group's items by role; drop groups with no accessible items
-  const navGroups = visibleNavGroups(allNavGroups, canAccessFeature);
+  // Navigation grouped by function, from the navigation registry (UI revamp S1):
+  // items the viewer may not open are left out, and empty groups dropped.
+  const navGroups = classicAdminSidebarGroups(viewer);
 
   // Determine role badge — tokenised tones for theme-aware contrast (F2.4)
   const getRoleBadge = (): { text: string; tone: RoleTone } | null => {

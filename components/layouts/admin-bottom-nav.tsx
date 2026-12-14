@@ -1,48 +1,26 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { LayoutDashboard, DollarSign, Users, FileText, MoreHorizontal, FolderOpen, UserRound, Shield, Smartphone, Newspaper, MessageSquare, Heart, X, NotebookPen, CalendarClock, ReceiptText, Coins, ClipboardList, ArrowLeftRight, MessageCircle } from "lucide-react";
+import { MoreHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 import { usePendingVoidRequestCount } from "@/lib/hooks/use-pending-void-request-count";
+import {
+  CLASSIC_ADMIN_BOTTOM,
+  resolvePlacement,
+  visiblePlacements,
+  type ResolvedNavItem,
+} from "@/lib/navigation/registry";
 
-interface NavItem {
-  href: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const primaryAdminLinks: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/contributions", label: "Funds", icon: DollarSign },
-  { href: "/admin/members", label: "Members", icon: Users },
-  { href: "/admin/reports", label: "Reports", icon: FileText },
-];
-
-const recordLink: NavItem = { href: "/record", label: "Record giving", icon: NotebookPen };
-const departmentReportsLink: NavItem = { href: "/admin/department-reports", label: "Department Reports", icon: ClipboardList };
-
-const moreAdminLinks: NavItem[] = [
-  recordLink,
-  { href: "/admin/receipts", label: "Receipts", icon: ReceiptText },
-  { href: "/admin/transfers", label: "Fund transfers", icon: ArrowLeftRight },
-  { href: "/admin/categories", label: "Departments", icon: FolderOpen },
-  { href: "/admin/groups", label: "Groups", icon: UserRound },
-  { href: "/admin/category-admins", label: "Dept. Admins", icon: Shield },
-  departmentReportsLink,
-  { href: "/admin/c2b-transactions", label: "C2B / Pay Bill", icon: Smartphone },
-  { href: "/admin/catch-up-windows", label: "Catch-up windows", icon: CalendarClock },
-  { href: "/admin/collection-sessions", label: "Collection sessions", icon: Coins },
-  { href: "/admin/content", label: "Content", icon: Newspaper },
-  { href: "/admin/messaging", label: "Messaging", icon: MessageSquare },
-  { href: "/admin/whatsapp-posts", label: "WhatsApp posts", icon: MessageCircle },
-  { href: "/admin/prayers", label: "Prayers", icon: Heart },
-];
+// A pure recorder (or a pure clerk, R4) has a single destination.
+const recordLink = resolvePlacement({ id: "record" }, "classic");
+const departmentReportsLink = resolvePlacement({ id: "department-reports" }, "classic");
 
 export function AdminBottomNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const { canAccessFeature, isPureRecorder, isPureClerk, canVoidReceipts, isAdmin } = useUserRole();
+  const viewer = useUserRole();
+  const { isPureRecorder, isPureClerk, canVoidReceipts } = viewer;
   // T2.6 — pending receipt void requests (treasurer/admin only)
   const pendingVoidRequests = usePendingVoidRequestCount({ enabled: !!canVoidReceipts && !isPureRecorder });
   const [moreOpen, setMoreOpen] = useState(false);
@@ -52,39 +30,17 @@ export function AdminBottomNav() {
     return pathname.startsWith(href);
   };
 
-  const featureMap: Record<string, string> = {
-    "/admin": "overview",
-    "/admin/contributions": "contributions",
-    "/admin/members": "members",
-    "/admin/reports": "reports",
-    "/admin/categories": "categories",
-    "/admin/groups": "groups",
-    "/admin/category-admins": "category-admins",
-    "/admin/c2b-transactions": "c2b-transactions",
-    "/admin/content": "content",
-    "/admin/messaging": "messaging",
-    "/admin/prayers": "prayers",
-    "/record": "record",
-    "/admin/catch-up-windows": "catch-up-windows",
-    "/admin/collection-sessions": "collection-sessions",
-    "/admin/receipts": "receipts",
-    "/admin/transfers": "expenses",
-    "/admin/department-reports": "department-reports",
-  };
-
-  // A pure recorder (or a pure clerk, R4) has a single destination — show it
-  // in the bar itself
-  const visiblePrimary = isPureRecorder
+  // From the navigation registry (UI revamp S1). A pure recorder (or a pure
+  // clerk, R4) has a single destination — show it in the bar itself.
+  const visiblePrimary: ResolvedNavItem[] = isPureRecorder
     ? [recordLink]
     : isPureClerk
       ? [departmentReportsLink]
-      : primaryAdminLinks.filter((link) => canAccessFeature(featureMap[link.href] as never));
+      : visiblePlacements(CLASSIC_ADMIN_BOTTOM.primary, viewer);
 
-  const visibleMore = isPureRecorder || isPureClerk
+  const visibleMore: ResolvedNavItem[] = isPureRecorder || isPureClerk
     ? []
-    : moreAdminLinks.filter((link) =>
-        // WA-3: WhatsApp posts are for admins only (not treasurers or pastors).
-        link.href === "/admin/whatsapp-posts" ? isAdmin : canAccessFeature(featureMap[link.href] as never));
+    : visiblePlacements(CLASSIC_ADMIN_BOTTOM.more, viewer);
 
   return (
     <>
@@ -121,7 +77,7 @@ export function AdminBottomNav() {
                   }`}
                 >
                   <Icon className="h-5 w-5" />
-                  {link.label}
+                  {link.name}
                   {link.href === "/admin/receipts" && pendingVoidRequests > 0 && (
                     <span
                       className="ml-auto rounded-full bg-destructive px-1.5 py-0.5 text-xs font-semibold leading-none text-white"
@@ -156,7 +112,7 @@ export function AdminBottomNav() {
                 }`}>
                   <Icon className={`h-5 w-5 ${active ? "stroke-[2.5]" : ""}`} />
                 </span>
-                <span className="text-xs font-medium leading-none">{link.label}</span>
+                <span className="text-xs font-medium leading-none">{link.name}</span>
               </button>
             );
           })}

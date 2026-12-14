@@ -38,7 +38,12 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Both looks (ADR-0028): every scenario runs in the classic look and again
+  // with the new look chosen by whoever signs in.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "classic" } },
+    { name: "chromium-new", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "new" } },
+  ],
   webServer: [
     {
       command: `E2E_BACKEND_PORT=${BACKEND_PORT} E2E_FRONTEND_PORT=${FRONTEND_PORT} bash ${process.env.E2E_BACKEND_DIR ?? "../church_BE"}/scripts/e2e_server.sh`,
