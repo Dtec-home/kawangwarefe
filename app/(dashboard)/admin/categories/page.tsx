@@ -55,6 +55,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 import { KidsCodeSwitch } from "@/components/family-giving/kids-code-switch";
+import { nairobiDateOf } from "@/lib/treasury/entry-dates";
 
 type Audience = "all" | "adult" | "children";
 type RoutingMode = "TOP_LEVEL" | "AUTO_MEMBER_GROUP" | "REQUIRES_PURPOSE" | "OPTIONAL_DETAILS";
@@ -187,7 +188,7 @@ function FundSettingsDialog({
     setLastId(fund.id);
     setEnabled(fund.expenseTrackingEnabled);
     setOpeningBalance(fund.openingBalance ?? "");
-    setOpeningBalanceDate(fund.openingBalanceDate ? fund.openingBalanceDate.slice(0, 10) : "");
+    setOpeningBalanceDate(nairobiDateOf(fund.openingBalanceDate));
   }
 
   const handleSave = async () => {
