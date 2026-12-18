@@ -74,3 +74,57 @@ export interface UiFeedbackInput {
   comment?: string;
   path?: string;
 }
+
+// ── Church-wide look (admins only, S3: US-C5, US-C6) ───────────────────────
+
+export const UI_ROLLOUT_FIELDS = gql`
+  fragment UiRolloutFields on UiRolloutState {
+    defaultLook
+    allowChoice
+    showBanner
+    counts {
+      onNew
+      onClassic
+      following
+      switchedBack30d
+    }
+    recentReasons {
+      reason
+      count
+    }
+    recentComments
+  }
+`;
+
+export const GET_UI_ROLLOUT = gql`
+  ${UI_ROLLOUT_FIELDS}
+  query GetUiRollout {
+    uiRollout {
+      ...UiRolloutFields
+    }
+  }
+`;
+
+export const UPDATE_UI_ROLLOUT = gql`
+  ${UI_ROLLOUT_FIELDS}
+  mutation UpdateUiRollout($input: UiRolloutInput!) {
+    updateUiRollout(input: $input) {
+      ...UiRolloutFields
+    }
+  }
+`;
+
+export interface UiRolloutData {
+  defaultLook: "CLASSIC" | "NEW";
+  allowChoice: boolean;
+  showBanner: boolean;
+  counts: { onNew: number; onClassic: number; following: number; switchedBack30d: number };
+  recentReasons: { reason: string; count: number }[];
+  recentComments: string[];
+}
+
+export interface UiRolloutInput {
+  defaultLook?: "CLASSIC" | "NEW";
+  allowChoice?: boolean;
+  showBanner?: boolean;
+}

@@ -47,9 +47,9 @@ vi.mock("@/lib/hooks/use-user-role", () => ({
 }));
 
 let look: "classic" | "new" = "new";
-const setLook = vi.fn();
+const chooseLook = vi.fn();
 vi.mock("@/lib/ui-look/ui-look-provider", () => ({
-  useUiLook: () => ({ look, canChoose: true, setLook }),
+  useUiLook: () => ({ look, canChoose: true, chooseLook, showBanner: false }),
   ByLook: ({ classic, new: n }: { classic: React.ReactNode; new: React.ReactNode }) => <>{look === "new" ? n : classic}</>,
 }));
 
@@ -185,6 +185,6 @@ describe("new admin layout", () => {
       expect(within(menu).getByRole("menuitem", { name: item })).toBeInTheDocument();
     }
     await userEvent.click(within(menu).getByRole("menuitemradio", { name: "Classic" }));
-    expect(setLook).toHaveBeenCalledWith("classic");
+    expect(chooseLook).toHaveBeenCalledWith("classic");
   });
 });

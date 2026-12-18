@@ -15,6 +15,7 @@ import { ADMIN_DEVOTIONALS_ARTICLE } from "./articles/admin-devotionals";
 import { ADMIN_EVENTS_ARTICLE } from "./articles/admin-events";
 import { ADMIN_EXPENSES_ARTICLE } from "./articles/admin-expenses";
 import { ADMIN_GROUPS_ARTICLE } from "./articles/admin-groups";
+import { CLASSIC_OR_NEW_LOOK_ARTICLE } from "./articles/classic-or-new-look";
 import { ADMIN_LEADERS_ARTICLE } from "./articles/admin-leaders";
 import { ADMIN_MANUAL_ENTRY_ARTICLE } from "./articles/admin-manual-entry";
 import { ADMIN_MEMBERS_ARTICLE } from "./articles/admin-members";
@@ -104,6 +105,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
   TREASURER_STATEMENT_DEPARTMENTS_ARTICLE,
   // Fundraising campaigns (S6-DOC-A): its own list, so lanes never edit this one.
   ...FUNDRAISING_ARTICLES,
+  CLASSIC_OR_NEW_LOOK_ARTICLE,
 ];
 
 /**

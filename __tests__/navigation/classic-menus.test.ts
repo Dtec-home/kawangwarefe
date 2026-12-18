@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   ArrowLeftRight, Baby, Bell, BookOpen, Calendar, CalendarClock, ClipboardList, Coins, DollarSign, FileText,
   FolderOpen, GitMerge, HandCoins, Heart, History, Home, Info, LayoutDashboard, MessageCircle, MessageSquare,
-  Newspaper, NotebookPen, Receipt, ReceiptText, Settings2, Shield, Smartphone, Target, Trophy, Upload, UserRound,
+  Newspaper, NotebookPen, Palette, Receipt, ReceiptText, Settings2, Shield, Smartphone, Target, Trophy, Upload, UserRound,
   Users, UsersRound, Video,
 } from "lucide-react";
 
@@ -82,6 +82,8 @@ function legacyAdminSidebar(role: UserRoleInfo): NavGroup[] {
         { name: "Departments", href: "/admin/categories", icon: FolderOpen, feature: "categories" },
         { name: "Groups", href: "/admin/groups", icon: UserRound, feature: "groups" },
         { name: "Dept. Admins", href: "/admin/category-admins", icon: Shield, feature: "category-admins" },
+        // Added on purpose in UI revamp S3 (not on main before S1): admins set the look for everyone.
+        ...(isAdmin ? [{ name: "Look for everyone", href: "/admin/settings/look", icon: Palette, feature: "overview" as const }] : []),
         { name: "Department Reports", href: "/admin/department-reports", icon: ClipboardList, feature: "department-reports", asLink: true },
       ],
     },

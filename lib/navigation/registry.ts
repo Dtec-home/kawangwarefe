@@ -36,6 +36,7 @@ import {
   MessageSquare,
   Newspaper,
   NotebookPen,
+  Palette,
   Receipt,
   ReceiptText,
   Settings,
@@ -173,6 +174,11 @@ const ENTRIES: NavEntry[] = [
     keywords: ["dept admins", "roles", "access"] },
   { id: "settings.leaders", href: "/admin/leaders", label: { classic: "Leaders", new: "Leaders" }, icon: UsersRound,
     area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "leaders", keywords: ["about page"] },
+  // S3 (US-C5, US-C6): the church default look and the counts. Admins only; in
+  // classic too, so an admin can always undo a rollout setting.
+  { id: "settings.look", href: "/admin/settings/look", label: { classic: "Look for everyone", new: "Look for everyone" },
+    icon: Palette, area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "overview", allow: isAdminOnly,
+    keywords: ["classic", "new look", "rollout", "default look", "banner"] },
   { id: "settings.statement", href: "/admin/statement-settings", label: { classic: "Statement settings", new: "Cash statement layout" },
     icon: Settings2, area: "settings", shell: "admin", group: { new: "Money" }, feature: "reports", allow: isAdminOrTreasurer,
     keywords: ["statement", "columns", "local church budget"] },
@@ -345,6 +351,8 @@ export const CLASSIC_ADMIN_SIDEBAR: readonly ClassicSidebarGroupPlacement[] = [
       { id: "settings.departments" },
       { id: "settings.groups" },
       { id: "settings.department-admins" },
+      // UI revamp S3: the look for everyone — admins only.
+      { id: "settings.look" },
       // DR-6: yearly department reports — department leaders and staff.
       { id: "department-reports" },
     ],
