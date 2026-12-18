@@ -71,7 +71,7 @@ export type NewSidebarGroup = (typeof NEW_SIDEBAR_GROUPS)[number];
 /** Sections of the new Settings hub, in order. */
 export const SETTINGS_SECTIONS = [
   "Church structure",
-  "People and access",
+  "People and roles",
   "Money",
   "WhatsApp and SMS",
   "Data tools",
@@ -169,10 +169,10 @@ const ENTRIES: NavEntry[] = [
   { id: "settings.groups", href: "/admin/groups", label: { classic: "Groups", new: "Groups" }, icon: UserRound,
     area: "settings", shell: "admin", group: { new: "Church structure" }, feature: "groups" },
   { id: "settings.department-admins", href: "/admin/category-admins", label: { classic: "Dept. Admins", new: "Department admins" },
-    icon: Shield, area: "settings", shell: "admin", group: { new: "People and access" }, feature: "category-admins",
+    icon: Shield, area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "category-admins",
     keywords: ["dept admins", "roles", "access"] },
   { id: "settings.leaders", href: "/admin/leaders", label: { classic: "Leaders", new: "Leaders" }, icon: UsersRound,
-    area: "settings", shell: "admin", group: { new: "People and access" }, feature: "leaders", keywords: ["about page"] },
+    area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "leaders", keywords: ["about page"] },
   { id: "settings.statement", href: "/admin/statement-settings", label: { classic: "Statement settings", new: "Cash statement layout" },
     icon: Settings2, area: "settings", shell: "admin", group: { new: "Money" }, feature: "reports", allow: isAdminOrTreasurer,
     keywords: ["statement", "columns", "local church budget"] },
@@ -492,5 +492,139 @@ export function reachableAdminHrefs(look: UiLook, role: NavViewer | undefined | 
     }
     return hrefs;
   }
-  return new Set(entriesFor("new", role).filter((e) => !e.container).map((e) => e.href));
+  // The new look: what its menus actually draw (sidebar, Home, Record giving,
+  // the Settings page and the tabs of a page), not merely what exists.
+  const hrefs = new Set<string>();
+  for (const id of ["home", "record"]) if (canSeeEntry(navEntry(id), role)) hrefs.add(navEntry(id).href);
+  const sections = [...newAdminSidebar(role), ...settingsSections(role)];
+  for (const section of sections) {
+    for (const item of section.items) {
+      hrefs.add(item.href);
+      for (const tab of pageTabs(item.id, role)) hrefs.add(tab.href);
+    }
+  }
+  return hrefs;
+}
+
+// ── The new look (S2) ────────────────────────────────────────────────────
+
+/** Sections of the Settings page, in order: the registry's sections, then the person's own preferences. */
+export const SETTINGS_HUB_SECTIONS = [...SETTINGS_SECTIONS, "My preferences"] as const;
+
+export interface NavSection<Label extends string = string> {
+  label: Label;
+  items: ResolvedNavItem[];
+}
+
+function visibleNew(entry: NavEntry, viewer: NavViewer | undefined | null): boolean {
+  return entry.shell === "admin" && existsInLook(entry, "new") && canSeeEntry(entry, viewer);
+}
+
+/**
+ * The new admin sidebar's groups (US-A1, US-A5): daily work only, Home and
+ * Record giving left to their own places, tabs of a page left out, and a
+ * group with nothing for this person hidden.
+ */
+export function newAdminSidebar(viewer: NavViewer | undefined | null): NavSection<NewSidebarGroup>[] {
+  return NEW_SIDEBAR_GROUPS.map((label) => ({
+    label,
+    items: ENTRIES.filter(
+      (e) => e.area === "feature" && e.group?.new === label && !e.newParent && visibleNew(e, viewer),
+    ).map((e) => resolvePlacement({ id: e.id }, "new")),
+  })).filter((section) => section.items.length > 0);
+}
+
+/** The Settings page's sections this person may use (US-B1, US-B3). "My preferences" is drawn by the page itself. */
+export function settingsSections(viewer: NavViewer | undefined | null): NavSection<SettingsSection>[] {
+  return SETTINGS_SECTIONS.map((label) => ({
+    label,
+    items: ENTRIES.filter(
+      (e) => e.area === "settings" && !e.container && e.group?.new === label && visibleNew(e, viewer),
+    ).map((e) => resolvePlacement({ id: e.id }, "new")),
+  })).filter((section) => section.items.length > 0);
+}
+
+/** Whether this person has any setting at all; without one, Settings is hidden (US-B3). */
+export function hasSettings(viewer: NavViewer | undefined | null): boolean {
+  return settingsSections(viewer).length > 0;
+}
+
+const SETTINGS_HREFS = ENTRIES.filter((e) => e.area === "settings").map((e) => e.href);
+
+/** A page drawn inside the Settings frame in the new look (old saved links included, US-B4). */
+export function isSettingsPath(pathname: string): boolean {
+  return SETTINGS_HREFS.some((href) => pathname === href || pathname.startsWith(`${href}/`));
+}
+
+/** The new admin phone bar (US-A7): four places, then More. */
+export const NEW_ADMIN_BOTTOM: readonly Placement[] = [
+  { id: "home" },
+  { id: "record", label: "Record" },
+  { id: "c2b", label: "M-Pesa" },
+  { id: "members" },
+];
+
+export interface NavSearchResult extends ResolvedNavItem {
+  /** Where the page lives, shown next to it: a sidebar group, "Settings › …", or "Members" for a tab. */
+  where: string;
+}
+
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+function score(entry: NavEntry, query: string): number {
+  const label = entry.label.new.toLowerCase();
+  const q = query.trim().toLowerCase();
+  const sq = squash(q);
+  if (!sq) return 0;
+  if (squash(label).startsWith(sq)) return 100;
+  if (label.split(/[^a-z0-9]+/).some((word) => word.startsWith(q))) return 80;
+  if (squash(label).includes(sq)) return 60;
+  const words = [entry.label.classic, ...(entry.keywords ?? [])].map((w) => w.toLowerCase());
+  if (words.some((w) => squash(w).startsWith(sq))) return 40;
+  if (words.some((w) => squash(w).includes(sq))) return 20;
+  return 0;
+}
+
+function whereOf(entry: NavEntry): string {
+  if (entry.newParent) return navEntry(entry.newParent).label.new;
+  if (entry.area === "settings") return entry.group?.new ? `Settings › ${entry.group.new}` : "Settings";
+  return entry.group?.new ?? "Admin";
+}
+
+/**
+ * "Go to a page…" (US-A3) and Settings search (US-B2): every page this person
+ * may open in the new look, best match first. Only settings when `area` says so.
+ */
+export function searchNav(
+  query: string,
+  viewer: NavViewer | undefined | null,
+  options: { area?: NavArea; limit?: number } = {},
+): NavSearchResult[] {
+  const { area, limit = 8 } = options;
+  const seen = new Set<string>();
+  return ENTRIES.filter((e) => !e.container && visibleNew(e, viewer) && (area === undefined || e.area === area))
+    .map((entry, order) => ({ entry, order, points: score(entry, query) }))
+    .filter((hit) => hit.points > 0)
+    .sort((a, b) => b.points - a.points || a.order - b.order)
+    .filter(({ entry }) => {
+      // "Members" and its "All" tab are the same page: show it once.
+      if (seen.has(entry.href)) return false;
+      seen.add(entry.href);
+      return true;
+    })
+    .slice(0, limit)
+    .map(({ entry }) => ({ ...resolvePlacement({ id: entry.id }, "new"), where: whereOf(entry) }));
+}
+
+/** The tabs drawn above a page in the new look (Members: All · Duplicates · Merge history). None when only one is left. */
+export function pageTabs(parentId: string, viewer: NavViewer | undefined | null): ResolvedNavItem[] {
+  const tabs = ENTRIES.filter((e) => e.newParent === parentId && visibleNew(e, viewer)).map((e) =>
+    resolvePlacement({ id: e.id }, "new"),
+  );
+  return tabs.length > 1 ? tabs : [];
+}
+
+/** The page whose tabs belong over this path, if any (e.g. "/admin/members/merge" → "members"). */
+export function tabParentFor(pathname: string): string | undefined {
+  return ENTRIES.find((e) => e.newParent && e.href === pathname)?.newParent;
 }

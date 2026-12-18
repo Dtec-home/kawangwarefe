@@ -30,8 +30,11 @@ import { AdminBottomNav } from "@/components/layouts/admin-bottom-nav";
 import { SidebarNav } from "@/components/layouts/sidebar-nav";
 import { classicAdminSidebarGroups } from "@/lib/navigation/classic-menus";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RoleBadge, type RoleTone } from "@/components/ui/status-badge";
+import { RoleBadge } from "@/components/ui/status-badge";
 import { toast } from "sonner";
+import { NewAdminLayout } from "@/components/layouts/new-admin/new-admin-layout";
+import { roleBadgeFor } from "@/lib/navigation/role-badge";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -43,7 +46,18 @@ interface MeAvatarData {
   me: { id: string; avatarUrl: string | null } | null;
 }
 
+/**
+ * The admin area's frame. Classic or new, by the person's look (ADR-0028);
+ * classic until they choose otherwise. Every admin page wraps itself in this.
+ */
 export function AdminLayout({ children }: AdminLayoutProps) {
+  const { look } = useUiLook();
+  if (look === "new") return <NewAdminLayout>{children}</NewAdminLayout>;
+  return <ClassicAdminLayout>{children}</ClassicAdminLayout>;
+}
+
+/** The classic admin look, unchanged. */
+export function ClassicAdminLayout({ children }: AdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -70,17 +84,9 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   // items the viewer may not open are left out, and empty groups dropped.
   const navGroups = classicAdminSidebarGroups(viewer);
 
-  // Determine role badge — tokenised tones for theme-aware contrast (F2.4)
-  const getRoleBadge = (): { text: string; tone: RoleTone } | null => {
-    if (isStaff) return { text: "Staff Admin",      tone: "primary" };
-    if (isContentAdmin) return { text: "Content Admin", tone: "info" };
-    if (isCategoryAdmin) return { text: "Dept Admin",   tone: "warning" };
-    if (isGroupAdmin)    return { text: "Group Admin",  tone: "success" };
-    if (canSendBulkMessage) return { text: "Messaging",  tone: "neutral" };
-    if (isPureRecorder)  return { text: "Recorder",     tone: "info" };
-    if (isClerk)         return { text: "Clerk",        tone: "info" };
-    return null;
-  };
+  // Role badge — tokenised tones for theme-aware contrast (F2.4)
+  const getRoleBadge = () =>
+    roleBadgeFor({ isStaff, isContentAdmin, isCategoryAdmin, isGroupAdmin, canSendBulkMessage, isPureRecorder, isClerk });
 
   // Avatar initials from full name (F2.2)
   const getInitials = (name?: string | null) => {
