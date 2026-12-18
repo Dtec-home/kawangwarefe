@@ -68,6 +68,64 @@ test.describe("Public Bottom Nav -- Mobile", () => {
   });
 });
 
+/**
+ * UI revamp S4: the signed-in member's phone bar, in each look. The project
+ * decides the look (chromium: classic; chromium-new-look: the ui_look cookie).
+ */
+test.describe("Member Bottom Nav -- Mobile", () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+  const isNewLook = () => test.info().project.metadata?.uiLook === "new";
+
+  test.beforeEach(async ({ page }) => {
+    await injectSession(page, { role: "member" });
+    await page.goto("/dashboard");
+  });
+
+  test("the bar shows the member's places for the look", async ({ page }) => {
+    if (isNewLook()) {
+      const bar = page.getByRole("navigation", { name: "Main" });
+      await expect(bar.getByRole("listitem")).toHaveText(["Home", "History", "Give", "Pledges", "Me"]);
+      await expect(bar.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    } else {
+      const bar = page.locator("nav").last();
+      for (const name of ["Dashboard", "Give", "Profile", "More"]) {
+        await expect(bar.getByText(name, { exact: true })).toBeVisible();
+      }
+    }
+  });
+
+  test("Help is in the header on a phone", async ({ page }) => {
+    test.skip(!isNewLook(), "Classic keeps Help on wide screens only (unchanged).");
+    await expect(page.getByRole("banner").getByRole("button", { name: "Help" })).toBeVisible();
+  });
+
+  test("Me holds the rest", async ({ page }) => {
+    test.skip(!isNewLook(), "Classic has More instead of Me.");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me" }).click();
+    const sheet = page.getByRole("dialog", { name: /Me/ });
+    for (const name of ["My profile", "Family", "Notifications", "Raise funds", "Prayer request", "Help"]) {
+      await expect(sheet.getByRole("link", { name })).toBeVisible();
+    }
+    await expect(sheet.getByRole("group", { name: "Look" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
+
+  test("Give opens the giving page", async ({ page }) => {
+    const give = isNewLook()
+      ? page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Give" })
+      : page.locator("nav").last().getByText("Give", { exact: true });
+    await give.click();
+    await page.waitForURL(/\/contribute/);
+  });
+
+  test("History lists my giving", async ({ page }) => {
+    test.skip(!isNewLook(), "History is a new-look place; classic shows it on the dashboard.");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History" }).click();
+    await page.waitForURL(/\/history$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Giving history" })).toBeVisible();
+  });
+});
+
 test.describe("Public Bottom Nav -- Desktop (hidden)", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 

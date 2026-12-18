@@ -10,11 +10,14 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { BottomNav } from "@/components/layouts/bottom-nav";
 import { toast } from "sonner";
+import { useInMemberFrame } from "@/components/layouts/new-member/member-frame";
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated, logout } = useAuth();
   const router = useRouter();
+  // Inside the member frame (new look, signed in), the frame is the navigation.
+  const inMemberFrame = useInMemberFrame();
 
   const handleLogout = async () => {
     await logout();
@@ -40,6 +43,8 @@ export function Navigation() {
           { href: "/login", label: "Member Login", icon: LogIn, highlight: false },
         ]),
   ];
+
+  if (inMemberFrame) return null;
 
   return (
     <>

@@ -10,6 +10,9 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HelpButton } from "@/components/help/HelpButton";
 import { BottomNav } from "@/components/layouts/bottom-nav";
 import { CLASSIC_MEMBER_SIDEBAR, visiblePlacements } from "@/lib/navigation/registry";
+import { NewMemberLayout } from "@/components/layouts/new-member/new-member-layout";
+import { ClassicLookSwitch, TryNewLookBanner } from "@/components/ui-look/try-new-look-banner";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import {
   LogOut,
   Menu,
@@ -21,7 +24,16 @@ interface MemberLayoutProps {
   children: React.ReactNode;
 }
 
+/**
+ * The member frame: classic or new (UI revamp S4, ADR-0028), by the person's
+ * look. Pages keep using <MemberLayout>; only the frame changes.
+ */
 export function MemberLayout({ children }: MemberLayoutProps) {
+  const { look } = useUiLook();
+  return look === "new" ? <NewMemberLayout>{children}</NewMemberLayout> : <ClassicMemberLayout>{children}</ClassicMemberLayout>;
+}
+
+function ClassicMemberLayout({ children }: MemberLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -177,17 +189,21 @@ export function MemberLayout({ children }: MemberLayoutProps) {
               </div>
               {/* Desktop: ThemeToggle + user name on right (F7.1) */}
               <div className="hidden lg:flex items-center gap-2">
+                <ClassicLookSwitch />
                 <ThemeToggle variant="button" size="icon" />
                 <HelpButton size="icon" />
                 <span className="text-sm text-muted-foreground">{user?.fullName}</span>
               </div>
-              {/* Balances hamburger width on mobile */}
-              <div className="w-11 lg:hidden" />
+              {/* Balances hamburger width on mobile; holds the look switch (US-C7). */}
+              <div className="flex w-11 justify-end lg:hidden">
+                <ClassicLookSwitch compact />
+              </div>
             </div>
           </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8">
+          <TryNewLookBanner area="member" />
           {children}
         </main>
       </div>
