@@ -1,0 +1,496 @@
+/**
+ * Navigation registry (UI revamp, ADR-0028, contract UI_REVAMP/02_CONTRACTS.md §3).
+ *
+ * Every place a person can go from a menu is listed ONCE in NAV_ENTRIES: its
+ * URL, its name in each look, its icon, and who may see it. The menus
+ * themselves are only orderings of entry ids (the "placements" further down):
+ * the classic admin sidebar and phone bar, the classic member sidebar and
+ * phone bar, and the new look's sidebar groups and Settings sections.
+ *
+ * URLs never change between looks (D5). The classic menus built from this file
+ * must stay identical to the menus they replaced; the parity tests in
+ * __tests__/navigation/ hold both rules.
+ */
+
+import type { ComponentType } from "react";
+import {
+  ArrowLeftRight,
+  Baby,
+  Bell,
+  BookOpen,
+  Calendar,
+  CalendarClock,
+  ClipboardList,
+  Coins,
+  DollarSign,
+  FileText,
+  FolderOpen,
+  GitMerge,
+  HandCoins,
+  Heart,
+  History,
+  Home,
+  Info,
+  LayoutDashboard,
+  MessageCircle,
+  MessageSquare,
+  Newspaper,
+  NotebookPen,
+  Receipt,
+  ReceiptText,
+  Settings,
+  Settings2,
+  Shield,
+  Smartphone,
+  Target,
+  Trophy,
+  Upload,
+  UserRound,
+  Users,
+  UsersRound,
+  Video,
+} from "lucide-react";
+
+import type { AdminFeature, UserRoleInfo } from "@/lib/hooks/use-user-role";
+import {
+  canAccessAdminFor,
+  canAccessContentFor,
+  canAccessFeatureFor,
+} from "@/lib/navigation/role-access";
+import type { UiLook } from "@/lib/ui-look/types";
+
+export type NavIcon = ComponentType<{ className?: string }>;
+export type NavArea = "feature" | "settings" | "account";
+export type NavShell = "admin" | "member" | "public";
+export type NavBadge = "unmatchedC2b" | "voidRequests" | "reportsToReview";
+
+/** Groups of the new admin sidebar, in order. */
+export const NEW_SIDEBAR_GROUPS = ["Giving", "Money", "Fundraising", "Communicate"] as const;
+export type NewSidebarGroup = (typeof NEW_SIDEBAR_GROUPS)[number];
+
+/** Sections of the new Settings hub, in order. */
+export const SETTINGS_SECTIONS = [
+  "Church structure",
+  "People and access",
+  "Money",
+  "WhatsApp and SMS",
+  "Data tools",
+] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
+export interface NavEntry {
+  /** Stable id, e.g. "contributions", "settings.statement". */
+  id: string;
+  /** Unchanged URL (D5). */
+  href: string;
+  label: { classic: string; new: string };
+  icon: NavIcon;
+  /** Daily work, a setting (new look: inside Settings), or the account menu. */
+  area: NavArea;
+  shell: NavShell;
+  /** New look: sidebar group (feature) or Settings section (settings). */
+  group?: { new?: NewSidebarGroup | SettingsSection };
+  /** Checked with canAccessFeatureFor. */
+  feature?: AdminFeature;
+  /** Extra rule on top of `feature` (isAdmin, isTreasurer…). */
+  allow?: (role: UserRoleInfo) => boolean;
+  /** Extra words for "Go to a page" and Settings search (old names included). */
+  keywords?: string[];
+  badge?: NavBadge;
+  /** New look: shown as a tab of this entry, not in the sidebar. */
+  newParent?: string;
+  /** Exists only in one look (merged pages, retired items, containers). */
+  newOnly?: boolean;
+  classicOnly?: boolean;
+  /** A page that only lists other entries (the Settings hub); not a destination of its own. */
+  container?: boolean;
+  /** Render as a real link (`<a href>`). UI test contract for Department Reports. */
+  asLink?: boolean;
+}
+
+const isAdminOrTreasurer = (r: UserRoleInfo) => !!(r.isAdmin || r.isTreasurer);
+const isAdminOnly = (r: UserRoleInfo) => !!r.isAdmin;
+
+const ENTRIES: NavEntry[] = [
+  // ── Admin: daily work ──────────────────────────────────────────────────
+  { id: "home", href: "/admin", label: { classic: "Overview", new: "Home" }, icon: LayoutDashboard,
+    area: "feature", shell: "admin", feature: "overview", keywords: ["overview", "dashboard", "home"] },
+  { id: "record", href: "/record", label: { classic: "Record giving", new: "Record giving" }, icon: NotebookPen,
+    area: "feature", shell: "admin", feature: "record", keywords: ["cash", "envelope", "offering", "manual entry"] },
+  { id: "contributions", href: "/admin/contributions", label: { classic: "Contributions", new: "Contributions" }, icon: DollarSign,
+    area: "feature", shell: "admin", group: { new: "Giving" }, feature: "contributions", keywords: ["funds", "giving", "tithe"] },
+  { id: "c2b", href: "/admin/c2b-transactions", label: { classic: "C2B / M-Pesa", new: "M-Pesa inbox" }, icon: Smartphone,
+    area: "feature", shell: "admin", group: { new: "Giving" }, feature: "c2b-transactions", badge: "unmatchedC2b",
+    keywords: ["c2b", "pay bill", "paybill", "mpesa", "unmatched", "stk"] },
+  { id: "receipts", href: "/admin/receipts", label: { classic: "Receipts", new: "Receipts" }, icon: ReceiptText,
+    area: "feature", shell: "admin", group: { new: "Giving" }, feature: "receipts", badge: "voidRequests",
+    keywords: ["void", "reprint"] },
+  { id: "sessions", href: "/admin/collection-sessions", label: { classic: "Collection sessions", new: "Cash handover" }, icon: Coins,
+    area: "feature", shell: "admin", group: { new: "Giving" }, feature: "collection-sessions",
+    keywords: ["collection sessions", "cash", "count", "handover"] },
+  { id: "members", href: "/admin/members", label: { classic: "Members", new: "Members" }, icon: Users,
+    area: "feature", shell: "admin", group: { new: "Giving" }, feature: "members", keywords: ["people", "directory"] },
+  { id: "members.all", href: "/admin/members", label: { classic: "All members", new: "All" }, icon: Users,
+    area: "feature", shell: "admin", feature: "members", newParent: "members" },
+  { id: "members.merge", href: "/admin/members/merge", label: { classic: "Merge duplicates", new: "Duplicates" }, icon: GitMerge,
+    area: "feature", shell: "admin", feature: "member-merge", newParent: "members", keywords: ["merge", "duplicate"] },
+  { id: "members.merges", href: "/admin/members/merges", label: { classic: "Recent merges", new: "Merge history" }, icon: History,
+    area: "feature", shell: "admin", feature: "member-merge", newParent: "members", keywords: ["undo merge"] },
+  { id: "expenses", href: "/admin/expenses", label: { classic: "Expenses", new: "Expenses" }, icon: Receipt,
+    area: "feature", shell: "admin", group: { new: "Money" }, feature: "expenses", keywords: ["payout", "approve", "kcb"] },
+  { id: "transfers", href: "/admin/transfers", label: { classic: "Fund transfers", new: "Fund transfers" }, icon: ArrowLeftRight,
+    area: "feature", shell: "admin", group: { new: "Money" }, feature: "expenses", keywords: ["move money", "reallocate"] },
+  { id: "reports", href: "/admin/reports", label: { classic: "Reports", new: "Finance reports" }, icon: FileText,
+    area: "feature", shell: "admin", group: { new: "Money" }, feature: "reports",
+    keywords: ["reports", "cash statement", "export", "totals"] },
+  { id: "department-reports", href: "/admin/department-reports", label: { classic: "Department Reports", new: "Department reports" },
+    icon: ClipboardList, area: "feature", shell: "admin", group: { new: "Money" }, feature: "department-reports",
+    badge: "reportsToReview", asLink: true, keywords: ["yearly report", "clerk"] },
+  { id: "campaigns", href: "/admin/campaigns", label: { classic: "Campaigns", new: "Campaigns" }, icon: Target,
+    area: "feature", shell: "admin", group: { new: "Fundraising" }, feature: "campaigns", keywords: ["harambee", "fundraising"] },
+  { id: "pledges", href: "/admin/pledges", label: { classic: "Pledges", new: "Pledges" }, icon: HandCoins,
+    area: "feature", shell: "admin", group: { new: "Fundraising" }, feature: "pledges" },
+  { id: "messaging", href: "/admin/messaging", label: { classic: "Messaging", new: "Messages" }, icon: MessageSquare,
+    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "messaging", keywords: ["sms", "bulk sms"] },
+  { id: "whatsapp-posts", href: "/admin/whatsapp-posts", label: { classic: "WhatsApp posts", new: "WhatsApp posts" }, icon: MessageCircle,
+    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "messaging", allow: isAdminOnly },
+  { id: "content", href: "/admin/content", label: { classic: "Church Content", new: "Church content" }, icon: Newspaper,
+    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "content",
+    keywords: ["announcements", "devotionals", "events", "videos", "sermons"] },
+  { id: "prayers", href: "/admin/prayers", label: { classic: "Prayers", new: "Prayers" }, icon: Heart,
+    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "prayers", keywords: ["prayer requests"] },
+
+  // ── Admin: settings (new look: inside Settings) ────────────────────────
+  { id: "settings", href: "/admin/settings", label: { classic: "Settings", new: "Settings" }, icon: Settings,
+    area: "settings", shell: "admin", newOnly: true, container: true },
+  { id: "settings.departments", href: "/admin/categories", label: { classic: "Departments", new: "Departments and purposes" },
+    icon: FolderOpen, area: "settings", shell: "admin", group: { new: "Church structure" }, feature: "categories",
+    keywords: ["departments", "categories", "purposes", "auto-split"] },
+  { id: "settings.groups", href: "/admin/groups", label: { classic: "Groups", new: "Groups" }, icon: UserRound,
+    area: "settings", shell: "admin", group: { new: "Church structure" }, feature: "groups" },
+  { id: "settings.department-admins", href: "/admin/category-admins", label: { classic: "Dept. Admins", new: "Department admins" },
+    icon: Shield, area: "settings", shell: "admin", group: { new: "People and access" }, feature: "category-admins",
+    keywords: ["dept admins", "roles", "access"] },
+  { id: "settings.leaders", href: "/admin/leaders", label: { classic: "Leaders", new: "Leaders" }, icon: UsersRound,
+    area: "settings", shell: "admin", group: { new: "People and access" }, feature: "leaders", keywords: ["about page"] },
+  { id: "settings.statement", href: "/admin/statement-settings", label: { classic: "Statement settings", new: "Cash statement layout" },
+    icon: Settings2, area: "settings", shell: "admin", group: { new: "Money" }, feature: "reports", allow: isAdminOrTreasurer,
+    keywords: ["statement", "columns", "local church budget"] },
+  { id: "settings.catch-up", href: "/admin/catch-up-windows", label: { classic: "Catch-up windows", new: "Catch-up windows" },
+    icon: CalendarClock, area: "settings", shell: "admin", group: { new: "Money" }, feature: "catch-up-windows",
+    keywords: ["back date", "late entry"] },
+  { id: "settings.whatsapp-number", href: "/admin/settings/whatsapp", label: { classic: "WhatsApp number", new: "WhatsApp number" },
+    icon: Smartphone, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "messaging",
+    allow: isAdminOnly, keywords: ["qr", "link whatsapp"] },
+  { id: "settings.post-profiles", href: "/admin/whatsapp-profiles", label: { classic: "Post profiles", new: "WhatsApp post profiles" },
+    icon: MessageCircle, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "campaigns" },
+  { id: "settings.import-members", href: "/admin/members/import", label: { classic: "Import", new: "Import members" }, icon: Upload,
+    area: "settings", shell: "admin", group: { new: "Data tools" }, feature: "members", keywords: ["upload", "spreadsheet"] },
+  { id: "settings.import-families", href: "/admin/members/family-import", label: { classic: "Families", new: "Import families" },
+    icon: Baby, area: "settings", shell: "admin", group: { new: "Data tools" }, feature: "family-links",
+    keywords: ["parents", "children"] },
+
+  // ── Member area ────────────────────────────────────────────────────────
+  { id: "member.dashboard", href: "/dashboard", label: { classic: "Dashboard", new: "Home" }, icon: LayoutDashboard,
+    area: "feature", shell: "member" },
+  { id: "member.profile", href: "/profile", label: { classic: "Profile", new: "My profile" }, icon: UserRound,
+    area: "account", shell: "member" },
+  { id: "member.give", href: "/contribute", label: { classic: "Give", new: "Give" }, icon: Heart, area: "feature", shell: "member" },
+  { id: "member.pledges", href: "/pledges", label: { classic: "My pledges", new: "Pledges" }, icon: HandCoins,
+    area: "feature", shell: "member" },
+  { id: "member.champion", href: "/champion", label: { classic: "Champion pages", new: "Raise funds" }, icon: Trophy,
+    area: "account", shell: "member" },
+  { id: "member.prayer", href: "/prayers/new", label: { classic: "Prayer Request", new: "Prayer request" }, icon: Heart,
+    area: "account", shell: "member" },
+  { id: "member.family", href: "/profile/family", label: { classic: "Family", new: "Family" }, icon: Users,
+    area: "account", shell: "member" },
+  { id: "member.about", href: "/about", label: { classic: "About", new: "About" }, icon: Info, area: "account", shell: "member" },
+  { id: "member.announcements", href: "/announcements", label: { classic: "Announcements", new: "Announcements" }, icon: Bell,
+    area: "feature", shell: "member" },
+  { id: "member.devotionals", href: "/devotionals", label: { classic: "Devotionals", new: "Devotionals" }, icon: BookOpen,
+    area: "feature", shell: "member" },
+  // Admin shortcuts in the member area
+  { id: "member.admin-panel", href: "/admin", label: { classic: "Admin Panel", new: "Admin panel" }, icon: Shield,
+    area: "feature", shell: "member", allow: canAccessAdminFor },
+  { id: "member.record", href: "/record", label: { classic: "Record giving", new: "Record giving" }, icon: NotebookPen,
+    area: "feature", shell: "member", allow: (r) => !!(r.isRecorder || r.isStaff) },
+  { id: "member.content", href: "/admin/content", label: { classic: "Church Content", new: "Church content" }, icon: Newspaper,
+    area: "feature", shell: "member", allow: canAccessContentFor },
+  // Clerks, scope-only leaders and report writers (ADR-0024) have no admin
+  // panel but do write or read department reports.
+  { id: "member.department-reports", href: "/admin/department-reports",
+    label: { classic: "Department Reports", new: "Department reports" }, icon: ClipboardList, area: "feature", shell: "member",
+    allow: (r) => !canAccessAdminFor(r) && (!!r.isClerk || (r.ledDepartmentIds?.length ?? 0) > 0 || !!r.writesReports) },
+
+  // ── Public site (signed out) ───────────────────────────────────────────
+  { id: "public.home", href: "/", label: { classic: "Home", new: "Home" }, icon: Home, area: "feature", shell: "public" },
+  { id: "public.give", href: "/contribute", label: { classic: "Give", new: "Give" }, icon: HandCoins, area: "feature", shell: "public" },
+  { id: "public.events", href: "/events", label: { classic: "Events", new: "Events" }, icon: Calendar, area: "feature", shell: "public" },
+  { id: "public.sermons", href: "/sermons", label: { classic: "Sermons", new: "Sermons" }, icon: Video, area: "feature", shell: "public" },
+];
+
+export const NAV_ENTRIES: Readonly<Record<string, NavEntry>> = Object.freeze(
+  Object.fromEntries(ENTRIES.map((entry) => [entry.id, entry])),
+);
+
+/** All entries, in registry order. */
+export const ALL_NAV_ENTRIES: readonly NavEntry[] = ENTRIES;
+
+export function navEntry(id: string): NavEntry {
+  const entry = NAV_ENTRIES[id];
+  if (!entry) throw new Error(`Unknown navigation entry "${id}"`);
+  return entry;
+}
+
+/**
+ * Who is looking at a menu: either the role the server returned, or what
+ * `useUserRole()` returns (its flags plus its own `canAccessFeature`).
+ */
+export type NavViewer = UserRoleInfo | (Partial<UserRoleInfo> & { canAccessFeature: (feature: AdminFeature) => boolean });
+
+function canOpenFeature(viewer: NavViewer, feature: AdminFeature): boolean {
+  if ("canAccessFeature" in viewer && typeof viewer.canAccessFeature === "function") return viewer.canAccessFeature(feature);
+  return canAccessFeatureFor(viewer as UserRoleInfo, feature);
+}
+
+/** May this person see this entry? (role rules only; looks are checked separately) */
+export function canSeeEntry(entry: NavEntry, viewer: NavViewer | undefined | null): boolean {
+  if (!viewer) return false;
+  if (entry.feature && !canOpenFeature(viewer, entry.feature)) return false;
+  if (entry.allow && !entry.allow(viewer as UserRoleInfo)) return false;
+  return true;
+}
+
+export function existsInLook(entry: NavEntry, look: UiLook): boolean {
+  return look === "classic" ? !entry.newOnly : !entry.classicOnly;
+}
+
+/** Admin-shell entries this person sees in a look, optionally of one area. */
+export function entriesFor(look: UiLook, role: NavViewer | undefined | null, area?: NavArea): NavEntry[] {
+  return ENTRIES.filter(
+    (entry) =>
+      entry.shell === "admin" &&
+      existsInLook(entry, look) &&
+      (area === undefined || entry.area === area) &&
+      canSeeEntry(entry, role) &&
+      // A container (the Settings hub) is shown only when it has something in it.
+      (!entry.container || ENTRIES.some((e) => e.area === "settings" && !e.container && canSeeEntry(e, role))),
+  );
+}
+
+// ── Placements: the order each menu shows entries in ─────────────────────
+
+/** One place in a menu: an entry, with this menu's own wording or icon where it differs. */
+export interface Placement {
+  id: string;
+  label?: string;
+  icon?: NavIcon;
+}
+
+export interface ClassicSidebarItemPlacement extends Placement {
+  children?: Placement[];
+}
+
+export interface ClassicSidebarGroupPlacement {
+  label?: string;
+  items: ClassicSidebarItemPlacement[];
+}
+
+/** The classic admin sidebar, exactly as it was before the registry. */
+export const CLASSIC_ADMIN_SIDEBAR: readonly ClassicSidebarGroupPlacement[] = [
+  {
+    items: [
+      { id: "home" },
+      { id: "contributions" },
+      {
+        id: "members",
+        // F3 UX: merging lives with members (admins and treasurers only).
+        children: [
+          { id: "members.all" },
+          { id: "members.merge" },
+          { id: "members.merges" },
+          { id: "settings.import-members" },
+          { id: "settings.import-families" },
+        ],
+      },
+      { id: "record" },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { id: "reports" },
+      { id: "receipts" },
+      { id: "expenses" },
+      { id: "transfers" },
+      { id: "c2b" },
+      { id: "settings.catch-up" },
+      { id: "sessions" },
+      // S2/S4: LCB purpose and column order of the cash statement — treasurer and admin.
+      { id: "settings.statement" },
+    ],
+  },
+  {
+    label: "Fundraising",
+    items: [
+      { id: "campaigns" },
+      { id: "pledges" },
+      // S6 (ADR-0020): reusable totals / long-list post profiles — whoever runs campaigns.
+      { id: "settings.post-profiles" },
+    ],
+  },
+  {
+    label: "Organisation",
+    items: [
+      { id: "settings.departments" },
+      { id: "settings.groups" },
+      { id: "settings.department-admins" },
+      // DR-6: yearly department reports — department leaders and staff.
+      { id: "department-reports" },
+    ],
+  },
+  {
+    label: "Engagement",
+    items: [
+      { id: "content" },
+      { id: "settings.leaders" },
+      { id: "messaging" },
+      // WA-3: the church WhatsApp totals posts — admins only (not treasurers or pastors).
+      { id: "whatsapp-posts" },
+      // S5: link the church WhatsApp number (QR) — admins only.
+      { id: "settings.whatsapp-number" },
+      { id: "prayers" },
+    ],
+  },
+];
+
+/** The classic admin phone bar and its More sheet. */
+export const CLASSIC_ADMIN_BOTTOM = {
+  primary: [
+    { id: "home" },
+    { id: "contributions", label: "Funds" },
+    { id: "members" },
+    { id: "reports" },
+  ] as readonly Placement[],
+  more: [
+    { id: "record" },
+    { id: "receipts" },
+    { id: "transfers" },
+    { id: "settings.departments" },
+    { id: "settings.groups" },
+    { id: "settings.department-admins" },
+    { id: "department-reports" },
+    { id: "c2b", label: "C2B / Pay Bill" },
+    { id: "settings.catch-up" },
+    { id: "sessions" },
+    { id: "content", label: "Content" },
+    { id: "messaging" },
+    { id: "whatsapp-posts" },
+    { id: "prayers" },
+  ] as readonly Placement[],
+};
+
+/** The classic member sidebar: the member's own pages, then admin shortcuts. */
+export const CLASSIC_MEMBER_SIDEBAR = {
+  main: [
+    { id: "member.dashboard" },
+    { id: "member.profile" },
+    { id: "member.give" },
+    { id: "member.pledges" },
+    { id: "member.champion" },
+    { id: "member.prayer" },
+    { id: "member.family" },
+    { id: "member.about" },
+  ] as readonly Placement[],
+  shortcuts: [
+    { id: "member.admin-panel" },
+    { id: "member.record" },
+    { id: "member.content" },
+    { id: "member.department-reports" },
+  ] as readonly Placement[],
+};
+
+/** The member phone bar (signed in) and the public phone bar (signed out). */
+export const MEMBER_BOTTOM = {
+  member: {
+    primary: [
+      { id: "member.dashboard" },
+      { id: "member.give", icon: HandCoins },
+      { id: "member.profile" },
+    ] as readonly Placement[],
+    more: [
+      { id: "member.prayer" },
+      { id: "member.family" },
+      { id: "member.announcements" },
+      { id: "member.devotionals" },
+    ] as readonly Placement[],
+  },
+  guest: {
+    primary: [
+      { id: "public.home" },
+      { id: "public.give" },
+      { id: "public.events" },
+      { id: "public.sermons" },
+    ] as readonly Placement[],
+    more: [{ id: "member.announcements" }, { id: "member.devotionals" }] as readonly Placement[],
+  },
+};
+
+/** A placement resolved against the registry: what a menu actually draws. */
+export interface ResolvedNavItem {
+  id: string;
+  href: string;
+  name: string;
+  icon: NavIcon;
+  feature?: AdminFeature;
+  badge?: NavBadge;
+  asLink?: boolean;
+}
+
+export function resolvePlacement(placement: Placement, look: UiLook): ResolvedNavItem {
+  const entry = navEntry(placement.id);
+  return {
+    id: entry.id,
+    href: entry.href,
+    name: placement.label ?? entry.label[look],
+    icon: placement.icon ?? entry.icon,
+    feature: entry.feature,
+    badge: entry.badge,
+    asLink: entry.asLink,
+  };
+}
+
+/**
+ * Placements this person may see, resolved. Entries with no role rule (the
+ * public and member pages) are always shown, signed in or not.
+ */
+export function visiblePlacements(
+  placements: readonly Placement[],
+  role: NavViewer | undefined | null,
+  look: UiLook = "classic",
+): ResolvedNavItem[] {
+  return placements
+    .filter((p) => {
+      const entry = navEntry(p.id);
+      if (!entry.feature && !entry.allow) return true;
+      return canSeeEntry(entry, role);
+    })
+    .map((p) => resolvePlacement(p, look));
+}
+
+/** Every href a person can reach from the admin menus of a look (for the parity test). */
+export function reachableAdminHrefs(look: UiLook, role: NavViewer | undefined | null): Set<string> {
+  if (look === "classic") {
+    const hrefs = new Set<string>();
+    for (const group of CLASSIC_ADMIN_SIDEBAR) {
+      for (const item of group.items) {
+        if (canSeeEntry(navEntry(item.id), role)) hrefs.add(navEntry(item.id).href);
+        for (const child of item.children ?? []) {
+          if (canSeeEntry(navEntry(child.id), role)) hrefs.add(navEntry(child.id).href);
+        }
+      }
+    }
+    return hrefs;
+  }
+  return new Set(entriesFor("new", role).filter((e) => !e.container).map((e) => e.href));
+}

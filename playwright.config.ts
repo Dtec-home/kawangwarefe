@@ -31,6 +31,19 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
 
+    /* The new look (ADR-0028): same tests, ui_look cookie set to "new". */
+    {
+      name: 'chromium-new-look',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: {
+          cookies: [{ name: 'ui_look', value: 'new', domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' }],
+          origins: [],
+        },
+      },
+      metadata: { uiLook: 'new' },
+    },
+
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },

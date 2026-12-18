@@ -9,21 +9,11 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HelpButton } from "@/components/help/HelpButton";
 import { BottomNav } from "@/components/layouts/bottom-nav";
+import { CLASSIC_MEMBER_SIDEBAR, visiblePlacements } from "@/lib/navigation/registry";
 import {
-  LayoutDashboard,
-  UserRound,
-  Heart,
-  Users,
   LogOut,
   Menu,
   X,
-  Shield,
-  Newspaper,
-  Info,
-  NotebookPen,
-  HandCoins,
-  Trophy,
-  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,29 +21,13 @@ interface MemberLayoutProps {
   children: React.ReactNode;
 }
 
-type NavItem = {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-};
-
-const memberNavigation: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Profile", href: "/profile", icon: UserRound },
-  { name: "Give", href: "/contribute", icon: Heart },
-  { name: "My pledges", href: "/pledges", icon: HandCoins },
-  { name: "Champion pages", href: "/champion", icon: Trophy },
-  { name: "Prayer Request", href: "/prayers/new", icon: Heart },
-  { name: "Family", href: "/profile/family", icon: Users },
-  { name: "About", href: "/about", icon: Info },
-];
-
 export function MemberLayout({ children }: MemberLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { canAccessAdmin, canAccessContent, isRecorder, isStaff, isClerk, ledDepartmentIds, writesReports } = useUserRole();
-  const writesOrReadsReports = !!isClerk || (ledDepartmentIds?.length ?? 0) > 0 || !!writesReports;
+  const viewer = useUserRole();
+  // From the navigation registry (UI revamp S1).
+  const memberNavigation = visiblePlacements(CLASSIC_MEMBER_SIDEBAR.main, viewer);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -67,16 +41,9 @@ export function MemberLayout({ children }: MemberLayoutProps) {
     return pathname.startsWith(href);
   };
 
-  const extraAdminLinks: NavItem[] = [
-    ...(canAccessAdmin ? [{ name: "Admin Panel", href: "/admin", icon: Shield }] : []),
-    ...(isRecorder || isStaff ? [{ name: "Record giving", href: "/record", icon: NotebookPen }] : []),
-    ...(canAccessContent ? [{ name: "Church Content", href: "/admin/content", icon: Newspaper }] : []),
-    // Clerks, scope-only leaders and report writers (ADR-0024) have no admin
-    // panel but do write or read department reports.
-    ...(!canAccessAdmin && writesOrReadsReports
-      ? [{ name: "Department Reports", href: "/admin/department-reports", icon: ClipboardList }]
-      : []),
-  ];
+  // Admin panel, Record giving, Church Content, and Department Reports for
+  // clerks, scope-only leaders and report writers (ADR-0024).
+  const extraAdminLinks = visiblePlacements(CLASSIC_MEMBER_SIDEBAR.shortcuts, viewer);
 
   return (
     <div className="h-dvh overflow-hidden bg-background">
