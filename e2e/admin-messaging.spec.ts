@@ -12,6 +12,7 @@
 
 import { test, expect, Page } from "@playwright/test";
 import { injectSession } from "./helpers/auth";
+import { navEntry } from "../lib/navigation/registry";
 
 // ─── Role response builder ───────────────────────────────────────────────────
 
@@ -179,7 +180,10 @@ test.describe("Messaging — Global Staff", () => {
     await expect(page.getByRole("heading", { name: "Messaging", exact: true })).toBeVisible({ timeout: 8000 });
     // The sidebar uses <Button> (rendered as <button>) with router.push(), not <a> tags.
     // Scope the lookup to the <aside> to isolate it from any other "Messaging" text.
-    const navBtn = page.locator("aside").getByRole("button", { name: "Messaging", exact: true });
+    // New look (ADR-0028): a real link, named from the registry.
+    const isNew = test.info().project.metadata?.uiLook === "new";
+    const label = navEntry("messaging").label[isNew ? "new" : "classic"];
+    const navBtn = page.locator("aside").getByRole(isNew ? "link" : "button", { name: label, exact: true });
     await expect(navBtn).toHaveCount(1, { timeout: 8000 });
   });
 });
