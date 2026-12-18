@@ -29,7 +29,7 @@ describe('event-queries', () => {
 describe('GET_ADMIN_EVENTS (F.10w)', () => {
   it('asks for adminEvents with no filters', async () => {
     const { GET_ADMIN_EVENTS } = await import('@/lib/graphql/event-queries')
-    const body = (GET_ADMIN_EVENTS as any).loc?.source?.body || ''
+    const body = GET_ADMIN_EVENTS.loc?.source.body ?? ''
     expect(body).toContain('adminEvents')
     expect(body).not.toMatch(/\$upcoming|\$limit/)
     expect(body).toContain('displayOrder')
