@@ -6,6 +6,7 @@
 import { Given, Then, When, expect } from "../support/fixtures";
 import { postsTo } from "../support/additions";
 import { knownCampaign, seededPerson, tokenOf } from "../support/campaigns";
+import { openFromMenu } from "../support/menu";
 
 const CREATE = `mutation($i: WhatsAppPostProfileInput!) {
   createWhatsappPostProfile(input: $i) { success message profile { id } } }`;
@@ -13,9 +14,7 @@ const ATTACH = `mutation($c: ID!, $l: ID) {
   setCampaignPostProfiles(campaignId: $c, listProfileId: $l) { success message } }`;
 
 When("I open Admin → Post profiles", async ({ page }) => {
-  await page.goto("/admin");
-  await page.locator("aside").getByRole("button", { name: "Post profiles", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/whatsapp-profiles$/);
+  await openFromMenu(page, "settings.post-profiles");
   await expect(page.getByRole("heading", { name: "WhatsApp post profiles", level: 1 })).toBeVisible();
 });
 

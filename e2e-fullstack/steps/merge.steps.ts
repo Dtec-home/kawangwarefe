@@ -8,13 +8,39 @@ import { dismissTours, freshPhone } from "../support/desk";
 import type { Backend } from "../support/backend";
 import type { World } from "../support/fixtures";
 import { switchUserInBrowser } from "../support/campaigns";
+import { ALL_NAV_ENTRIES } from "../../lib/navigation/registry";
 
 const SECOND = "merge.secondPhone";
 
-/** The sidebar's Members submenu opens by itself on a members page; elsewhere click it. */
-async function openMembersMenu(page: import("@playwright/test").Page) {
+type Page = import("@playwright/test").Page;
+
+async function isNewLook(page: Page) {
+  await expect(page.locator("html")).toHaveAttribute("data-ui-look", /classic|new/);
+  return (await page.locator("html").getAttribute("data-ui-look")) === "new";
+}
+
+/**
+ * Classic: the sidebar's Members submenu (opens by itself on a members page;
+ * elsewhere click it). New look: the Members page and its tabs (UI revamp S2).
+ */
+async function openMembersMenu(page: Page) {
+  if (await isNewLook(page)) {
+    await page.goto("/admin/members");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    return;
+  }
   const members = page.getByRole("button", { name: /^Members/ });
   if ((await members.getAttribute("aria-expanded")) !== "true") await members.click();
+}
+
+/** A Members page named as the classic menu names it ("Recent merges"), found in either look. */
+async function membersPlace(page: Page, classicName: string) {
+  const entry = ALL_NAV_ENTRIES.find((e) => e.newParent === "members" && e.label.classic === classicName);
+  if (!entry) throw new Error(`no Members page called "${classicName}"`);
+  if (await isNewLook(page)) {
+    return page.getByRole("navigation", { name: "Members pages" }).getByRole("link", { name: entry.label.new, exact: true });
+  }
+  return page.getByRole("button", { name: classicName });
 }
 const local = (phone: string) => `0${phone.slice(3)}`;
 
@@ -72,7 +98,7 @@ When("the second number pays {int} to {string} by Pay Bill", async ({ backend, w
 When("I open Members, then Recent merges, and undo that merge because {string}", async ({ page }, reason: string) => {
   await page.goto("/admin/members");
   await openMembersMenu(page);
-  await page.getByRole("button", { name: "Recent merges" }).click();
+  await (await membersPlace(page, "Recent merges")).click();
   await page.waitForURL(/\/admin\/members\/merges$/);
   await page.getByRole("button", { name: "Undo" }).first().click();
   await expect(page.getByText(/since the merge/)).toBeVisible();
@@ -102,11 +128,17 @@ When("I sign in as the pastor and open the Members menu in the sidebar", async (
 });
 
 Then("I see {string} and {string} in it", async ({ page }, first: string, second: string) => {
-  await expect(page.getByRole("button", { name: first })).toBeVisible();
-  await expect(page.getByRole("button", { name: second })).toBeVisible();
+  await expect(await membersPlace(page, first)).toBeVisible();
+  await expect(await membersPlace(page, second)).toBeVisible();
 });
 
 Then("I do not see {string} in it", async ({ page }, name: string) => {
+  if (await isNewLook(page)) {
+    // Members is open, but with nothing to merge there is no tab strip at all.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(await membersPlace(page, name)).toHaveCount(0);
+    return;
+  }
   await expect(page.getByRole("button", { name: /All members/ })).toBeVisible();
   await expect(page.getByRole("button", { name })).toHaveCount(0);
 });

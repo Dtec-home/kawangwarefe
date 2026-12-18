@@ -23,6 +23,8 @@ import { DollarSign, TrendingUp, Users, Calendar, Wallet, Receipt } from "lucide
 import { Button } from "@/components/ui/button";
 import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { useEffect, useMemo } from "react";
+import { NeedsAttention } from "@/components/admin/needs-attention";
+import { ByLook } from "@/lib/ui-look/ui-look-provider";
 
 interface DashboardStats {
   todayTotal: string;
@@ -187,6 +189,9 @@ function AdminDashboardContent() {
           }
         />
       </div>
+
+      {/* New look only (UI revamp S2, US-A4): work waiting, before the totals. */}
+      <ByLook classic={null} new={<NeedsAttention />} />
 
       {/* A failed load must never show "KES 0": a treasurer would read it as
           real figures. Show what failed and offer Try again instead. */}

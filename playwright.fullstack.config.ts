@@ -41,7 +41,8 @@ export default defineConfig({
   // Both looks (ADR-0028): every scenario runs in the classic look and again
   // with the new look chosen by whoever signs in.
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "classic" } },
+    // Scenarios tagged @new-look choose the new look themselves (S2 onward): new project only.
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "classic" }, grepInvert: /@new-look/ },
     { name: "chromium-new", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "new" } },
   ],
   webServer: [
