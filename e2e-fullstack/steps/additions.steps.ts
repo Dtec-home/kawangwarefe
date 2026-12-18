@@ -19,12 +19,11 @@ import {
   setChurchGroup,
   transferRow,
 } from "../support/additions";
+import { openFromMenu } from "../support/menu";
 
 // ── Fund transfers (US-16, US-17) ────────────────────────────────────────
 When("I open Fund transfers", async ({ page }) => {
-  await page.goto("/admin");
-  await page.locator("aside").getByRole("button", { name: "Fund transfers", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/transfers$/);
+  await openFromMenu(page, "transfers");
   await expect(page.getByRole("heading", { name: "Fund transfers", level: 1 })).toBeVisible();
 });
 
@@ -110,9 +109,7 @@ Then("the API shows that payment is all in {string} for {int}", async ({ backend
 
 // ── WhatsApp posts: church settings, shout-outs, opting out (US-20, US-21, US-23) ──
 When("I open Admin → WhatsApp posts", async ({ page }) => {
-  await page.goto("/admin");
-  await page.locator("aside").getByRole("button", { name: "WhatsApp posts", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/whatsapp-posts$/);
+  await openFromMenu(page, "whatsapp-posts");
   await expect(page.getByRole("heading", { name: "WhatsApp posts", level: 1 })).toBeVisible();
 });
 

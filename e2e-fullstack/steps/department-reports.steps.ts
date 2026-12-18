@@ -17,6 +17,7 @@ import {
   tokenOfRole,
   trackerRow,
 } from "../support/department-reports";
+import { openFromMenu } from "../support/menu";
 
 const TOURS = ["admin_department_reports_v1"];
 
@@ -45,9 +46,7 @@ Given(
 // ── Leader ───────────────────────────────────────────────────────────────
 When("I open Department Reports", async ({ page, backend }) => {
   await dismissTours(backend, page, TOURS);
-  await page.goto("/admin");
-  await page.getByRole("link", { name: "Department Reports" }).click();
-  await expect(page).toHaveURL(/\/admin\/department-reports$/);
+  await openFromMenu(page, "department-reports");
 });
 
 Then(

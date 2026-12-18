@@ -6,11 +6,10 @@
 import { Given, Then, When, expect } from "../support/fixtures";
 import { knownCampaign, tokenOf } from "../support/campaigns";
 import { setGatewaySession } from "../support/whatsapp-session";
+import { openFromMenu } from "../support/menu";
 
 When("I open Admin → WhatsApp number", async ({ page }) => {
-  await page.goto("/admin");
-  await page.locator("aside").getByRole("button", { name: "WhatsApp number", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/settings\/whatsapp$/);
+  await openFromMenu(page, "settings.whatsapp-number");
   await expect(page.getByRole("heading", { name: "WhatsApp", level: 1 })).toBeVisible();
 });
 
