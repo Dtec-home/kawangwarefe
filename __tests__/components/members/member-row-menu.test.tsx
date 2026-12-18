@@ -65,3 +65,18 @@ describe('MemberRowMenu', () => {
     expect(screen.queryByRole('menuitem', { name: /Family/ })).toBeNull()
   })
 })
+
+describe('MemberRowMenu by role (F.12b)', () => {
+  it('leaves out Activate/Deactivate and Delete when the role may not use them', async () => {
+    render(<MemberRowMenu member={mary} canMerge />)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Mary Wanjiku' }))
+    expect(await screen.findByRole('menuitem', { name: /Merge/ })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Deactivate' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull()
+  })
+
+  it('shows no menu at all when nothing is allowed', () => {
+    render(<MemberRowMenu member={mary} canMerge={false} />)
+    expect(screen.queryByRole('button', { name: 'More actions for Mary Wanjiku' })).toBeNull()
+  })
+})

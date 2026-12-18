@@ -12,7 +12,7 @@ import { injectSession } from "./helpers/auth";
 
 test.describe.configure({ timeout: 90_000 });
 
-type Persona = "treasurer" | "admin";
+type Persona = "treasurer" | "admin" | "pastor";
 
 const role = (persona: Persona) => ({
   __typename: "UserRoleInfo",
@@ -126,17 +126,9 @@ test("a treasurer sees a member's numbers read-only (F.12)", async ({ page }) =>
   await expect(dialog.getByLabel("New number")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  // Inline edit: the phone box is read-only and the save leaves the number alone.
-  const row = page.getByRole("row", { name: /Mary Wanjiku/ });
-  await row.getByTitle("Edit").click();
-  // The editing row: first name, last name, phone; then Save and Cancel.
-  const editing = page.locator("tr:has(input)");
-  const phoneBox = editing.locator("input").nth(2);
-  await expect(phoneBox).toHaveValue("254712345678");
-  await expect(phoneBox).toHaveAttribute("readonly", "");
-  await editing.getByRole("button").first().click();
-  await expect.poll(() => updates.length).toBe(1);
-  expect(updates[0]).not.toHaveProperty("phoneNumber");
+  // No inline edit for a treasurer: updateMember is admin or pastor only (F.12b).
+  await expect(page.getByRole("row", { name: /Mary Wanjiku/ }).getByTitle("Edit")).toHaveCount(0);
+  expect(updates).toEqual([]);
   expect(phoneCalls).toEqual([]);
 });
 
@@ -146,3 +138,30 @@ test("an admin can still change a member's numbers (F.12)", async ({ page }) => 
   await expect(dialog.getByRole("button", { name: "Remove 0733 000 002" })).toBeVisible();
   await expect(dialog.getByLabel("New number")).toBeVisible();
 });
+
+/* F.12b — the rest of the member controls follow the same backend rules:
+ * createMember, updateMember, toggleMemberStatus = admin or pastor;
+ * deleteMember = admin. A pastor is staff that is neither admin nor treasurer. */
+async function menuItems(page: Page): Promise<string[]> {
+  const trigger = page.getByRole("row", { name: /Mary Wanjiku/ }).getByRole("button", { name: "More actions for Mary Wanjiku" });
+  if ((await trigger.count()) === 0) return [];
+  await trigger.click();
+  const items = await page.getByRole("menuitem").allInnerTexts();
+  await page.keyboard.press("Escape");
+  return items.map((t) => t.trim());
+}
+
+for (const [persona, expected] of [
+  ["treasurer", { add: false, edit: false, toggle: false, del: false }],
+  ["pastor", { add: true, edit: true, toggle: true, del: false }],
+  ["admin", { add: true, edit: true, toggle: true, del: true }],
+] as const) {
+  test(`${persona === "admin" ? "an" : "a"} ${persona} is offered only the member actions the backend allows (F.12b)`, async ({ page }) => {
+    await fakeMembers(page, persona);
+    await expect(page.getByRole("button", { name: /Add Member/ })).toHaveCount(expected.add ? 1 : 0);
+    await expect(page.getByRole("row", { name: /Mary Wanjiku/ }).getByTitle("Edit")).toHaveCount(expected.edit ? 1 : 0);
+    const items = await menuItems(page);
+    expect(items.some((t) => /Deactivate/.test(t))).toBe(expected.toggle);
+    expect(items.some((t) => /Delete/.test(t))).toBe(expected.del);
+  });
+}

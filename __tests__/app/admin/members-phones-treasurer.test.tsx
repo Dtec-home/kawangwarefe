@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 
 const { roleMock, mockMutate } = vi.hoisted(() => ({
   roleMock: { isStaff: true, isAdmin: false, isTreasurer: true },
@@ -94,15 +94,10 @@ describe('Members page — phone numbers by role (F.12)', () => {
     expect(within(dialog).queryByLabelText('New number')).not.toBeInTheDocument()
   })
 
-  it("a treasurer's inline edit keeps the phone read-only and does not send it", async () => {
+  it('a treasurer is not offered the inline edit (phone included; F.12b)', () => {
     Object.assign(roleMock, { isStaff: true, isAdmin: false, isTreasurer: true })
     render(<MembersPage />)
-    fireEvent.click(screen.getAllByTitle('Edit')[0])
-    const phone = screen.getAllByDisplayValue('254712345678')[0] as HTMLInputElement
-    expect(phone).toHaveAttribute('readonly')
-    fireEvent.click(screen.getAllByRole('button', { name: /^Save$/ })[0])
-    await waitFor(() => expect(mockMutate).toHaveBeenCalled())
-    expect(mockMutate.mock.calls[0][0].variables).not.toHaveProperty('phoneNumber')
+    expect(screen.queryAllByTitle('Edit')).toHaveLength(0)
   })
 
   it('an admin can still change numbers', () => {
