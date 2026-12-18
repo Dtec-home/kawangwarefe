@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
-import { GET_ALL_EVENTS, EVENT_GIVING_SUMMARY, EVENT_REGISTRATIONS } from "@/lib/graphql/event-queries";
+import { GET_ADMIN_EVENTS, EVENT_GIVING_SUMMARY, EVENT_REGISTRATIONS } from "@/lib/graphql/event-queries";
 import {
   CREATE_EVENT,
   UPDATE_EVENT,
@@ -180,9 +180,7 @@ function EventsManagementPageContent() {
   const [editSuggestedAmount, setEditSuggestedAmount] = useState("");
   const [editRequiresRegistration, setEditRequiresRegistration] = useState(false);
 
-  const { data, loading, refetch } = useQuery<{ events: Event[] }>(GET_ALL_EVENTS, {
-    variables: { limit: 1000 },
-  });
+  const { data, loading, refetch } = useQuery<{ adminEvents: Event[] }>(GET_ADMIN_EVENTS);
 
   const { start: startTour, isReady: isTourReady } = useTour({
     tourKey: "admin_events_v1",
@@ -217,7 +215,7 @@ function EventsManagementPageContent() {
   const [toggleActive] = useMutation<{ toggleEventActive: EventMutationResponse }>(TOGGLE_EVENT_ACTIVE);
   const [reorderEvents] = useMutation<{ reorderEvents: { success: boolean; message: string } }>(REORDER_EVENTS);
 
-  const events: Event[] = data?.events || [];
+  const events: Event[] = data?.adminEvents || [];
   const categories: Category[] = categoriesData?.contributionCategories || [];
 
   // Optimistic local ordering applied on top of the server result.

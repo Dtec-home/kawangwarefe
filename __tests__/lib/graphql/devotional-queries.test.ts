@@ -25,3 +25,13 @@ describe('devotional-queries', () => {
     expect(body).toContain('devotional')
   })
 })
+
+describe('GET_ADMIN_DEVOTIONALS (F.10w)', () => {
+  it('asks for adminDevotionals with no filters', async () => {
+    const { GET_ADMIN_DEVOTIONALS } = await import('@/lib/graphql/devotional-queries')
+    const body = (GET_ADMIN_DEVOTIONALS as any).loc?.source?.body || ''
+    expect(body).toContain('adminDevotionals')
+    expect(body).not.toMatch(/\$limit|\$featured/)
+    expect(body).toContain('isPublished')
+  })
+})
