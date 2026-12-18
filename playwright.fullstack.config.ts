@@ -43,7 +43,8 @@ export default defineConfig({
   projects: [
     // Scenarios tagged @new-look choose the new look themselves (S2 onward): new project only.
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "classic" }, grepInvert: /@new-look/ },
-    { name: "chromium-new", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "new" } },
+    // Scenarios tagged @look-switching set each person's look themselves: classic project only.
+    { name: "chromium-new", use: { ...devices["Desktop Chrome"] }, metadata: { uiLook: "new" }, grepInvert: /@look-switching/ },
   ],
   webServer: [
     {

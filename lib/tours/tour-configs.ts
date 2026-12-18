@@ -215,18 +215,18 @@ export function buildAdminDashboardTourConfig(scope: AdminDashboardTourScope): C
     const scopeLabel = joinNames(deptNames);
     const plural = deptNames.length > 1;
     headerDescription = `Your control center for ${scopeLabel} — giving and activity for the department${plural ? 's' : ''} you manage.`;
-    statsDescription = 'These totals cover the whole church; open Contributions in the sidebar and filter by department for a scoped view.';
+    statsDescription = 'These totals cover the whole church; open Contributions in the menu and filter by department for a scoped view.';
     contributionsDescription = `Review the latest contributions here, or filter to ${scopeLabel} from the Contributions page.`;
-    membersDescription = 'Member totals here are church-wide; your department reporting lives under Reports in the sidebar.';
+    membersDescription = 'Member totals here are church-wide; your department reporting lives under Reports in the menu.';
   } else if (scope.isGroupAdmin && groupNames.length > 0) {
     const scopeLabel = joinNames(groupNames);
     const plural = groupNames.length > 1;
     headerDescription = `Your control center for ${scopeLabel} — giving and activity for the group${plural ? 's' : ''} you lead.`;
     statsDescription = 'These totals cover the whole church; the Contributions page automatically scopes to the group(s) you lead.';
-    contributionsDescription = `Review the latest contributions here — Contributions in the sidebar scopes automatically to ${scopeLabel}.`;
-    membersDescription = 'Member totals here are church-wide; your group reporting lives under Reports in the sidebar.';
+    contributionsDescription = `Review the latest contributions here — Contributions in the menu scopes automatically to ${scopeLabel}.`;
+    membersDescription = 'Member totals here are church-wide; your group reporting lives under Reports in the menu.';
   } else if (scope.isContentAdmin) {
-    headerDescription = 'This overview covers church-wide finance and membership stats. Your own scope — Devotionals, Events, and YouTube — lives under Content in the sidebar.';
+    headerDescription = 'This overview covers church-wide finance and membership stats. Your own scope — Devotionals, Events, and YouTube — lives under Content in the menu.';
   }
 
   return {

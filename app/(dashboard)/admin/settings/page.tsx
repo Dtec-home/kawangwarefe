@@ -61,7 +61,7 @@ function Choice<T extends string>({
 }
 
 function MyPreferences() {
-  const { look, canChoose, setLook } = useUiLook();
+  const { look, canChoose, chooseLook } = useUiLook();
   const { theme, setTheme } = useTheme();
   return (
     <Card>
@@ -78,7 +78,7 @@ function MyPreferences() {
               { value: "classic", label: "Classic" },
               { value: "new", label: "New" },
             ]}
-            onChange={(next) => void setLook(next)}
+            onChange={(next) => chooseLook(next)}
           />
         ) : (
           <p className="text-sm text-muted-foreground">The church admins have chosen one look for everybody.</p>

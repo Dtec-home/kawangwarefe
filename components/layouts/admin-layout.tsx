@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { NewAdminLayout } from "@/components/layouts/new-admin/new-admin-layout";
 import { roleBadgeFor } from "@/lib/navigation/role-badge";
 import { useUiLook } from "@/lib/ui-look/ui-look-provider";
+import { ClassicLookSwitch, TryNewLookBanner } from "@/components/ui-look/try-new-look-banner";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -260,6 +261,8 @@ export function ClassicAdminLayout({ children }: AdminLayoutProps) {
 
               {/* Right: ThemeToggle (F8.1) + about + member-view switch */}
               <div className="flex items-center gap-1.5">
+                {/* S3 (US-C2): switch to the new look; classic has no account menu. */}
+                <ClassicLookSwitch />
                 <ThemeToggle variant="button" size="icon" />
                 <HelpButton size="icon" />
                 <Button
@@ -307,6 +310,7 @@ export function ClassicAdminLayout({ children }: AdminLayoutProps) {
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8">
+          <TryNewLookBanner />
           {children}
         </main>
       </div>

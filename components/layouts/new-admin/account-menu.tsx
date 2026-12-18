@@ -46,7 +46,7 @@ export function AccountMenu({
   onNavigate: (href: string) => void;
   onSignOut: () => void;
 }) {
-  const { look, canChoose, setLook } = useUiLook();
+  const { look, canChoose, chooseLook } = useUiLook();
   const { theme, setTheme } = useTheme();
 
   return (
@@ -94,7 +94,7 @@ export function AccountMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Look</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={look} onValueChange={(value) => void setLook(value as UiLook)}>
+            <DropdownMenuRadioGroup value={look} onValueChange={(value) => chooseLook(value as UiLook)}>
               <DropdownMenuRadioItem value="classic">Classic</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="new">New</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
