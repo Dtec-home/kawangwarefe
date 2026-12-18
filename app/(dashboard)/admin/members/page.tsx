@@ -692,9 +692,10 @@ function ManageDepartmentIdsDialog({
 function MembersPageContent() {
   const { isAdmin, isTreasurer, isStaff } = useUserRole();
   const canMerge = isAdmin || isTreasurer;  // F3
-  // Only an admin or a pastor may add, edit (names, email, numbers) or
-  // (de)activate members (backend MemberPermissions.can_manage); only an admin
-  // may delete. The role info has no pastor flag: a pastor is staff that is
+  // Only an admin or a pastor may add, edit (names, email, numbers),
+  // (de)activate members or change their roles, groups and department numbers
+  // (backend MemberPermissions.can_manage); only an admin may delete. Import
+  // is any staff. The role info has no pastor flag: a pastor is staff that is
   // neither admin nor treasurer. Others are not offered what the backend
   // refuses and see numbers read-only (MP-11 F.12, F.12b).
   const canManageMembers = isAdmin || (isStaff && !isTreasurer);
@@ -1003,10 +1004,10 @@ function MembersPageContent() {
                                 <Pencil className="h-4 w-4 mr-1" /> Edit
                               </Button>
                             )}
-                            <ManageRolesDialog member={member} onSuccess={showSuccess} />
-                            <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />
+                            {canManageMembers && <ManageRolesDialog member={member} onSuccess={showSuccess} />}
+                            {canManageMembers && <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />}
                             <MemberPhonesDialog member={member} readOnly={!canManageMembers} />
-                            {trackingCategories.length > 0 && (
+                            {canManageMembers && trackingCategories.length > 0 && (
                               <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                             )}
                             <MemberRowMenu member={member} canMerge={canMerge} variant="outline"
@@ -1081,10 +1082,10 @@ function MembersPageContent() {
                                       <Pencil className="h-3 w-3" />
                                     </Button>
                                   )}
-                                  <ManageRolesDialog member={member} onSuccess={showSuccess} />
-                                  <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />
+                                  {canManageMembers && <ManageRolesDialog member={member} onSuccess={showSuccess} />}
+                                  {canManageMembers && <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />}
                                   <MemberPhonesDialog member={member} compact readOnly={!canManageMembers} />
-                                  {trackingCategories.length > 0 && (
+                                  {canManageMembers && trackingCategories.length > 0 && (
                                     <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                                   )}
                                   <Link href={`/admin/reports?mode=progress&member=${member.id}`} title="View contribution progress">

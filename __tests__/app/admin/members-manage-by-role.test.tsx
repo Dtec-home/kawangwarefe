@@ -33,7 +33,7 @@ vi.mock('@apollo/client/react', () => ({
           hasMore: false,
         },
         groupsList: [],
-        contributionCategories: [],
+        contributionCategories: [{ id: '5', name: 'Welfare', code: 'WELF', tracksMemberIdentifier: true, identifierLabel: 'Welfare No.', identifierFormat: '' }],
         possibleDuplicateMembers: { total: 0, hasMore: false, items: [] },
         memberMerges: [],
       },
@@ -89,6 +89,13 @@ describe('Members page — management by role (F.12b)', () => {
     expect(screen.queryByRole('button', { name: /Add Member/ })).not.toBeInTheDocument()
     expect(screen.queryAllByTitle('Edit')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /^Edit$/ })).not.toBeInTheDocument()
+    // F.12c: assignRole/removeRole, setMemberGroups and the department-number
+    // mutations are admin or pastor too.
+    expect(screen.queryAllByTitle('Manage Roles')).toHaveLength(0)
+    expect(screen.queryAllByTitle('Manage Groups')).toHaveLength(0)
+    expect(screen.queryAllByTitle('Department numbers')).toHaveLength(0)
+    // importMembers is any staff (PermissionChecker.is_staff): Import stays.
+    expect(screen.getByText('Import')).toBeInTheDocument()
     const items = (await openMenu()).map((i) => i.textContent)
     expect(items.some((t) => /Merge/.test(t ?? ''))).toBe(true)
     expect(items.some((t) => /Deactivate|Activate|Delete/.test(t ?? ''))).toBe(false)
@@ -99,6 +106,9 @@ describe('Members page — management by role (F.12b)', () => {
     render(<MembersPage />)
     expect(screen.getByRole('button', { name: /Add Member/ })).toBeInTheDocument()
     expect(screen.getAllByTitle('Edit').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('Manage Roles').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('Manage Groups').length).toBeGreaterThan(0)
+    expect(screen.getAllByTitle('Department numbers').length).toBeGreaterThan(0)
     const items = (await openMenu()).map((i) => i.textContent)
     expect(items.some((t) => /Deactivate/.test(t ?? ''))).toBe(true)
     expect(items.some((t) => /Delete/.test(t ?? ''))).toBe(false)

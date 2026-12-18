@@ -101,6 +101,9 @@ async function fakeMembers(page: Page, persona: Persona) {
       return reply(route, { possibleDuplicateMembers: { __typename: "DuplicatePage", total: 0, hasMore: false, items: [] } });
     }
     if (query.includes("groupsList")) return reply(route, { groupsList: [] });
+    if (query.includes("contributionCategories")) {
+      return reply(route, { contributionCategories: [{ __typename: "ContributionCategoryType", id: "5", name: "Welfare", code: "WELF", tracksMemberIdentifier: true, identifierLabel: "Welfare No.", identifierFormat: "" }] });
+    }
     return route.fallback();
   });
 
@@ -139,8 +142,10 @@ test("an admin can still change a member's numbers (F.12)", async ({ page }) => 
   await expect(dialog.getByLabel("New number")).toBeVisible();
 });
 
-/* F.12b — the rest of the member controls follow the same backend rules:
- * createMember, updateMember, toggleMemberStatus = admin or pastor;
+/* F.12b/F.12c — the rest of the member controls follow the same backend rules:
+ * createMember, updateMember, toggleMemberStatus, assignRole, removeRole,
+ * setMemberGroups, set/removeMemberDepartmentIdentifier = admin or pastor;
+ * importMembers = any staff;
  * deleteMember = admin. A pastor is staff that is neither admin nor treasurer. */
 async function menuItems(page: Page): Promise<string[]> {
   const trigger = page.getByRole("row", { name: /Mary Wanjiku/ }).getByRole("button", { name: "More actions for Mary Wanjiku" });
@@ -156,10 +161,17 @@ for (const [persona, expected] of [
   ["pastor", { add: true, edit: true, toggle: true, del: false }],
   ["admin", { add: true, edit: true, toggle: true, del: true }],
 ] as const) {
-  test(`${persona === "admin" ? "an" : "a"} ${persona} is offered only the member actions the backend allows (F.12b)`, async ({ page }) => {
+  test(`${persona === "admin" ? "an" : "a"} ${persona} is offered only the member actions the backend allows (F.12b, F.12c)`, async ({ page }) => {
     await fakeMembers(page, persona);
     await expect(page.getByRole("button", { name: /Add Member/ })).toHaveCount(expected.add ? 1 : 0);
-    await expect(page.getByRole("row", { name: /Mary Wanjiku/ }).getByTitle("Edit")).toHaveCount(expected.edit ? 1 : 0);
+    const row = page.getByRole("row", { name: /Mary Wanjiku/ });
+    await expect(row.getByTitle("Edit")).toHaveCount(expected.edit ? 1 : 0);
+    // F.12c: assignRole/removeRole, setMemberGroups and the department-number
+    // mutations follow the same admin-or-pastor rule; Import is any staff.
+    for (const title of ["Manage Roles", "Manage Groups", "Department numbers"]) {
+      await expect(row.getByTitle(title)).toHaveCount(expected.edit ? 1 : 0);
+    }
+    await expect(page.locator('main a[href="/admin/members/import"]').first()).toBeVisible();
     const items = await menuItems(page);
     expect(items.some((t) => /Deactivate/.test(t))).toBe(expected.toggle);
     expect(items.some((t) => /Delete/.test(t))).toBe(expected.del);
