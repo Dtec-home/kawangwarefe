@@ -11,7 +11,11 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, Search, Settings } from "lucide-react";
 
-import { searchNav, settingsSections, type NavViewer } from "@/lib/navigation/registry";
+import {
+  searchNav,
+  settingsSections,
+  type NavViewer,
+} from "@/lib/navigation/registry";
 import { currentNavHref } from "@/components/layouts/new-admin/new-nav-list";
 
 export function SettingsSearch({
@@ -24,14 +28,19 @@ export function SettingsSearch({
   id?: string;
 }) {
   const [query, setQuery] = useState("");
-  const results = query.trim() ? searchNav(query, viewer, { area: "settings", limit: 20 }) : [];
+  const results = query.trim()
+    ? searchNav(query, viewer, { area: "settings", limit: 20 })
+    : [];
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="sr-only">
         Search settings
       </label>
       <div className="relative">
-        <Search aria-hidden className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Search
+          aria-hidden
+          className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
         <input
           id={id}
           type="search"
@@ -44,7 +53,10 @@ export function SettingsSearch({
       {query.trim() !== "" && (
         <ul aria-label="Matching settings" className="space-y-0.5">
           {results.length === 0 ? (
-            <li role="status" className="px-2 py-1 text-sm text-muted-foreground">
+            <li
+              role="status"
+              className="px-2 py-1 text-sm text-muted-foreground"
+            >
               No setting matches “{query.trim()}”.
             </li>
           ) : (
@@ -60,7 +72,9 @@ export function SettingsSearch({
                   className="flex flex-col rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                 >
                   <span className="font-medium">{result.name}</span>
-                  <span className="text-xs text-muted-foreground">{result.where}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {result.where}
+                  </span>
                 </Link>
               </li>
             ))
@@ -83,6 +97,8 @@ export function SettingsFrame({
   children: ReactNode;
 }) {
   const current = currentNavHref(pathname);
+  // The Settings page already lists every section and has its own search box.
+  const onHub = pathname === "/admin/settings";
   const go = (href: string) => (event: React.MouseEvent) => {
     event.preventDefault();
     onNavigate(href);
@@ -92,7 +108,11 @@ export function SettingsFrame({
     <div className="flex flex-col gap-6 lg:flex-row">
       <nav aria-label="Settings" className="lg:w-60 lg:shrink-0">
         <div className="flex items-center justify-between gap-2 lg:block lg:space-y-3">
-          <Link href="/admin" onClick={go("/admin")} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <Link
+            href="/admin"
+            onClick={go("/admin")}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft aria-hidden className="h-4 w-4" />
             Back to the app
           </Link>
@@ -106,30 +126,42 @@ export function SettingsFrame({
             All settings
           </Link>
         </div>
-        <div className="hidden lg:mt-4 lg:block lg:space-y-4">
-          <SettingsSearch viewer={viewer} onNavigate={onNavigate} id="settings-frame-search" />
-          {settingsSections(viewer).map((section) => (
-            <div key={section.label}>
-              <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{section.label}</p>
-              <ul className="space-y-0.5">
-                {section.items.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={item.href}
-                      onClick={go(item.href)}
-                      aria-current={current === item.href ? "page" : undefined}
-                      className={`block rounded-md px-2 py-1.5 text-sm ${
-                        current === item.href ? "bg-accent font-semibold text-accent-foreground" : "hover:bg-accent/60"
-                      }`}
-                    >
-                      {item.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        {!onHub && (
+          <div className="hidden lg:mt-4 lg:block lg:space-y-4">
+            <SettingsSearch
+              viewer={viewer}
+              onNavigate={onNavigate}
+              id="settings-frame-search"
+            />
+            {settingsSections(viewer).map((section) => (
+              <div key={section.label}>
+                <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {section.label}
+                </p>
+                <ul className="space-y-0.5">
+                  {section.items.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={item.href}
+                        onClick={go(item.href)}
+                        aria-current={
+                          current === item.href ? "page" : undefined
+                        }
+                        className={`block rounded-md px-2 py-1.5 text-sm ${
+                          current === item.href
+                            ? "bg-accent font-semibold text-accent-foreground"
+                            : "hover:bg-accent/60"
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
       </nav>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
