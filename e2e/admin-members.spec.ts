@@ -4,6 +4,20 @@ import { injectSession } from "./helpers/auth";
 test.describe("Admin Members Page", () => {
   test.beforeEach(async ({ page }) => {
     await injectSession(page, { role: "staff" });
+    // Mark the page tour as seen: on a first visit its overlay covers the page
+    // and swallows clicks (registered after injectSession, so it runs first).
+    await page.route(/\/graphql\/?$/, async (route, request) => {
+      let query = "";
+      try {
+        query = request.postDataJSON()?.query ?? "";
+      } catch {
+        return route.fallback();
+      }
+      if (query.includes("isTutorialCompleted")) {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { isTutorialCompleted: true } }) });
+      }
+      return route.fallback();
+    });
     await page.goto("/admin/members", { waitUntil: "networkidle" });
     // "networkidle" resolves before React finishes rendering — wait for the
     // heading so the bare .count() checks below don't race hydration.
@@ -58,12 +72,12 @@ test.describe("Admin Members Page", () => {
   });
 
   test("import link navigates correctly", async ({ page }) => {
+    // The page's Import link must exist; the old "if found" guard hid failures.
     const importLink = page.getByRole("link", { name: /import/i });
-    if ((await importLink.count()) > 0) {
-      await importLink.click();
-      await page.waitForURL(/\/admin\/members\/import/);
-      expect(page.url()).toContain("/admin/members/import");
-    }
+    await expect(importLink).toBeVisible();
+    await importLink.click();
+    await page.waitForURL(/\/admin\/members\/import/);
+    expect(page.url()).toContain("/admin/members/import");
   });
 });
 
