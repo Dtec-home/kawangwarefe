@@ -117,7 +117,7 @@ describe("switching back asks why (US-C4)", () => {
     await userEvent.type(screen.getByLabelText("Anything else? (optional)"), "Where is Groups?");
     await userEvent.click(screen.getByRole("button", { name: "Send and switch" }));
     await waitFor(() => expect(screen.getByTestId("look")).toHaveTextContent("classic"));
-    expect(dialog).not.toBeInTheDocument();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
     window.history.pushState({}, "", "/");
   });
 
