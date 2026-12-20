@@ -77,6 +77,8 @@ test.describe("Member Bottom Nav -- Mobile", () => {
   const isNewLook = () => test.info().project.metadata?.uiLook === "new";
 
   test.beforeEach(async ({ page }) => {
+    // The first-run welcome carousel would cover the bar.
+    await page.addInitScript(() => window.localStorage.setItem("cfms_onboarding_complete", "true"));
     await injectSession(page, { role: "member" });
     await page.goto("/dashboard");
   });
@@ -106,7 +108,7 @@ test.describe("Member Bottom Nav -- Mobile", () => {
     for (const name of ["My profile", "Family", "Notifications", "Raise funds", "Prayer request", "Help"]) {
       await expect(sheet.getByRole("link", { name })).toBeVisible();
     }
-    await expect(sheet.getByRole("group", { name: "Look" })).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Look and theme" })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 

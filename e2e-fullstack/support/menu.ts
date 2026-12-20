@@ -34,3 +34,17 @@ export async function openFromMenu(page: Page, id: string) {
   }
   await expect(page).toHaveURL(new RegExp(`${entry.href.replace(/\//g, "\\/")}$`));
 }
+
+/**
+ * An item of the member menu, in either look: a sidebar button in classic, a
+ * link in the new look's "Member menu" (UI revamp S4). Label from the registry.
+ */
+export async function memberMenuItem(page: Page, id: string) {
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-ui-look", /classic|new/);
+  const entry = navEntry(id);
+  if ((await html.getAttribute("data-ui-look")) === "new") {
+    return page.getByRole("complementary", { name: "Member menu" }).getByRole("link", { name: entry.label.new, exact: true });
+  }
+  return page.getByRole("button", { name: entry.label.classic, exact: true });
+}

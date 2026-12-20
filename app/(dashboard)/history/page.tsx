@@ -24,7 +24,7 @@ function History() {
   });
   return (
     <div className="space-y-6">
-      <PageHeader title="Giving history" description="Everything you have given, newest first, with its M-Pesa receipt." />
+      <PageHeader title="Giving history" description="Everything you have given, newest first." />
       <ContributionHistory contributions={data?.myContributions ?? []} loading={loading} error={error} />
     </div>
   );
