@@ -15,6 +15,7 @@ import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useQuery } from "@apollo/client/react";
 import { GET_MY_CONTRIBUTIONS } from "@/lib/graphql/queries";
+import { ContributionHistory, groupContributions, type Contribution } from "@/components/member/contribution-history";
 import { GET_DASHBOARD_STATS } from "@/lib/graphql/admin-queries";
 import { useMyCategoryAdminRoles } from "@/lib/hooks/use-category-admin";
 import { useUserRole } from "@/lib/hooks/use-user-role";
@@ -23,55 +24,9 @@ import { WELCOME_TOUR_CONFIG } from "@/lib/tours/tour-configs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, DollarSign, Calendar, Shield, FolderKey, Receipt } from "lucide-react";
+import { TrendingUp, DollarSign, Calendar, Shield, FolderKey } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Empty } from "@/components/ui/empty";
-import { StatusBadge, statusToVariant } from "@/components/ui/status-badge";
-import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-
-interface Contribution {
-  id: string;
-  amount: string;
-  status: string;
-  transactionDate: string | null;
-  contributionGroupId: string | null;
-  purposeName: string | null;
-  routedGroupName: string | null;
-  /** ADR-0026: paid by me for my child */
-  forChild?: boolean;
-  member?: { fullName: string };
-  category: {
-    id: string;
-    name: string;
-    code: string;
-  };
-  mpesaTransaction: {
-    id: string;
-    mpesaReceiptNumber: string | null;
-    status: string;
-  } | null;
-}
-
-interface ContributionGroup {
-  groupId: string;
-  contributions: Contribution[];
-  totalAmount: number;
-  isSplit: boolean;
-  isMultiCategory: boolean;
-  representative: Contribution;
-}
-
-function groupCategoryLabel(group: ContributionGroup): string {
-  if (!group.isMultiCategory) return group.representative.category.name;
-  const unique = Array.from(
-    new Map(group.contributions.map(c => [c.category.id, c.category])).values()
-  );
-  const names = unique.slice(0, 2).map(c => c.name).join(' + ');
-  const suffix = unique.length > 2 ? ` +${unique.length - 2}` : '';
-  return names + suffix;
-}
+import { useEffect, useMemo, useState } from "react";
 
 interface ContributionsData {
   myContributions: Contribution[];
@@ -137,42 +92,7 @@ function DashboardContent() {
     }
   }, [isReady, onboardingDismissed, contributions.length, startWelcomeTour]);
 
-  // Group contributions by contributionGroupId
-  const contributionGroups = useMemo<ContributionGroup[]>(() => {
-    const groupMap = new Map<string, Contribution[]>();
-    for (const c of contributions) {
-      const key = c.contributionGroupId || c.id;
-      const existing = groupMap.get(key);
-      if (existing) {
-        existing.push(c);
-      } else {
-        groupMap.set(key, [c]);
-      }
-    }
-    return Array.from(groupMap.entries()).map(([groupId, items]) => {
-      const uniqueCategoryIds = new Set(items.map(c => c.category.id));
-      return {
-        groupId,
-        contributions: items,
-        totalAmount: items.reduce((sum, c) => sum + Number.parseFloat(c.amount), 0),
-        isSplit: items.length > 1,
-        isMultiCategory: uniqueCategoryIds.size > 1,
-        representative: items[0],
-      };
-    });
-  }, [contributions]);
-
-  // Expand state for split groups
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
+  const contributionGroups = useMemo(() => groupContributions(contributions), [contributions]);
 
   // Stats calculated on groups to avoid double-counting split sub-contributions
   const completedGroups = contributionGroups.filter((g) => g.representative.status === "completed");
@@ -318,188 +238,7 @@ function DashboardContent() {
         )}
 
         {/* Contribution History */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Contribution History</CardTitle>
-            <CardDescription>
-              View all your past contributions and their status
-            </CardDescription>
-          </CardHeader>
-          <CardContent data-tour="dashboard-history">
-            {loading && (
-              <div className="space-y-3">
-                {[...Array(5)].map((_, i) => (
-                  <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                ))}
-              </div>
-            )}
-
-            {error && (
-              <div className="text-center py-8 text-destructive">
-                Error loading contributions: {error.message}
-              </div>
-            )}
-
-            {!loading && !error && contributions.length === 0 && (
-              <Empty
-                icon={Receipt}
-                title="No contributions yet"
-                description="Your contributions will appear here once you make your first one."
-                action={
-                  <Button onClick={() => router.push("/contribute")}>
-                    Make Your First Contribution
-                  </Button>
-                }
-              />
-            )}
-
-            {!loading && !error && contributions.length > 0 && (
-              <>
-              {/* Mobile card view */}
-              <div className="space-y-3 md:hidden">
-                {contributionGroups.map((group) => {
-                  const rep = group.representative;
-                  const isExpanded = expandedGroups.has(group.groupId);
-                  return (
-                    <div key={group.groupId} className="border rounded-lg overflow-hidden">
-                      <div
-                        className={`p-3 space-y-2 ${group.isSplit ? "cursor-pointer" : ""}`}
-                        onClick={() => group.isSplit && toggleGroup(group.groupId)}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold">
-                            KES {group.totalAmount.toLocaleString()}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <StatusBadge variant={statusToVariant(rep.status)}>
-                              {rep.status}
-                            </StatusBadge>
-                            {group.isSplit && (
-                              isExpanded
-                                ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                : <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>
-                            {groupCategoryLabel(group)}
-                            {group.isSplit && (
-                              <span className="ml-1 text-xs text-primary">
-                                ({group.contributions.length} purposes)
-                              </span>
-                            )}
-                          </span>
-                          <span>
-                            {rep.transactionDate
-                              ? new Date(rep.transactionDate).toLocaleDateString()
-                              : "Pending"}
-                          </span>
-                        </div>
-                        {rep.mpesaTransaction?.mpesaReceiptNumber && (
-                          <div className="text-xs font-mono text-muted-foreground">
-                            Receipt: {rep.mpesaTransaction.mpesaReceiptNumber}
-                          </div>
-                        )}
-                      </div>
-                      {group.isSplit && isExpanded && (
-                        <div className="border-t bg-muted divide-y divide-border">
-                          {group.contributions.map((c) => (
-                            <div key={c.id} className="flex items-center justify-between px-4 py-2 text-sm">
-                              <span className="text-muted-foreground">
-                                {c.purposeName || c.category.name}
-                                {c.forChild && c.member ? ` · for ${c.member.fullName.split(" ")[0]}` : ""}
-                              </span>
-                              <span className="font-medium">
-                                KES {Number.parseFloat(c.amount).toLocaleString()}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Desktop table view */}
-              <div className="overflow-x-auto hidden md:block">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left p-2 font-medium">Date</th>
-                      <th className="text-left p-2 font-medium">Department</th>
-                      <th className="text-right p-2 font-medium">Amount</th>
-                      <th className="text-center p-2 font-medium">Status</th>
-                      <th className="text-left p-2 font-medium">Receipt</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {contributionGroups.map((group) => {
-                      const rep = group.representative;
-                      const isExpanded = expandedGroups.has(group.groupId);
-                      return (
-                        <React.Fragment key={group.groupId}>
-                          <tr
-                            className={`border-b hover:bg-muted/60 ${group.isSplit ? "cursor-pointer" : ""}`}
-                            onClick={() => group.isSplit && toggleGroup(group.groupId)}
-                          >
-                            <td className="p-2 text-sm">
-                              {rep.transactionDate
-                                ? new Date(rep.transactionDate).toLocaleDateString()
-                                : "Pending"}
-                            </td>
-                            <td className="p-2 text-sm">
-                              <span>{groupCategoryLabel(group)}</span>
-                              {group.isSplit && (
-                                <span className="ml-1 text-xs text-primary">
-                                  ({group.contributions.length} purposes)
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-2 text-sm text-right font-semibold">
-                              KES {group.totalAmount.toLocaleString()}
-                            </td>
-                            <td className="p-2 text-center">
-                              <StatusBadge variant={statusToVariant(rep.status)}>
-                                {rep.status}
-                              </StatusBadge>
-                            </td>
-                            <td className="p-2 text-sm font-mono">
-                              <div className="flex items-center gap-1">
-                                {rep.mpesaTransaction?.mpesaReceiptNumber || "-"}
-                                {group.isSplit && (
-                                  isExpanded
-                                    ? <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                                    : <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                          {group.isSplit && isExpanded && group.contributions.map((c) => (
-                            <tr key={c.id} className="border-b bg-muted">
-                              <td className="p-2 text-sm text-muted-foreground pl-6" />
-                              <td className="p-2 text-sm text-muted-foreground pl-6">
-                                ↳ {c.purposeName || c.category.name}
-                                {c.forChild && c.member ? ` · for ${c.member.fullName.split(" ")[0]}` : ""}
-                              </td>
-                              <td className="p-2 text-sm text-right text-muted-foreground">
-                                KES {Number.parseFloat(c.amount).toLocaleString()}
-                              </td>
-                              <td />
-                              <td />
-                            </tr>
-                          ))}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <ContributionHistory contributions={contributions} loading={loading} error={error} />
           </main>
         </div>
       </MemberLayout>

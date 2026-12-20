@@ -10,6 +10,7 @@ import { switchUserInBrowser } from "../support/campaigns";
 import { dismissTours } from "../support/desk";
 import { docxLines } from "../support/docx-text";
 import { reportCard, trackerRow } from "../support/department-reports";
+import { memberMenuItem } from "../support/menu";
 
 const TOURS = ["admin_department_reports_v1"];
 
@@ -63,8 +64,8 @@ When("the member signs in and opens Department Reports from the menu", async ({ 
   // A new member is greeted by the welcome screens first.
   const skip = page.getByRole("dialog", { name: /Welcome/ }).getByRole("button", { name: "Skip" });
   if (await skip.isVisible({ timeout: 5_000 }).catch(() => false)) await skip.click();
-  // The member menu lists its items as buttons, under "Admin shortcuts".
-  await page.getByRole("button", { name: "Department Reports" }).first().click();
+  // The member menu lists it under "Admin shortcuts", in either look.
+  await (await memberMenuItem(page, "member.department-reports")).first().click();
   await expect(page).toHaveURL(/\/admin\/department-reports$/);
 });
 
@@ -72,8 +73,8 @@ Then("Department Reports is closed to the member", async ({ page }) => {
   // The route guard sends a member who neither leads nor writes back home.
   await page.goto("/admin/department-reports");
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("button", { name: "Dashboard" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Department Reports" })).toHaveCount(0);
+  await expect((await memberMenuItem(page, "member.dashboard")).first()).toBeVisible();
+  await expect(await memberMenuItem(page, "member.department-reports")).toHaveCount(0);
 });
 
 Then("the {string} card says {string}", async ({ page }, department: string, text: string) => {

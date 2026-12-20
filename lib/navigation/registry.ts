@@ -17,9 +17,12 @@ import {
   ArrowLeftRight,
   Baby,
   Bell,
+  BellRing,
   BookOpen,
   Calendar,
+  CalendarCheck,
   CalendarClock,
+  CircleHelp,
   ClipboardList,
   Coins,
   DollarSign,
@@ -33,6 +36,7 @@ import {
   Info,
   LayoutDashboard,
   MessageCircle,
+  MessageCircleHeart,
   MessageSquare,
   Newspaper,
   NotebookPen,
@@ -214,6 +218,16 @@ const ENTRIES: NavEntry[] = [
   { id: "member.announcements", href: "/announcements", label: { classic: "Announcements", new: "Announcements" }, icon: Bell,
     area: "feature", shell: "member" },
   { id: "member.devotionals", href: "/devotionals", label: { classic: "Devotionals", new: "Devotionals" }, icon: BookOpen,
+    area: "feature", shell: "member" },
+  // UI revamp S4: the new member look (US-D1, US-D2).
+  { id: "member.history", href: "/history", label: { classic: "History", new: "History" }, icon: History,
+    area: "feature", shell: "member", keywords: ["receipts", "my giving", "contributions"] },
+  { id: "member.notifications", href: "/profile/notifications", label: { classic: "Notifications", new: "Notifications" },
+    icon: BellRing, area: "account", shell: "member" },
+  { id: "member.phones", href: "/profile#phones", label: { classic: "Phone numbers", new: "Phone numbers" }, icon: Smartphone,
+    area: "account", shell: "member" },
+  { id: "member.help", href: "/help", label: { classic: "Help", new: "Help" }, icon: CircleHelp, area: "account", shell: "member" },
+  { id: "member.campaigns", href: "/campaigns", label: { classic: "Campaigns", new: "Campaigns" }, icon: Target,
     area: "feature", shell: "member" },
   // Admin shortcuts in the member area
   { id: "member.admin-panel", href: "/admin", label: { classic: "Admin Panel", new: "Admin panel" }, icon: Shield,
@@ -417,6 +431,72 @@ export const CLASSIC_MEMBER_SIDEBAR = {
     { id: "member.department-reports" },
   ] as readonly Placement[],
 };
+
+/**
+ * The new member look (UI revamp S4). Give and Prayer never share an icon
+ * (US-D5): Give is a hand with coins, Pledges a calendar tick, Prayer a heart
+ * in a speech bubble.
+ */
+const GIVE: Placement = { id: "member.give", icon: HandCoins };
+const PLEDGES: Placement = { id: "member.pledges", icon: CalendarCheck };
+const PRAYER: Placement = { id: "member.prayer", icon: MessageCircleHeart };
+const CHURCH: readonly Placement[] = [
+  { id: "member.campaigns" },
+  { id: "member.announcements" },
+  { id: "public.events" },
+  { id: "public.sermons" },
+  { id: "member.devotionals" },
+  { id: "member.about" },
+];
+export const NEW_MEMBER_NAV = {
+  /** Phone bottom bar; "Me" (a sheet) is added by the component, last. */
+  bottom: [{ id: "member.dashboard" }, { id: "member.history" }, GIVE, PLEDGES] as readonly Placement[],
+  /** Desktop sidebar: daily pages first. */
+  main: [{ id: "member.dashboard" }, { id: "member.history" }, GIVE, PLEDGES] as readonly Placement[],
+  /** "Me": my own things, then getting involved, then the church pages. */
+  me: [
+    { id: "member.profile" },
+    { id: "member.family" },
+    { id: "member.notifications" },
+    { id: "member.phones" },
+  ] as readonly Placement[],
+  involved: [{ id: "member.champion" }, PRAYER] as readonly Placement[],
+  church: CHURCH,
+  shortcuts: [
+    { id: "member.admin-panel" },
+    { id: "member.record" },
+    { id: "member.content" },
+    { id: "member.department-reports" },
+  ] as readonly Placement[],
+};
+
+/** Every page the new member menus link to, for the "you are here" mark. */
+export const NEW_MEMBER_HREFS: readonly string[] = [
+  ...NEW_MEMBER_NAV.main,
+  ...NEW_MEMBER_NAV.me,
+  ...NEW_MEMBER_NAV.involved,
+  ...NEW_MEMBER_NAV.church,
+  ...NEW_MEMBER_NAV.shortcuts,
+  { id: "member.help" },
+]
+  .map((p) => navEntry(p.id).href)
+  .filter((href) => !href.includes("#"));
+
+/** The page in the member menus that `pathname` is on (the longest match). */
+export function currentMemberHref(pathname: string): string | undefined {
+  return NEW_MEMBER_HREFS.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort(
+    (a, b) => b.length - a.length,
+  )[0];
+}
+
+/** The "Me" groups of the new member look, for this person. */
+export function newMemberSections(viewer: NavViewer | undefined | null): NavSection[] {
+  return [
+    { label: "You", items: visiblePlacements([...NEW_MEMBER_NAV.me, ...NEW_MEMBER_NAV.involved], viewer, "new") },
+    { label: "Church", items: visiblePlacements(NEW_MEMBER_NAV.church, viewer, "new") },
+    { label: "Admin shortcuts", items: viewer ? visiblePlacements(NEW_MEMBER_NAV.shortcuts, viewer, "new") : [] },
+  ].filter((section) => section.items.length > 0);
+}
 
 /** The member phone bar (signed in) and the public phone bar (signed out). */
 export const MEMBER_BOTTOM = {
