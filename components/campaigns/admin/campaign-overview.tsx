@@ -12,6 +12,7 @@
 
 "use client";
 
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { KidsCodeSwitch } from "@/components/family-giving/kids-code-switch";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 import { useState } from "react";
@@ -155,6 +156,7 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
     variables: { id: campaignId },
     skip: !campaignId,
   });
+  const isNewLook = useUiLook().look === "new";
   const campaign = data?.campaign ?? null;
 
   if (loading && !data) return <OverviewSkeleton />;
@@ -206,7 +208,8 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold tracking-tight">{campaign.title}</h2>
+                {/* The new look names the campaign in the page heading above (S6). */}
+                {!isNewLook && <h2 className="text-xl font-semibold tracking-tight">{campaign.title}</h2>}
                 <span data-testid="campaign-status">
                   <CampaignStatusBadge status={campaign.status} />
                 </span>

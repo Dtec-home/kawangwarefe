@@ -104,6 +104,12 @@ export interface NavEntry {
   badge?: NavBadge;
   /** New look: shown as a tab of this entry, not in the sidebar. */
   newParent?: string;
+  /**
+   * New look (S6): a page made of its tabs (the entries whose newParent is
+   * this one). Menus link to the first tab this person may open, and mark it
+   * current on any of them; hidden when no tab is left.
+   */
+  tabs?: boolean;
   /** Exists only in one look (merged pages, retired items, containers). */
   newOnly?: boolean;
   classicOnly?: boolean;
@@ -157,11 +163,22 @@ const ENTRIES: NavEntry[] = [
     area: "feature", shell: "admin", group: { new: "Fundraising" }, feature: "pledges" },
   { id: "messaging", href: "/admin/messaging", label: { classic: "Messaging", new: "Messages" }, icon: MessageSquare,
     area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "messaging", keywords: ["sms", "bulk sms"] },
+  // S6 (US-B5): the page holds the church defaults only, so the new look keeps it in Settings › WhatsApp.
   { id: "whatsapp-posts", href: "/admin/whatsapp-posts", label: { classic: "WhatsApp posts", new: "WhatsApp posts" }, icon: MessageCircle,
-    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "messaging", allow: isAdminOnly },
+    area: "feature", shell: "admin", feature: "messaging", allow: isAdminOnly, classicOnly: true },
   { id: "content", href: "/admin/content", label: { classic: "Church Content", new: "Church content" }, icon: Newspaper,
-    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "content",
+    area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "content", tabs: true,
     keywords: ["announcements", "devotionals", "events", "videos", "sermons"] },
+  // S6 (US-E7): Church content is one page with tabs in the new look; classic keeps its card page.
+  { id: "content.announcements", href: "/admin/announcements", label: { classic: "Announcements", new: "Announcements" },
+    icon: Bell, area: "feature", shell: "admin", feature: "content", newParent: "content", newOnly: true },
+  { id: "content.devotionals", href: "/admin/devotionals", label: { classic: "Devotionals", new: "Devotionals" },
+    icon: BookOpen, area: "feature", shell: "admin", feature: "content", newParent: "content", newOnly: true },
+  { id: "content.events", href: "/admin/events", label: { classic: "Events", new: "Events" },
+    icon: Calendar, area: "feature", shell: "admin", feature: "content", newParent: "content", newOnly: true },
+  { id: "content.videos", href: "/admin/youtube", label: { classic: "YouTube Videos", new: "Videos" },
+    icon: Video, area: "feature", shell: "admin", feature: "content", newParent: "content", newOnly: true,
+    keywords: ["youtube", "sermons"] },
   { id: "prayers", href: "/admin/prayers", label: { classic: "Prayers", new: "Prayers" }, icon: Heart,
     area: "feature", shell: "admin", group: { new: "Communicate" }, feature: "prayers", keywords: ["prayer requests"] },
 
@@ -173,11 +190,15 @@ const ENTRIES: NavEntry[] = [
     keywords: ["departments", "categories", "purposes", "auto-split"] },
   { id: "settings.groups", href: "/admin/groups", label: { classic: "Groups", new: "Groups" }, icon: UserRound,
     area: "settings", shell: "admin", group: { new: "Church structure" }, feature: "groups" },
+  // S6 (US-B6): department admins and leaders are one page with tabs in the new look.
+  { id: "settings.people", href: "/admin/category-admins", label: { classic: "Admins and leaders", new: "Admins and leaders" },
+    icon: Shield, area: "settings", shell: "admin", group: { new: "People and roles" }, newOnly: true, tabs: true },
   { id: "settings.department-admins", href: "/admin/category-admins", label: { classic: "Dept. Admins", new: "Department admins" },
     icon: Shield, area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "category-admins",
-    keywords: ["dept admins", "roles", "access"] },
+    newParent: "settings.people", keywords: ["dept admins", "roles", "access"] },
   { id: "settings.leaders", href: "/admin/leaders", label: { classic: "Leaders", new: "Leaders" }, icon: UsersRound,
-    area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "leaders", keywords: ["about page"] },
+    area: "settings", shell: "admin", group: { new: "People and roles" }, feature: "leaders", newParent: "settings.people",
+    keywords: ["about page", "website leaders"] },
   // S3 (US-C5, US-C6): the church default look and the counts. Admins only; in
   // classic too, so an admin can always undo a rollout setting.
   { id: "settings.look", href: "/admin/settings/look", label: { classic: "Look for everyone", new: "Look for everyone" },
@@ -189,11 +210,19 @@ const ENTRIES: NavEntry[] = [
   { id: "settings.catch-up", href: "/admin/catch-up-windows", label: { classic: "Catch-up windows", new: "Catch-up windows" },
     icon: CalendarClock, area: "settings", shell: "admin", group: { new: "Money" }, feature: "catch-up-windows",
     keywords: ["back date", "late entry"] },
-  { id: "settings.whatsapp-number", href: "/admin/settings/whatsapp", label: { classic: "WhatsApp number", new: "WhatsApp number" },
+  // S6 (US-B5): one WhatsApp page with three tabs in the new look.
+  { id: "settings.whatsapp", href: "/admin/settings/whatsapp", label: { classic: "WhatsApp", new: "WhatsApp" },
+    icon: MessageCircle, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, newOnly: true, tabs: true },
+  { id: "settings.whatsapp-number", href: "/admin/settings/whatsapp", label: { classic: "WhatsApp number", new: "Number" },
     icon: Smartphone, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "messaging",
-    allow: isAdminOnly, keywords: ["qr", "link whatsapp"] },
-  { id: "settings.post-profiles", href: "/admin/whatsapp-profiles", label: { classic: "Post profiles", new: "WhatsApp post profiles" },
-    icon: MessageCircle, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "campaigns" },
+    allow: isAdminOnly, newParent: "settings.whatsapp", keywords: ["qr", "link whatsapp", "whatsapp number"] },
+  { id: "settings.whatsapp-posts", href: "/admin/whatsapp-posts", label: { classic: "WhatsApp posts", new: "Default posts" },
+    icon: MessageCircle, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "messaging",
+    allow: isAdminOnly, newParent: "settings.whatsapp", newOnly: true,
+    keywords: ["whatsapp posts", "totals post", "schedule", "announcements group"] },
+  { id: "settings.post-profiles", href: "/admin/whatsapp-profiles", label: { classic: "Post profiles", new: "Post profiles" },
+    icon: MessageCircle, area: "settings", shell: "admin", group: { new: "WhatsApp and SMS" }, feature: "campaigns",
+    newParent: "settings.whatsapp", keywords: ["whatsapp post profiles"] },
   { id: "settings.import-members", href: "/admin/members/import", label: { classic: "Import", new: "Import members" }, icon: Upload,
     area: "settings", shell: "admin", group: { new: "Data tools" }, feature: "members", keywords: ["upload", "spreadsheet"] },
   { id: "settings.import-families", href: "/admin/members/family-import", label: { classic: "Families", new: "Import families" },
@@ -276,6 +305,10 @@ function canOpenFeature(viewer: NavViewer, feature: AdminFeature): boolean {
 /** May this person see this entry? (role rules only; looks are checked separately) */
 export function canSeeEntry(entry: NavEntry, viewer: NavViewer | undefined | null): boolean {
   if (!viewer) return false;
+  // A page made only of tabs (S6) has no rule of its own: it is there when one of its tabs is.
+  if (entry.tabs && !entry.feature && !entry.allow) {
+    return ENTRIES.some((tab) => tab.newParent === entry.id && canSeeEntry(tab, viewer));
+  }
   if (entry.feature && !canOpenFeature(viewer, entry.feature)) return false;
   if (entry.allow && !entry.allow(viewer as UserRoleInfo)) return false;
   return true;
@@ -528,6 +561,8 @@ export const MEMBER_BOTTOM = {
 export interface ResolvedNavItem {
   id: string;
   href: string;
+  /** New look: the other pages this item stands for (its tabs), so it is current on any of them. */
+  alsoCurrentOn?: string[];
   name: string;
   icon: NavIcon;
   feature?: AdminFeature;
@@ -572,7 +607,14 @@ export function reachableAdminHrefs(look: UiLook, role: NavViewer | undefined | 
     const hrefs = new Set<string>();
     for (const group of CLASSIC_ADMIN_SIDEBAR) {
       for (const item of group.items) {
-        if (canSeeEntry(navEntry(item.id), role)) hrefs.add(navEntry(item.id).href);
+        if (canSeeEntry(navEntry(item.id), role)) {
+          hrefs.add(navEntry(item.id).href);
+          // A classic page that links to its own pages (Church content's cards):
+          // the new look draws those as tabs (S6).
+          for (const tab of ENTRIES.filter((e) => e.newParent === item.id && e.newOnly && canSeeEntry(e, role))) {
+            hrefs.add(tab.href);
+          }
+        }
         for (const child of item.children ?? []) {
           if (canSeeEntry(navEntry(child.id), role)) hrefs.add(navEntry(child.id).href);
         }
@@ -588,6 +630,9 @@ export function reachableAdminHrefs(look: UiLook, role: NavViewer | undefined | 
   for (const section of sections) {
     for (const item of section.items) {
       hrefs.add(item.href);
+      const entry = navEntry(item.id);
+      // A page made of tabs that is a page of its own too (Church content) is still there for old links.
+      if (entry.tabs && !entry.newOnly) hrefs.add(entry.href);
       for (const tab of pageTabs(item.id, role)) hrefs.add(tab.href);
     }
   }
@@ -618,8 +663,37 @@ export function newAdminSidebar(viewer: NavViewer | undefined | null): NavSectio
     label,
     items: ENTRIES.filter(
       (e) => e.area === "feature" && e.group?.new === label && !e.newParent && visibleNew(e, viewer),
-    ).map((e) => resolvePlacement({ id: e.id }, "new")),
+    )
+      .map((e) => resolveNew(e, viewer))
+      .filter((item): item is ResolvedNavItem => item !== null),
   })).filter((section) => section.items.length > 0);
+}
+
+/** The visible tabs of a page made of tabs (S6), in order. */
+function visibleTabs(parentId: string, viewer: NavViewer | undefined | null): NavEntry[] {
+  return ENTRIES.filter((e) => e.newParent === parentId && visibleNew(e, viewer));
+}
+
+/**
+ * A new-look menu item. A page made of tabs links to the first tab this
+ * person may open and is current on all of them; with no tab left it is
+ * hidden (null).
+ */
+function resolveNew(entry: NavEntry, viewer: NavViewer | undefined | null): ResolvedNavItem | null {
+  const item = resolvePlacement({ id: entry.id }, "new");
+  if (!entry.tabs) return item;
+  const tabs = visibleTabs(entry.id, viewer);
+  if (tabs.length === 0) return null;
+  // One tab left: the item is simply that page, under its own name.
+  if (tabs.length === 1) return resolvePlacement({ id: tabs[0].id }, "new");
+  // A page of its own too (Church content's card page, for old links) counts as current.
+  const hrefs = Array.from(new Set([...tabs.map((t) => t.href), ...(entry.newOnly ? [] : [entry.href])]));
+  return { ...item, href: hrefs[0], alsoCurrentOn: hrefs.slice(1) };
+}
+
+/** Whether a menu item is the current page (its own link, or one of its tabs). */
+export function isCurrentItem(item: ResolvedNavItem, current: string | undefined): boolean {
+  return !!current && (current === item.href || !!item.alsoCurrentOn?.includes(current));
 }
 
 /** The Settings page's sections this person may use (US-B1, US-B3). "My preferences" is drawn by the page itself. */
@@ -627,8 +701,10 @@ export function settingsSections(viewer: NavViewer | undefined | null): NavSecti
   return SETTINGS_SECTIONS.map((label) => ({
     label,
     items: ENTRIES.filter(
-      (e) => e.area === "settings" && !e.container && e.group?.new === label && visibleNew(e, viewer),
-    ).map((e) => resolvePlacement({ id: e.id }, "new")),
+      (e) => e.area === "settings" && !e.container && !e.newParent && e.group?.new === label && visibleNew(e, viewer),
+    )
+      .map((e) => resolveNew(e, viewer))
+      .filter((item): item is ResolvedNavItem => item !== null),
   })).filter((section) => section.items.length > 0);
 }
 
@@ -674,7 +750,10 @@ function score(entry: NavEntry, query: string): number {
 }
 
 function whereOf(entry: NavEntry): string {
-  if (entry.newParent) return navEntry(entry.newParent).label.new;
+  if (entry.newParent) {
+    const parent = navEntry(entry.newParent);
+    return parent.area === "settings" ? `Settings › ${parent.label.new}` : parent.label.new;
+  }
   if (entry.area === "settings") return entry.group?.new ? `Settings › ${entry.group.new}` : "Settings";
   return entry.group?.new ?? "Admin";
 }
@@ -690,7 +769,10 @@ export function searchNav(
 ): NavSearchResult[] {
   const { area, limit = 8 } = options;
   const seen = new Set<string>();
-  return ENTRIES.filter((e) => !e.container && visibleNew(e, viewer) && (area === undefined || e.area === area))
+  // A settings page made only of tabs is found through its tabs.
+  return ENTRIES.filter(
+    (e) => !e.container && !(e.tabs && e.newOnly) && visibleNew(e, viewer) && (area === undefined || e.area === area),
+  )
     .map((entry, order) => ({ entry, order, points: score(entry, query) }))
     .filter((hit) => hit.points > 0)
     .sort((a, b) => b.points - a.points || a.order - b.order)

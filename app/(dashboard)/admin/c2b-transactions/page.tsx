@@ -8,6 +8,8 @@
 
 "use client";
 
+import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { useState } from "react";
 import { useQuery, useLazyQuery, useMutation } from "@apollo/client/react";
 import { ChildSplitPanel } from "@/components/family-giving/child-split-panel";
@@ -538,6 +540,9 @@ function ResolveModal({ transaction, categories, onClose, onResolved }: ResolveM
 /* ── Main Page ────────────────────────────────────────────────── */
 
 export default function C2BTransactionsPage() {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isNewLook = useUiLook().look === "new";
+  const phoneCards = isPhone && isNewLook;
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [resolvingTx, setResolvingTx] = useState<C2BTransaction | null>(null);
   const [page, setPage] = useState(0);
@@ -914,7 +919,22 @@ export default function C2BTransactionsPage() {
                 description="No STK transactions have gone stale."
               />
             )}
-            {!staleLoading && staleTransactions.length > 0 && (
+            {!staleLoading && staleTransactions.length > 0 && phoneCards && (
+              // S6: one card per request on a phone in the new look, no sideways scroll.
+              <ul aria-label="Stale requests" className="space-y-2">
+                {staleTransactions.map((tx) => (
+                  <li key={tx.id} data-testid={`stale-card-${tx.id}`} className="rounded-md border p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <MaskedPhone phone={tx.phoneNumber} />
+                      <span className="font-semibold">{fmtAmount(tx.amount)}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{tx.resultDesc || "—"}</p>
+                    <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{tx.checkoutRequestId}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!staleLoading && staleTransactions.length > 0 && !phoneCards && (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>

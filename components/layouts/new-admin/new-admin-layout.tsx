@@ -35,6 +35,7 @@ import {
   pageTabs,
   resolvePlacement,
   tabParentFor,
+  type ResolvedNavItem,
 } from "@/lib/navigation/registry";
 import { roleBadgeFor } from "@/lib/navigation/role-badge";
 import { useNavBadges } from "@/lib/navigation/use-nav-badges";
@@ -244,32 +245,12 @@ export function NewAdminLayout({ children }: { children: ReactNode }) {
         <main id="admin-main" tabIndex={-1} className="flex-1 overflow-y-auto p-4 pb-24 outline-none sm:p-6 lg:p-8 lg:pb-8">
           {inSettings ? (
             <SettingsFrame pathname={pathname} viewer={roleLoading ? null : viewer} onNavigate={navigate}>
+              <PageTabs tabs={tabs} label={tabsLabel} pathname={pathname} onNavigate={navigate} />
               {children}
             </SettingsFrame>
           ) : (
             <>
-              {tabs.length > 0 && (
-                <nav aria-label={tabsLabel} className="mb-6 flex gap-1 overflow-x-auto border-b">
-                  {tabs.map((tab) => (
-                    <Link
-                      key={tab.id}
-                      href={tab.href}
-                      aria-current={pathname === tab.href ? "page" : undefined}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigate(tab.href);
-                      }}
-                      className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${
-                        pathname === tab.href
-                          ? "border-primary font-semibold text-foreground"
-                          : "border-transparent text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {tab.name}
-                    </Link>
-                  ))}
-                </nav>
-              )}
+              <PageTabs tabs={tabs} label={tabsLabel} pathname={pathname} onNavigate={navigate} />
               {children}
             </>
           )}
@@ -279,5 +260,42 @@ export function NewAdminLayout({ children }: { children: ReactNode }) {
       <NewAdminBottomNav pathname={pathname} viewer={roleLoading ? null : viewer} badges={badges} onNavigate={navigate} />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} viewer={roleLoading ? null : viewer} onNavigate={navigate} />
     </div>
+  );
+}
+
+/** A page's tabs in the new look (S6): real links, so each keeps its own URL. */
+function PageTabs({
+  tabs,
+  label,
+  pathname,
+  onNavigate,
+}: {
+  tabs: ResolvedNavItem[];
+  label: string;
+  pathname: string;
+  onNavigate: (href: string) => void;
+}) {
+  if (tabs.length === 0) return null;
+  return (
+    <nav aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.id}
+          href={tab.href}
+          aria-current={pathname === tab.href ? "page" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate(tab.href);
+          }}
+          className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${
+            pathname === tab.href
+              ? "border-primary font-semibold text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {tab.name}
+        </Link>
+      ))}
+    </nav>
   );
 }

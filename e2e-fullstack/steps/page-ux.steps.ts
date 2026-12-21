@@ -28,7 +28,10 @@ Given("the contributions list fails to load", async ({ page }) => {
 });
 
 /** First-visit tours of the pages these scenarios open: they would cover the page. */
-const TOURS = ["admin_categories_v1", "admin_expenses_v1", "admin_contributions_v1", "welcome_tour", "admin_dashboard_v1"];
+const TOURS = [
+  "admin_categories_v1", "admin_expenses_v1", "admin_contributions_v1", "welcome_tour", "admin_dashboard_v1",
+  "admin_messaging_v1", "admin_reports_v1", "admin_announcements_v1",
+];
 
 When("I open {string} from the menu", async ({ page, backend }, id: string) => {
   await dismissTours(backend, page, TOURS);
