@@ -12,6 +12,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowLeft, Search, Settings } from "lucide-react";
 
 import {
+  isCurrentItem,
   searchNav,
   settingsSections,
   type NavViewer,
@@ -145,10 +146,10 @@ export function SettingsFrame({
                         href={item.href}
                         onClick={go(item.href)}
                         aria-current={
-                          current === item.href ? "page" : undefined
+                          isCurrentItem(item, current) ? "page" : undefined
                         }
                         className={`block rounded-md px-2 py-1.5 text-sm ${
-                          current === item.href
+                          isCurrentItem(item, current)
                             ? "bg-accent font-semibold text-accent-foreground"
                             : "hover:bg-accent/60"
                         }`}

@@ -10,7 +10,7 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 
 import type { NavSection, ResolvedNavItem } from "@/lib/navigation/registry";
-import { ALL_NAV_ENTRIES } from "@/lib/navigation/registry";
+import { ALL_NAV_ENTRIES, isCurrentItem } from "@/lib/navigation/registry";
 import { badgeText, type NavBadgeCounts } from "@/lib/navigation/use-nav-badges";
 
 const ADMIN_HREFS = Array.from(new Set(ALL_NAV_ENTRIES.filter((e) => e.shell === "admin").map((e) => e.href)));
@@ -45,7 +45,7 @@ export function NewNavLink({
   onNavigate: (href: string) => void;
 }) {
   const Icon = item.icon;
-  const active = current === item.href;
+  const active = isCurrentItem(item, current);
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     // New tab / new window clicks are left to the browser.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;

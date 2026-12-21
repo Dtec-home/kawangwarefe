@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import {
@@ -24,6 +24,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -275,6 +277,23 @@ function FundSettingsDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * New look (S6): the rarely needed choices (department type, audience, a
+ * per-member number and its pattern) fold away under "Advanced". Classic
+ * shows them as before.
+ */
+function AdvancedSection({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  if (!enabled) return <>{children}</>;
+  return (
+    <details className="group rounded-md border p-3">
+      <summary className="cursor-pointer text-sm font-medium">
+        Advanced: department type, audience and member numbers
+      </summary>
+      <div className="mt-4 space-y-4">{children}</div>
+    </details>
   );
 }
 
@@ -580,6 +599,252 @@ function CategoryManagementPageContent() {
   const activeCount = categories.filter((c) => c.isActive).length;
   const inactiveCount = categories.filter((c) => !c.isActive).length;
 
+  const isNewLook = useUiLook().look === "new";
+  const createForm = (
+  <form onSubmit={handleCreate} className="space-y-4">
+    <div className="grid md:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Department Name *</Label>
+        <Input
+          id="name"
+          placeholder="e.g., Building Fund"
+          value={newName}
+          onChange={(e) => {
+            const name = e.target.value;
+            setNewName(name);
+            // Auto-generate code from name
+            const autoCode = name
+              .trim()
+              .split(/\s+/)
+              .map((w) => w.slice(0, 5))
+              .join("_")
+              .toUpperCase()
+              .replace(/[^A-Z0-9_]/g, "")
+              .slice(0, 20);
+            setNewCode(autoCode);
+          }}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="code">Code *</Label>
+        <Input
+          id="code"
+          placeholder="e.g., BUILD"
+          value={newCode}
+          onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+          maxLength={20}
+        />
+        <p className="text-xs text-muted-foreground">
+          Auto-generated from name. Used as M-Pesa account reference.
+        </p>
+      </div>
+    </div>
+    <div className="space-y-2">
+      <Label htmlFor="description">Description</Label>
+      <Textarea
+        id="description"
+        placeholder="Optional description..."
+        value={newDescription}
+        onChange={(e) => setNewDescription(e.target.value)}
+        rows={2}
+      />
+    </div>
+    <AdvancedSection enabled={isNewLook}>
+    <div className="grid md:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="routingMode">Department Type *</Label>
+        <Select value={newRoutingMode} onValueChange={(value: RoutingMode) => {
+          setNewRoutingMode(value);
+          if (value !== "AUTO_MEMBER_GROUP") {
+            setNewAllowedGroupIds([]);
+            setNewFallbackIfNoGroup("TOP_LEVEL");
+          }
+        }}>
+          <SelectTrigger id="routingMode">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="TOP_LEVEL">Top-level Only</SelectItem>
+            <SelectItem value="AUTO_MEMBER_GROUP">Auto-match Member Group</SelectItem>
+            <SelectItem value="REQUIRES_PURPOSE">Requires Purpose</SelectItem>
+            <SelectItem value="OPTIONAL_DETAILS">Optional Details</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="audience">Audience</Label>
+        <Select value={newAudience} onValueChange={(v: Audience) => setNewAudience(v)}>
+          <SelectTrigger id="audience">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All members</SelectItem>
+            <SelectItem value="adult">Adults only</SelectItem>
+            <SelectItem value="children">Children only</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {newRoutingMode === "AUTO_MEMBER_GROUP" && (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="fallbackIfNoGroup">If member has no group</Label>
+            <Select value={newFallbackIfNoGroup} onValueChange={(value: "TOP_LEVEL" | "REJECT") => setNewFallbackIfNoGroup(value)}>
+              <SelectTrigger id="fallbackIfNoGroup">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TOP_LEVEL">Fallback to Top-level</SelectItem>
+                <SelectItem value="REJECT">Reject Contribution</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label>Allowed Groups for Auto Route</Label>
+              {groups.length > 0 && (
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setNewAllowedGroupIds(groups.map((g) => g.id))}
+                  >
+                    Select all
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setNewAllowedGroupIds([])}
+                  >
+                    Clear all
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="max-h-40 overflow-y-auto rounded-md border p-3 space-y-2">
+              {groups.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No groups available.</p>
+              ) : (
+                groups.map((group) => (
+                  <label key={group.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                    <Checkbox
+                      checked={newAllowedGroupIds.includes(group.id)}
+                      onCheckedChange={() =>
+                        toggleSelectedGroup(group.id, newAllowedGroupIds, setNewAllowedGroupIds)
+                      }
+                    />
+                    {group.name}
+                  </label>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+    <div className="space-y-3 rounded-md border p-3">
+      <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+        <Checkbox
+          checked={newTracksIdentifier}
+          onCheckedChange={(v) => setNewTracksIdentifier(v === true)}
+        />
+        Track a per-member number for this department (e.g. Welfare number)
+      </label>
+      {newTracksIdentifier && (
+        <div className="grid md:grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="identifierLabel">Number label</Label>
+            <Input
+              id="identifierLabel"
+              placeholder="e.g., Welfare ID"
+              value={newIdentifierLabel}
+              onChange={(e) => setNewIdentifierLabel(e.target.value)}
+              maxLength={50}
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown to members and admins next to the number.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="identifierFormat">Format (optional regex)</Label>
+            <Input
+              id="identifierFormat"
+              placeholder="e.g., ^[0-9]{1,6}$"
+              value={newIdentifierFormat}
+              onChange={(e) => setNewIdentifierFormat(e.target.value)}
+              maxLength={200}
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave blank to accept any value. Carried on the M-Pesa reference.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+    </AdvancedSection>
+    <div className="grid md:grid-cols-2 gap-4 rounded-md border p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="acceptsGiving">Show in giving</Label>
+          <p className="text-xs text-muted-foreground">{ACCEPTS_GIVING_HELP}</p>
+        </div>
+        <Switch
+          id="acceptsGiving"
+          checked={newAcceptsGiving}
+          onCheckedChange={setNewAcceptsGiving}
+        />
+      </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="filesYearlyReport">Writes a yearly report</Label>
+          <p className="text-xs text-muted-foreground">{FILES_YEARLY_REPORT_HELP}</p>
+        </div>
+        <Switch
+          id="filesYearlyReport"
+          checked={newFilesYearlyReport}
+          onCheckedChange={setNewFilesYearlyReport}
+        />
+      </div>
+    </div>
+    <div className="grid md:grid-cols-2 gap-4 rounded-md border p-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="isTrustFund">Trust fund (remitted to conference)</Label>
+          <p className="text-xs text-muted-foreground">{TRUST_FUND_HELP}</p>
+        </div>
+        <Switch
+          id="isTrustFund"
+          checked={newIsTrustFund}
+          onCheckedChange={setNewIsTrustFund}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="statementOrder">Statement order</Label>
+        <Input
+          id="statementOrder"
+          type="number"
+          min={0}
+          max={MAX_STATEMENT_ORDER}
+          step={1}
+          inputMode="numeric"
+          value={newStatementOrder}
+          onChange={(e) => setNewStatementOrder(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">{STATEMENT_ORDER_HELP}</p>
+      </div>
+    </div>
+    <div className="flex gap-2">
+      <Button type="submit" disabled={creating}>
+        {creating ? "Creating..." : "Create Department"}
+      </Button>
+      <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
+        Cancel
+      </Button>
+    </div>
+  </form>
+  );
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -647,256 +912,28 @@ function CategoryManagementPageContent() {
           </Alert>
         )}
 
-        {/* Create Form */}
-        {showCreateForm && (
+        {/* Create Form: a card in classic, a side panel in the new look (S6) */}
+        {!isNewLook && showCreateForm && (
           <Card>
             <CardHeader>
               <CardTitle>Create New Department</CardTitle>
               <CardDescription>Add a new contribution department</CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleCreate} className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Department Name *</Label>
-                    <Input
-                      id="name"
-                      placeholder="e.g., Building Fund"
-                      value={newName}
-                      onChange={(e) => {
-                        const name = e.target.value;
-                        setNewName(name);
-                        // Auto-generate code from name
-                        const autoCode = name
-                          .trim()
-                          .split(/\s+/)
-                          .map((w) => w.slice(0, 5))
-                          .join("_")
-                          .toUpperCase()
-                          .replace(/[^A-Z0-9_]/g, "")
-                          .slice(0, 20);
-                        setNewCode(autoCode);
-                      }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="code">Code *</Label>
-                    <Input
-                      id="code"
-                      placeholder="e.g., BUILD"
-                      value={newCode}
-                      onChange={(e) => setNewCode(e.target.value.toUpperCase())}
-                      maxLength={20}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Auto-generated from name. Used as M-Pesa account reference.
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Optional description..."
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                    rows={2}
-                  />
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="routingMode">Department Type *</Label>
-                    <Select value={newRoutingMode} onValueChange={(value: RoutingMode) => {
-                      setNewRoutingMode(value);
-                      if (value !== "AUTO_MEMBER_GROUP") {
-                        setNewAllowedGroupIds([]);
-                        setNewFallbackIfNoGroup("TOP_LEVEL");
-                      }
-                    }}>
-                      <SelectTrigger id="routingMode">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="TOP_LEVEL">Top-level Only</SelectItem>
-                        <SelectItem value="AUTO_MEMBER_GROUP">Auto-match Member Group</SelectItem>
-                        <SelectItem value="REQUIRES_PURPOSE">Requires Purpose</SelectItem>
-                        <SelectItem value="OPTIONAL_DETAILS">Optional Details</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="audience">Audience</Label>
-                    <Select value={newAudience} onValueChange={(v: Audience) => setNewAudience(v)}>
-                      <SelectTrigger id="audience">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All members</SelectItem>
-                        <SelectItem value="adult">Adults only</SelectItem>
-                        <SelectItem value="children">Children only</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {newRoutingMode === "AUTO_MEMBER_GROUP" && (
-                    <div className="space-y-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="fallbackIfNoGroup">If member has no group</Label>
-                        <Select value={newFallbackIfNoGroup} onValueChange={(value: "TOP_LEVEL" | "REJECT") => setNewFallbackIfNoGroup(value)}>
-                          <SelectTrigger id="fallbackIfNoGroup">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="TOP_LEVEL">Fallback to Top-level</SelectItem>
-                            <SelectItem value="REJECT">Reject Contribution</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <Label>Allowed Groups for Auto Route</Label>
-                          {groups.length > 0 && (
-                            <div className="flex gap-1">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setNewAllowedGroupIds(groups.map((g) => g.id))}
-                              >
-                                Select all
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setNewAllowedGroupIds([])}
-                              >
-                                Clear all
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                        <div className="max-h-40 overflow-y-auto rounded-md border p-3 space-y-2">
-                          {groups.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">No groups available.</p>
-                          ) : (
-                            groups.map((group) => (
-                              <label key={group.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                                <Checkbox
-                                  checked={newAllowedGroupIds.includes(group.id)}
-                                  onCheckedChange={() =>
-                                    toggleSelectedGroup(group.id, newAllowedGroupIds, setNewAllowedGroupIds)
-                                  }
-                                />
-                                {group.name}
-                              </label>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="space-y-3 rounded-md border p-3">
-                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
-                    <Checkbox
-                      checked={newTracksIdentifier}
-                      onCheckedChange={(v) => setNewTracksIdentifier(v === true)}
-                    />
-                    Track a per-member number for this department (e.g. Welfare number)
-                  </label>
-                  {newTracksIdentifier && (
-                    <div className="grid md:grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="identifierLabel">Number label</Label>
-                        <Input
-                          id="identifierLabel"
-                          placeholder="e.g., Welfare ID"
-                          value={newIdentifierLabel}
-                          onChange={(e) => setNewIdentifierLabel(e.target.value)}
-                          maxLength={50}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Shown to members and admins next to the number.
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="identifierFormat">Format (optional regex)</Label>
-                        <Input
-                          id="identifierFormat"
-                          placeholder="e.g., ^[0-9]{1,6}$"
-                          value={newIdentifierFormat}
-                          onChange={(e) => setNewIdentifierFormat(e.target.value)}
-                          maxLength={200}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Leave blank to accept any value. Carried on the M-Pesa reference.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="grid md:grid-cols-2 gap-4 rounded-md border p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="acceptsGiving">Show in giving</Label>
-                      <p className="text-xs text-muted-foreground">{ACCEPTS_GIVING_HELP}</p>
-                    </div>
-                    <Switch
-                      id="acceptsGiving"
-                      checked={newAcceptsGiving}
-                      onCheckedChange={setNewAcceptsGiving}
-                    />
-                  </div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="filesYearlyReport">Writes a yearly report</Label>
-                      <p className="text-xs text-muted-foreground">{FILES_YEARLY_REPORT_HELP}</p>
-                    </div>
-                    <Switch
-                      id="filesYearlyReport"
-                      checked={newFilesYearlyReport}
-                      onCheckedChange={setNewFilesYearlyReport}
-                    />
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-4 rounded-md border p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="isTrustFund">Trust fund (remitted to conference)</Label>
-                      <p className="text-xs text-muted-foreground">{TRUST_FUND_HELP}</p>
-                    </div>
-                    <Switch
-                      id="isTrustFund"
-                      checked={newIsTrustFund}
-                      onCheckedChange={setNewIsTrustFund}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="statementOrder">Statement order</Label>
-                    <Input
-                      id="statementOrder"
-                      type="number"
-                      min={0}
-                      max={MAX_STATEMENT_ORDER}
-                      step={1}
-                      inputMode="numeric"
-                      value={newStatementOrder}
-                      onChange={(e) => setNewStatementOrder(e.target.value)}
-                    />
-                    <p className="text-xs text-muted-foreground">{STATEMENT_ORDER_HELP}</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button type="submit" disabled={creating}>
-                    {creating ? "Creating..." : "Create Department"}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
+              {createForm}
             </CardContent>
           </Card>
+        )}
+        {isNewLook && (
+          <Sheet open={showCreateForm} onOpenChange={setShowCreateForm}>
+            <SheetContent>
+              <SheetHeader>
+                <SheetTitle>New department</SheetTitle>
+                <SheetDescription>Members give to it by name or by its code.</SheetDescription>
+              </SheetHeader>
+              {createForm}
+            </SheetContent>
+          </Sheet>
         )}
 
         {/* Departments List */}

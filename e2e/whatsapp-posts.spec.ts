@@ -29,8 +29,13 @@ test.describe("WhatsApp posts — desktop", () => {
     await expect(page.getByTestId("totals-preview")).toContainText("Today: KES 5,000 from 3 givers");
     await expect(page.getByTestId("totals-preview").locator("strong")).toHaveText("📢 Church Building");
 
-    // The admins-only link is in the sidebar.
-    await expect(page.locator("aside").getByRole("button", { name: "WhatsApp posts" })).toBeVisible();
+    // The admins-only link: the sidebar in classic; Settings › WhatsApp › Default posts in the new look (S6).
+    if (test.info().project.metadata?.uiLook === "new") {
+      await expect(page.getByRole("navigation", { name: "WhatsApp pages" }).getByRole("link", { name: "Default posts" }))
+        .toHaveAttribute("aria-current", "page");
+    } else {
+      await expect(page.locator("aside").getByRole("button", { name: "WhatsApp posts" })).toBeVisible();
+    }
 
     await page.getByLabel("At fixed times").check();
     await page.getByRole("button", { name: "Add a time" }).click();

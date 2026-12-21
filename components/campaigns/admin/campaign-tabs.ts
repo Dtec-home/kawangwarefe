@@ -24,3 +24,13 @@ export const CAMPAIGN_TABS = [
   // S6 (ADR-0020): which post profiles the campaign follows, preview, send now, history.
   { value: "whatsapp-posts", label: "WhatsApp posts", Component: CampaignPostProfilesTab },
 ] as const;
+
+/**
+ * New look (UI revamp S6): the same tabs in three groups. Every tab is in
+ * exactly one group (a unit test checks it).
+ */
+export const CAMPAIGN_TAB_GROUPS: readonly { label: string; tabs: readonly (typeof CAMPAIGN_TABS)[number]["value"][] }[] = [
+  { label: "Run", tabs: ["overview", "updates", "share", "champions"] },
+  { label: "Money", tabs: ["pledges", "statement", "closeout"] },
+  { label: "Settings", tabs: ["whatsapp-posts"] },
+];

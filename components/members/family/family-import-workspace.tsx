@@ -9,6 +9,8 @@
  * goes in straight away. "Undo" removes only what the import did.
  */
 
+import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
@@ -146,6 +148,9 @@ function BatchReview({ batchId, onChanged }: { batchId: string; onChanged: () =>
   const [filter, setFilter] = useState<RowState | "all">("all");
   const [open, setOpen] = useState<FamilyImportRow | null>(null);
   const [confirmUndo, setConfirmUndo] = useState(false);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isNewLook = useUiLook().look === "new";
+  const phoneCards = isPhone && isNewLook;
   const [apply, { loading: applying }] = useMutation(APPLY_FAMILY_IMPORT);
   const [undo, { loading: undoing }] = useMutation(UNDO_FAMILY_IMPORT);
   const [recheck, { loading: rechecking }] = useMutation(RECHECK_FAMILY_IMPORT);
@@ -223,6 +228,37 @@ function BatchReview({ batchId, onChanged }: { batchId: string; onChanged: () =>
         ))}
       </div>
 
+      {phoneCards ? (
+        // S6: one card per row on a phone in the new look, no sideways scroll.
+        <ul aria-label="Import rows" className="space-y-2">
+          {rows.map((row) => {
+            const match = matchText(row);
+            return (
+              <li key={row.id} className="space-y-2 rounded-md border p-3 text-sm" data-testid="family-import-row">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">#{row.entryNo}</span>
+                  <StatusBadge variant={STATE_VARIANT[row.state]}>{STATE_LABEL[row.state]}</StatusBadge>
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="text-muted-foreground">Parent</dt>
+                  <dd>{row.parentName} → {match.parent}</dd>
+                  <dt className="text-muted-foreground">Child</dt>
+                  <dd>
+                    {row.childName} → {match.child}
+                    {row.note && <span className="block text-xs text-muted-foreground">{row.note}</span>}
+                  </dd>
+                </dl>
+                {!row.appliedAt && !row.duplicateOfId && batch.status !== "undone" && (
+                  <Button size="sm" variant="outline" className="w-full" onClick={() => setOpen(row)}>
+                    Review
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+          {rows.length === 0 && <li className="p-4 text-center text-muted-foreground">No rows here.</li>}
+        </ul>
+      ) : (
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
@@ -272,6 +308,7 @@ function BatchReview({ batchId, onChanged }: { batchId: string; onChanged: () =>
           </tbody>
         </table>
       </div>
+      )}
 
       <ImportRowDialog row={open} onClose={() => setOpen(null)} onSaved={refresh} />
 

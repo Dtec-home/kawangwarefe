@@ -12,7 +12,7 @@ import { useState } from "react";
 import { LifeBuoy, MoreHorizontal, Settings } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { NEW_ADMIN_BOTTOM, hasSettings, newAdminSidebar, visiblePlacements, type NavViewer } from "@/lib/navigation/registry";
+import { NEW_ADMIN_BOTTOM, hasSettings, isCurrentItem, newAdminSidebar, visiblePlacements, type NavViewer } from "@/lib/navigation/registry";
 import { NewNavSections, currentNavHref } from "@/components/layouts/new-admin/new-nav-list";
 import type { NavBadgeCounts } from "@/lib/navigation/use-nav-badges";
 import { badgeText } from "@/lib/navigation/use-nav-badges";
@@ -47,7 +47,7 @@ export function NewAdminBottomNav({
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${primary.length + 1}, minmax(0, 1fr))` }}>
           {primary.map((item) => {
             const Icon = item.icon;
-            const active = current === item.href;
+            const active = isCurrentItem(item, current);
             const count = item.badge ? badges[item.badge] : 0;
             return (
               <li key={item.id}>
