@@ -693,8 +693,16 @@ function ManageDepartmentIdsDialog({
 
 function MembersPageContent() {
   const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
-  const { isAdmin, isTreasurer } = useUserRole();
+  const { isAdmin, isTreasurer, isStaff } = useUserRole();
   const canMerge = isAdmin || isTreasurer;  // F3
+  // Only an admin or a pastor may add, edit (names, email, numbers),
+  // (de)activate members or change their roles, groups and department numbers
+  // (backend MemberPermissions.can_manage); only an admin may delete. Import
+  // is any staff. The role info has no pastor flag: a pastor is staff that is
+  // neither admin nor treasurer. Others are not offered what the backend
+  // refuses and see numbers read-only (MP-11 F.12, F.12b).
+  const canManageMembers = isAdmin || (isStaff && !isTreasurer);
+  const canDeleteMembers = isAdmin;
   const [familyOf, setFamilyOf] = useState<{ id: string; fullName: string } | null>(null);  // ADR-0026
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -940,7 +948,7 @@ function MembersPageContent() {
                     Import
                   </Button>
                 </Link>
-                <CreateMemberDialog allGroups={allGroups} onSuccess={showSuccess} />
+                {canManageMembers && <CreateMemberDialog allGroups={allGroups} onSuccess={showSuccess} />}
               </div>
             </div>
           </CardContent>
@@ -1009,18 +1017,21 @@ function MembersPageContent() {
                           <RoleBadges roles={member.roles} />
                           <GroupBadges groups={member.groups} />
                           <div className="flex gap-2 pt-1 border-t">
-                            <Button size="sm" variant="outline" className="flex-1" onClick={() => handleStartEdit(member)}>
-                              <Pencil className="h-4 w-4 mr-1" /> Edit
-                            </Button>
-                            <ManageRolesDialog member={member} onSuccess={showSuccess} />
-                            <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />
-                            <MemberPhonesDialog member={member} />
-                            {trackingCategories.length > 0 && (
+                            {canManageMembers && (
+                              <Button size="sm" variant="outline" className="flex-1" onClick={() => handleStartEdit(member)}>
+                                <Pencil className="h-4 w-4 mr-1" /> Edit
+                              </Button>
+                            )}
+                            {canManageMembers && <ManageRolesDialog member={member} onSuccess={showSuccess} />}
+                            {canManageMembers && <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />}
+                            <MemberPhonesDialog member={member} readOnly={!canManageMembers} />
+                            {canManageMembers && trackingCategories.length > 0 && (
                               <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                             )}
                             <MemberRowMenu member={member} canMerge={canMerge} variant="outline"
                               onFamily={canMerge ? setFamilyOf : undefined}
-                              onToggleStatus={handleToggleStatus} onDelete={handleDelete} />
+                              onToggleStatus={canManageMembers ? handleToggleStatus : undefined}
+                              onDelete={canDeleteMembers ? handleDelete : undefined} />
                           </div>
                         </>
                       )}
@@ -1084,13 +1095,15 @@ function MembersPageContent() {
                               <td className="p-3 text-center"><MemberStatusBadge isActive={member.isActive} /></td>
                               <td className="p-3 text-center">
                                 <div className="flex justify-center gap-1">
-                                  <Button size="sm" variant="ghost" onClick={() => handleStartEdit(member)} title="Edit">
-                                    <Pencil className="h-3 w-3" />
-                                  </Button>
-                                  <ManageRolesDialog member={member} onSuccess={showSuccess} />
-                                  <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />
-                                  <MemberPhonesDialog member={member} compact />
-                                  {trackingCategories.length > 0 && (
+                                  {canManageMembers && (
+                                    <Button size="sm" variant="ghost" onClick={() => handleStartEdit(member)} title="Edit">
+                                      <Pencil className="h-3 w-3" />
+                                    </Button>
+                                  )}
+                                  {canManageMembers && <ManageRolesDialog member={member} onSuccess={showSuccess} />}
+                                  {canManageMembers && <ManageGroupsDialog member={member} allGroups={allGroups} onSuccess={showSuccess} />}
+                                  <MemberPhonesDialog member={member} compact readOnly={!canManageMembers} />
+                                  {canManageMembers && trackingCategories.length > 0 && (
                                     <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                                   )}
                                   <Link href={`/admin/reports?mode=progress&member=${member.id}`} title="View contribution progress" aria-label="View contribution progress">
@@ -1100,7 +1113,8 @@ function MembersPageContent() {
                                   </Link>
                                   <MemberRowMenu member={member} canMerge={canMerge}
                                     onFamily={canMerge ? setFamilyOf : undefined}
-                                    onToggleStatus={handleToggleStatus} onDelete={handleDelete} />
+                                    onToggleStatus={canManageMembers ? handleToggleStatus : undefined}
+                                    onDelete={canDeleteMembers ? handleDelete : undefined} />
                                 </div>
                               </td>
                             </>

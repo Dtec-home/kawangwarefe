@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { GET_ALL_DEVOTIONALS } from "@/lib/graphql/devotional-queries";
+import { GET_ADMIN_DEVOTIONALS } from "@/lib/graphql/devotional-queries";
 import {
   CREATE_DEVOTIONAL,
   UPDATE_DEVOTIONAL,
@@ -111,9 +111,7 @@ function DevotionalsManagementPageContent() {
   const [editIsFeatured, setEditIsFeatured] = useState(false);
   const [editImageUrl, setEditImageUrl] = useState("");
 
-  const { data, loading, refetch } = useQuery<{ devotionals: Devotional[] }>(GET_ALL_DEVOTIONALS, {
-    variables: { limit: 1000 },
-  });
+  const { data, loading, refetch } = useQuery<{ adminDevotionals: Devotional[] }>(GET_ADMIN_DEVOTIONALS);
 
   const { start: startTour, isReady: isTourReady } = useTour({
     tourKey: "admin_devotionals_v1",
@@ -127,7 +125,7 @@ function DevotionalsManagementPageContent() {
   const [toggleFeatured] = useMutation<{ toggleDevotionalFeatured: DevotionalMutationResponse }>(TOGGLE_DEVOTIONAL_FEATURED);
   const [togglePublished] = useMutation<{ toggleDevotionalPublished: DevotionalMutationResponse }>(TOGGLE_DEVOTIONAL_PUBLISHED);
 
-  const devotionals: Devotional[] = data?.devotionals || [];
+  const devotionals: Devotional[] = data?.adminDevotionals || [];
 
   // Filter devotionals
   const filteredDevotionals = devotionals.filter((devotional) => {

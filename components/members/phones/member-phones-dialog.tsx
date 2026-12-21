@@ -19,9 +19,12 @@ import { MemberPhonesPanel } from "./member-phones-panel";
 export function MemberPhonesDialog({
   member,
   compact = false,
+  readOnly = false,
 }: {
   member: { id: string; fullName: string };
   compact?: boolean;
+  /** Show the numbers without changes, for roles the backend refuses (F.12). */
+  readOnly?: boolean;
 }) {
   return (
     <Dialog>
@@ -37,7 +40,7 @@ export function MemberPhonesDialog({
             Any of these numbers signs {member.fullName} in and credits their giving. Receipts go to the primary.
           </DialogDescription>
         </DialogHeader>
-        <MemberPhonesPanel memberId={member.id} mode="admin" />
+        <MemberPhonesPanel memberId={member.id} mode={readOnly ? "view" : "admin"} />
       </DialogContent>
     </Dialog>
   );

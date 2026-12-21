@@ -67,6 +67,7 @@ import { Camera, UserRound, Users, Bell, RotateCcw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
 import { useRouter } from "next/navigation";
+import { eligibleGroupsFor } from "@/lib/profile/eligible-groups";
 
 interface GroupItem {
   id: string;
@@ -150,20 +151,6 @@ interface ContributionStatsData {
     totalCount: number;
     byDepartment: ContributionDepartmentStats[];
   };
-}
-
-/**
- * Resolve the eligible group pool for the chosen department.
- * Extracted (SRP) so tests can exercise it in isolation.
- */
-function eligibleGroupsFor(
-  department: Department | null,
-  allGroups: GroupItem[]
-): GroupItem[] {
-  if (department?.allowedGroups && department.allowedGroups.length > 0) {
-    return department.allowedGroups;
-  }
-  return allGroups;
 }
 
 function ProfileContent() {
@@ -678,6 +665,3 @@ export default function ProfilePage() {
     </ProtectedRoute>
   );
 }
-
-// Exported for unit testing (SRP helper).
-export { eligibleGroupsFor };

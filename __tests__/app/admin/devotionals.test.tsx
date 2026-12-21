@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useQuery } from '@apollo/client/react'
 import { render, screen } from '@testing-library/react'
 
 // Mock Apollo
 vi.mock('@apollo/client/react', () => ({
   useQuery: vi.fn().mockImplementation(() => ({
     data: {
-      devotionals: [
+      // F.10w: the admin page reads the admin-only list (drafts, inactive, past).
+      adminDevotionals: [
         {
           id: 'd1',
           title: 'Walking in Faith',
@@ -89,6 +91,7 @@ vi.mock('date-fns', () => ({
   format: (date: any, fmt: string) => 'Jan 1, 2025',
 }))
 
+import { GET_ADMIN_DEVOTIONALS } from '@/lib/graphql/devotional-queries'
 import DevotionalsManagementPage from '@/app/(dashboard)/admin/devotionals/page'
 
 describe('DevotionalsManagementPage', () => {
@@ -125,5 +128,11 @@ describe('DevotionalsManagementPage', () => {
     render(<DevotionalsManagementPage />)
     expect(screen.getByText('Hebrews 11:1')).toBeInTheDocument()
     expect(screen.getByText('Ephesians 2:8-9')).toBeInTheDocument()
+  })
+
+  it('reads the admin-only list query, not the public one (F.10w)', () => {
+    render(<DevotionalsManagementPage />)
+    const queries = vi.mocked(useQuery).mock.calls.map((c) => c[0])
+    expect(queries).toContain(GET_ADMIN_DEVOTIONALS)
   })
 })
