@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 const useQuery = vi.fn()
 const removeMember = vi.fn()
@@ -19,6 +19,13 @@ vi.mock('@apollo/client/react', () => ({
 }))
 
 import { GroupMembersModal } from '@/components/groups/group-members-modal'
+
+/** Answer "Remove" in the styled confirm (US-E2: no browser confirm box). */
+async function confirmInDialog() {
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent(/Remove .* from /)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+}
 
 const MEMBERS = [
   { id: 'm1', fullName: 'John Doe', phoneNumber: '0711111111', email: 'john@x.com' },
@@ -76,46 +83,42 @@ describe('GroupMembersModal', () => {
   })
 
   it('removes a member after confirmation and refetches on success', async () => {
-    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(true)
     removeMember.mockResolvedValue({
       data: { removeMemberFromGroup: { success: true, message: 'Removed' } },
     })
     render(<GroupMembersModal {...props} />)
 
     fireEvent.click(screen.getAllByText('Remove')[0])
+    await confirmInDialog()
     await waitFor(() => expect(removeMember).toHaveBeenCalled())
     expect(removeMember.mock.calls[0][0].variables).toEqual({ memberId: 'm1', groupId: 'g1' })
     expect(await screen.findByText('Removed')).toBeInTheDocument()
     expect(refetch).toHaveBeenCalled()
-    confirmSpy.mockRestore()
   })
 
-  it('does nothing when the confirm dialog is cancelled', () => {
-    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(false)
+  it('does nothing when the confirm dialog is cancelled', async () => {
     render(<GroupMembersModal {...props} />)
     fireEvent.click(screen.getAllByText('Remove')[0])
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     expect(removeMember).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
   })
 
   it('shows the server failure message when removal is rejected', async () => {
-    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(true)
     removeMember.mockResolvedValue({
       data: { removeMemberFromGroup: { success: false, message: 'Not allowed' } },
     })
     render(<GroupMembersModal {...props} />)
     fireEvent.click(screen.getAllByText('Remove')[0])
+    await confirmInDialog()
     expect(await screen.findByText('Not allowed')).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 
   it('shows a generic error when the mutation throws', async () => {
-    const confirmSpy = vi.spyOn(globalThis, 'confirm').mockReturnValue(true)
     removeMember.mockRejectedValue(new Error('boom'))
     render(<GroupMembersModal {...props} />)
     fireEvent.click(screen.getAllByText('Remove')[0])
+    await confirmInDialog()
     expect(await screen.findByText(/Failed to remove member/i)).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 
   it('closes via the Close button', () => {

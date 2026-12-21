@@ -44,11 +44,11 @@ When("I open the cash statement settings page", async ({ page }) => {
 });
 
 When("I choose {string} as the LCB purpose and save it", async ({ page }, option: string) => {
-  await page.getByRole("combobox", { name: "LCB purpose" }).click();
+  await page.getByRole("combobox", { name: "Local Church Budget purpose" }).click();
   await page.getByRole("option", { name: option }).click();
-  await page.getByRole("button", { name: "Save LCB purpose" }).click();
+  await page.getByRole("button", { name: "Save Local Church Budget purpose" }).click();
   await expect(page.getByText("Cash statement settings saved.").first()).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "LCB purpose" })).toHaveText(option);
+  await expect(page.getByRole("combobox", { name: "Local Church Budget purpose" })).toHaveText(option);
 });
 
 When(
@@ -174,8 +174,8 @@ Then(
 );
 
 Then("the LCB purpose picker and the column order are read-only", async ({ page }) => {
-  await expect(page.getByRole("combobox", { name: "LCB purpose" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Save LCB purpose" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Local Church Budget purpose" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save Local Church Budget purpose" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save column order" })).toHaveCount(0);
   await expect(page.getByText("Only the treasurer or an admin can change this.")).toHaveCount(2);

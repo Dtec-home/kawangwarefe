@@ -59,7 +59,7 @@ describe('clerk navigation (R4)', () => {
   it('sidebar shows Department Reports and nothing about money', () => {
     render(<AdminLayout><div>C</div></AdminLayout>)
     expect(screen.getByRole('link', { name: 'Department Reports' })).toHaveAttribute('href', '/admin/department-reports')
-    for (const name of ['Overview', 'Contributions', 'Members', 'Reports', 'Receipts', 'Expenses', 'Fund transfers', 'C2B / M-Pesa', 'Record giving', 'Campaigns', 'Departments', 'Dept. Admins', 'Leaders', 'Messaging']) {
+    for (const name of ['Overview', 'Contributions', 'Members', 'Reports', 'Receipts', 'Expenses', 'Fund transfers', 'M-Pesa payments', 'Record giving', 'Campaigns', 'Departments', 'Dept. Admins', 'Leaders', 'Messaging']) {
       expect(screen.queryByText(name, { exact: true })).not.toBeInTheDocument()
     }
   })

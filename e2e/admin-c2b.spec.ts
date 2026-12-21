@@ -7,9 +7,9 @@ test.describe("Admin C2B Transactions Page", () => {
     await page.goto("/admin/c2b-transactions", { waitUntil: "networkidle" });
   });
 
-  test("renders C2B transactions heading", async ({ page }) => {
+  test("renders the M-Pesa payments heading", async ({ page }) => {
     await expect(
-      page.getByRole("heading", { name: /c2b transactions/i })
+      page.getByRole("heading", { name: /m-pesa payments/i })
     ).toBeVisible();
   });
 

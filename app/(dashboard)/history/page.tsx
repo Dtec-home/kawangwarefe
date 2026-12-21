@@ -18,14 +18,14 @@ const HISTORY_LIMIT = 200;
 
 function History() {
   const { user } = useAuth();
-  const { data, loading, error } = useQuery<{ myContributions: Contribution[] }>(GET_MY_CONTRIBUTIONS, {
+  const { data, loading, error, refetch } = useQuery<{ myContributions: Contribution[] }>(GET_MY_CONTRIBUTIONS, {
     variables: { phoneNumber: user?.phoneNumber, limit: HISTORY_LIMIT },
     skip: !user?.phoneNumber,
   });
   return (
     <div className="space-y-6">
       <PageHeader title="Giving history" description="Everything you have given, newest first." />
-      <ContributionHistory contributions={data?.myContributions ?? []} loading={loading} error={error} />
+      <ContributionHistory contributions={data?.myContributions ?? []} loading={loading} error={error} onRetry={() => refetch()} />
     </div>
   );
 }

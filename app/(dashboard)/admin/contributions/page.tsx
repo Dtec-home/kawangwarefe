@@ -10,6 +10,7 @@
 import { AdminProtectedRoute } from "@/components/auth/admin-protected-route";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@apollo/client/react";
+import { ErrorState } from "@/components/ui/error-state";
 import { GET_ALL_CONTRIBUTIONS, GET_CONTRIBUTION_STATS, GET_GROUP_CONTRIBUTIONS, GET_MY_GROUP_NAMES } from "@/lib/graphql/admin-queries";
 import { ATTACH_BOOK_RECEIPT_NUMBER } from "@/lib/graphql/manual-contribution-mutations";
 import { GET_CONTRIBUTION_CATEGORIES, GET_DEPARTMENT_PURPOSES } from "@/lib/graphql/queries";
@@ -710,9 +711,11 @@ function ContributionsPageContent() {
             )}
 
             {activeError && (
-              <div className="text-center py-8 text-destructive">
-                Error loading contributions: {activeError.message}
-              </div>
+              <ErrorState
+                title="We couldn't load this page"
+                description="Check your connection and try again. Nothing has been changed."
+                onRetry={() => (isGroupScopedView ? refetchGroup() : refetch())}
+              />
             )}
 
             {!activeLoading && !activeError && contributions.length === 0 && (

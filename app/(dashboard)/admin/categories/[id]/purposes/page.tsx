@@ -41,6 +41,7 @@ import {
   UPDATE_PURPOSE_ALLOCATION,
   DELETE_PURPOSE_ALLOCATION,
 } from "@/lib/graphql/allocation-mutations";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 interface Purpose {
   id: string;
@@ -139,6 +140,7 @@ function toGeneratedCodePreview(value: string): string {
 }
 
 export default function DepartmentPurposesPage() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const params = useParams<{ id: string }>();
   const categoryId = params?.id;
 
@@ -293,7 +295,13 @@ export default function DepartmentPurposesPage() {
 
   const handleDeleteAlloc = async (alloc: Allocation) => {
     clearAllocMessages();
-    if (!window.confirm(`Remove allocation for '${alloc.purpose.name}'?`)) return;
+    const ok = await askConfirm({
+      title: `Remove the allocation for ${alloc.purpose.name}?`,
+      description: "Future giving is no longer split to this purpose. Past gifts are not changed.",
+      confirmText: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const { data: resp } = await deleteAlloc({ variables: { allocationId: alloc.id } });
       const result = resp?.deletePurposeAllocation;
@@ -382,7 +390,13 @@ export default function DepartmentPurposesPage() {
 
   const handleDelete = async (purpose: Purpose) => {
     clearMessages();
-    if (!window.confirm(`Delete purpose '${purpose.name}'?`)) return;
+    const ok = await askConfirm({
+      title: `Delete the purpose ${purpose.name}?`,
+      description: "This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       const { data: response } = await deletePurpose({
@@ -477,6 +491,7 @@ export default function DepartmentPurposesPage() {
 
   return (
     <AdminProtectedRoute>
+      <ConfirmDialog />
       <AdminLayout>
         <div className="space-y-6">
           <div data-tour="purposes-header">

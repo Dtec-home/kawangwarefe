@@ -34,6 +34,8 @@ import { ALL, NO_FILTERS, PledgeFilters, type PledgeFilterValues } from "./pledg
 import { PledgeSummaryCards } from "./pledge-summary-cards";
 import { PledgeTable } from "./pledge-table";
 import { RecordPledgeDialog } from "./record-pledge-dialog";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 export interface PledgeRegisterProps {
   /** Limit the register to one campaign (its Pledges tab). */
@@ -62,7 +64,7 @@ export function PledgeRegister({ campaignId }: PledgeRegisterProps) {
   const [filtersKey, setFiltersKey] = useState(0);
 
   const scope = pledgeScope(filters, campaignId);
-  const { data, loading, error } = useQuery<PledgesData, PledgesVars>(GET_PLEDGES, {
+  const { data, loading, error, refetch } = useQuery<PledgesData, PledgesVars>(GET_PLEDGES, {
     variables: {
       ...scope,
       status: orNull(filters.status) as PledgeStatus | null,
@@ -107,7 +109,7 @@ export function PledgeRegister({ campaignId }: PledgeRegisterProps) {
           )}
 
           {error && !data && (
-            <p className="py-8 text-center text-destructive">Could not load pledges: {error.message}</p>
+            <ErrorState title="Could not load pledges" description={loadErrorMessage(error)} onRetry={() => refetch()} />
           )}
 
           {data && pledges.length === 0 &&

@@ -91,7 +91,7 @@ export function NewNavSections({
         <section key={section.label} aria-labelledby={`${idPrefix}-${section.label}`} className="space-y-0.5">
           <h2
             id={`${idPrefix}-${section.label}`}
-            className="mb-1 select-none px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50"
+            className="mb-1 select-none px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/65"
           >
             {section.label}
           </h2>

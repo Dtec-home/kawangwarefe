@@ -516,6 +516,16 @@ function CategoryManagementPageContent() {
 
   const handleToggleActive = async (category: Category) => {
     clearMessages();
+    if (category.isActive) {
+      // Deactivating changes where money can go: ask first (US-E2).
+      const ok = await confirm({
+        title: `Deactivate ${category.name}?`,
+        description: "Members can no longer choose it when they give. Its past giving is kept, and you can activate it again.",
+        confirmText: "Deactivate",
+        destructive: true,
+      });
+      if (!ok) return;
+    }
 
     try {
       const { data } = await updateCategory({
@@ -540,10 +550,11 @@ function CategoryManagementPageContent() {
     clearMessages();
 
     const confirmed = await confirm({
-      title: 'Delete Department',
-      description: `Are you sure you want to delete '${category.name}'? This cannot be undone.`,
+      title: `Delete ${category.name}?`,
+      description: 'This cannot be undone.',
       confirmText: 'Delete',
       cancelText: 'Cancel',
+      destructive: true,
     });
 
     if (!confirmed) {

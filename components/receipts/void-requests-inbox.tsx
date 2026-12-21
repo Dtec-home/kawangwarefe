@@ -45,6 +45,8 @@ import {
   receiptGiver,
   receiptHref,
 } from "@/lib/receipts/format";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 type Decision = { request: VoidRequest; approve: boolean };
 
@@ -136,7 +138,7 @@ export function VoidRequestsInbox() {
       )}
 
       {error && !data && (
-        <p className="py-8 text-center text-destructive">Could not load void requests: {error.message}</p>
+        <ErrorState title="Could not load void requests" description={loadErrorMessage(error)} onRetry={() => refetch()} />
       )}
 
       {data && requests.length === 0 && (

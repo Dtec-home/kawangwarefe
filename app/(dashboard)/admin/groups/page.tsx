@@ -24,6 +24,7 @@ import {
   UPDATE_GROUP,
   DELETE_GROUP,
 } from "@/lib/graphql/group-management";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 interface GroupItem {
   id: string;
@@ -53,6 +54,7 @@ interface DeleteGroupData {
 }
 
 export default function GroupsManagementPage() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -159,7 +161,13 @@ export default function GroupsManagementPage() {
 
   const handleDelete = async (group: GroupItem) => {
     clearMessages();
-    if (!window.confirm(`Delete group '${group.name}'?`)) return;
+    const ok = await askConfirm({
+      title: `Delete the group ${group.name}?`,
+      description: "Its members stay members; only the group is removed.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     try {
       const { data: response } = await deleteGroup({
@@ -179,6 +187,7 @@ export default function GroupsManagementPage() {
 
   return (
     <AdminProtectedRoute>
+      <ConfirmDialog />
       <AdminLayout>
         <div className="space-y-6">
           <div data-tour="groups-header">

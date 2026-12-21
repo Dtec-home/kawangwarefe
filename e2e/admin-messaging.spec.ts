@@ -70,6 +70,8 @@ async function interceptGraphQL(page: Page, role: RoleName, overrides: Record<st
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 
     if (q.includes("currentUserRole")) return respond({ data: { currentUserRole: roleData } });
+    // Page tours are not what these tests check: they are done (a tour would cover the tabs).
+    if (q.includes("isTutorialCompleted")) return respond({ data: { isTutorialCompleted: true } });
     if (q.includes("messageTemplates")) return respond({ data: { messageTemplates: TEMPLATES } });
     if (q.includes("messageCampaigns")) return respond({ data: { messageCampaigns: CAMPAIGNS } });
     if (q.includes("availableDepartments")) return respond({ data: { availableDepartments: DEPARTMENTS } });
@@ -116,30 +118,30 @@ test.describe("Messaging — Global Staff", () => {
     await expect(page.getByRole("heading", { name: "Messaging", exact: true })).toBeVisible({ timeout: 8000 });
   });
 
-  test("shows four tabs: Quick Send, New Campaign, Templates, History", async ({ page }) => {
+  test("shows four tabs: Quick Send, New bulk SMS, Templates, History", async ({ page }) => {
     await interceptGraphQL(page, "staff");
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
     await expect(page.getByRole("tab", { name: /quick send/i })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /new campaign/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /new bulk sms/i })).toBeVisible();
     await expect(page.getByRole("tab", { name: /templates/i })).toBeVisible();
     await expect(page.getByRole("tab", { name: /history/i })).toBeVisible();
   });
 
-  test("New Campaign tab shows AudienceBuilder with Departments and Groups", async ({ page }) => {
+  test("New bulk SMS tab shows AudienceBuilder with Departments and Groups", async ({ page }) => {
     await interceptGraphQL(page, "staff");
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
     // Quick Send is now the default tab — the campaign composer (and its
     // AudienceBuilder) only mounts once "New Campaign" is selected.
-    await page.getByRole("tab", { name: /new campaign/i }).click();
+    await page.getByRole("tab", { name: /new bulk sms/i }).click();
     await expect(page.getByText("Youth Ministry")).toBeVisible({ timeout: 8000 });
     await expect(page.getByText("Music Ministry")).toBeVisible();
     await expect(page.getByText("Choir")).toBeVisible();
   });
 
-  test("New Campaign step shows Select Audience sub-heading", async ({ page }) => {
+  test("New bulk SMS step shows Select Audience sub-heading", async ({ page }) => {
     await interceptGraphQL(page, "staff");
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
-    await page.getByRole("tab", { name: /new campaign/i }).click();
+    await page.getByRole("tab", { name: /new bulk sms/i }).click();
     // AudienceBuilder always renders its heading on the audience step
     await expect(page.getByText(/select audience/i)).toBeVisible({ timeout: 8000 });
   });
@@ -147,7 +149,7 @@ test.describe("Messaging — Global Staff", () => {
   test("Composer advances to step 2 on Next", async ({ page }) => {
     await interceptGraphQL(page, "staff");
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
-    await page.getByRole("tab", { name: /new campaign/i }).click();
+    await page.getByRole("tab", { name: /new bulk sms/i }).click();
     // Wait for AudienceBuilder to mount, then click Next
     await page.getByText(/select audience/i).waitFor({ timeout: 8000 });
     // Use first() to avoid strict-mode violation if multiple "Next" buttons appear in DOM
@@ -204,7 +206,7 @@ test.describe("Messaging — Department Admin (scoped)", () => {
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
     // Departments only render inside the campaign composer's AudienceBuilder,
     // which lives under the "New Campaign" tab (Quick Send is now the default).
-    await page.getByRole("tab", { name: /new campaign/i }).click();
+    await page.getByRole("tab", { name: /new bulk sms/i }).click();
     await expect(page.getByText("Youth Ministry")).toBeVisible({ timeout: 8000 });
   });
 
@@ -241,7 +243,7 @@ test.describe("Messaging — Group Admin (scoped)", () => {
     await page.goto("/admin/messaging", { waitUntil: "networkidle" });
     // Groups render inside the campaign composer's AudienceBuilder, under
     // the "New Campaign" tab (Quick Send is now the default tab).
-    await page.getByRole("tab", { name: /new campaign/i }).click();
+    await page.getByRole("tab", { name: /new bulk sms/i }).click();
     await expect(page.getByText("Choir")).toBeVisible({ timeout: 8000 });
   });
 });

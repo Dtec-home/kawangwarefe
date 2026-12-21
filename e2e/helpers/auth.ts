@@ -133,6 +133,17 @@ export async function injectSession(
     await page.route(/\/graphql\/?$/, async (route, request) => {
       try {
         const postData = request.postDataJSON();
+        // Page tours are not what these tests check: report them done, so
+        // a tour never covers the page a test is using.
+        if (postData && typeof postData.query === "string" && postData.query.includes("isTutorialCompleted")) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ data: { isTutorialCompleted: true } }),
+          });
+          return;
+        }
+
         if (
           postData &&
           typeof postData.query === "string" &&

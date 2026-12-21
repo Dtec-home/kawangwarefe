@@ -17,6 +17,8 @@ interface ConfirmOptions {
   description: string;
   confirmText?: string;
   cancelText?: string;
+  /** Red confirm button: for deleting or removing something. */
+  destructive?: boolean;
 }
 
 interface ConfirmState {
@@ -80,7 +82,10 @@ function makeConfirmDialog(store: ConfirmStore) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{options?.cancelText || 'Cancel'}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => store.answer(true)}>{options?.confirmText || 'Confirm'}</AlertDialogAction>
+            <AlertDialogAction
+              variant={options?.destructive ? 'destructive' : 'default'}
+              onClick={() => store.answer(true)}
+            >{options?.confirmText || 'Confirm'}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

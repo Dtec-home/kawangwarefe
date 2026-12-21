@@ -132,8 +132,8 @@ function CampaignDetailContent() {
     return (
       <Empty
         icon={Inbox}
-        title="Campaign not found"
-        description="This campaign may have been removed or never existed."
+        title="Bulk SMS not found"
+        description="This bulk SMS may have been removed or never existed."
         action={
           <Link href="/admin/messaging">
             <Button variant="outline" size="sm">
@@ -157,7 +157,7 @@ function CampaignDetailContent() {
         </Link>
         <div data-tour="campaign-detail-header">
           <PageHeader
-            title={`Campaign #${campaign.id} — ${campaign.template.name}`}
+            title={`Bulk SMS #${campaign.id} — ${campaign.template.name}`}
             actions={
               <div className="flex items-center gap-2">
                 <ReplayTourButton onClick={() => startTour()} disabled={!isTourReady} />
@@ -209,7 +209,7 @@ function CampaignDetailContent() {
             <Empty
               icon={Inbox}
               title="No recipients yet"
-              description="Recipients will appear here once the campaign begins sending."
+              description="Recipients will appear here once the bulk SMS begins sending."
             />
           ) : (
             <table className="w-full text-sm" aria-label="Recipients table">

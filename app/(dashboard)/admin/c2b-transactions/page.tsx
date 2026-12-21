@@ -66,6 +66,7 @@ import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { useTour } from "@/hooks/use-tour";
 import { ADMIN_C2B_TRANSACTIONS_TOUR_CONFIG } from "@/lib/tours/configs/admin-c2b-transactions";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ErrorState } from "@/components/ui/error-state";
 
 /* ── Types ───────────────────────────────────────────────────── */
 
@@ -295,6 +296,7 @@ function AllocationRowItem({
           onClick={onRemove}
           disabled={!canRemove}
           title="Remove row"
+          aria-label="Remove row"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -597,7 +599,7 @@ export default function C2BTransactionsPage() {
         {/* Page Header */}
         <div data-tour="c2b-header">
           <PageHeader
-            title="C2B Transactions"
+            title="M-Pesa payments"
             description="M-Pesa Pay Bill payments — review and resolve unmatched transactions"
             actions={
               <>
@@ -740,7 +742,7 @@ export default function C2BTransactionsPage() {
               </div>
             )}
             {error && (
-              <div className="text-center py-8 text-destructive">Error: {error.message}</div>
+              <ErrorState title="We couldn't load this page" onRetry={() => refetchTx()} />
             )}
             {!loading && !error && transactions.length === 0 && (
               <Empty

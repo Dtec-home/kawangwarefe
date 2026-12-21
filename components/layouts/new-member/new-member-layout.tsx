@@ -275,7 +275,7 @@ function LookAndTheme() {
   const { theme, setTheme } = useTheme();
   return (
     <section aria-labelledby="me-look-theme" className="space-y-2 rounded-lg border border-sidebar-border p-3">
-      <h2 id="me-look-theme" className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">
+      <h2 id="me-look-theme" className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/65">
         Look and theme
       </h2>
       {canChoose && (

@@ -48,6 +48,8 @@ import {
 import { formatKes, formatNairobiDateTime } from "@/lib/receipts/format";
 import { formatEntryDate } from "@/lib/treasury/entry-dates";
 import type { Campaign } from "@/lib/types/fundraising";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 interface StatusAction {
   key: string;
@@ -157,7 +159,7 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
 
   if (loading && !data) return <OverviewSkeleton />;
   if (error && !data) {
-    return <p className="py-8 text-center text-destructive">Could not load the campaign: {error.message}</p>;
+    return <ErrorState title="Could not load the campaign" description={loadErrorMessage(error)} onRetry={() => refetch()} />;
   }
   if (!campaign) {
     return <Empty icon={Target} title="Campaign not found" description="It may have been removed, or you may not have access." />;

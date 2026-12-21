@@ -43,7 +43,7 @@ function MessagingContent() {
             <Zap className="h-3.5 w-3.5" />
             Quick Send
           </TabsTrigger>
-          <TabsTrigger value="compose" data-tour="messaging-tab-compose">New Campaign</TabsTrigger>
+          <TabsTrigger value="compose" data-tour="messaging-tab-compose">New bulk SMS</TabsTrigger>
           <TabsTrigger value="templates">Templates</TabsTrigger>
           <TabsTrigger value="history" data-tour="messaging-tab-history">History</TabsTrigger>
         </TabsList>
@@ -71,7 +71,7 @@ function MessagingContent() {
         <TabsContent value="compose">
           <Card>
             <CardHeader>
-              <CardTitle>New Campaign</CardTitle>
+              <CardTitle>New bulk SMS</CardTitle>
               <CardDescription>
                 Target a specific audience by department, group, or role, then send a
                 saved template. Best for scheduled announcements to large groups.
@@ -97,7 +97,7 @@ function MessagingContent() {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle>Campaign History</CardTitle>
+              <CardTitle>Bulk SMS history</CardTitle>
             </CardHeader>
             <CardContent>
               <CampaignHistory />

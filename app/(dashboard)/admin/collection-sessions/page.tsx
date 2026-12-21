@@ -42,6 +42,9 @@ import { formatCents, shiftWeeks, signedToCents, thisChurchWeek } from "@/lib/tr
 import { formatEntryDate } from "@/lib/treasury/entry-dates";
 import { formatKes } from "@/lib/receipts/format";
 import { cn } from "@/lib/utils";
+import { useMediaQuery, PHONE_QUERY } from "@/hooks/use-media-query";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 const STATUS_VARIANTS: Record<string, StatusVariant> = {
   open: "warning",
@@ -142,6 +145,29 @@ function CollectionSessionsContent() {
       setConfirmingId(null);
     }
   };
+  const isPhone = useMediaQuery(PHONE_QUERY);
+
+  /** The row's one action, the same in the table and in the phone cards. */
+  const sessionAction = (session: CollectionSession, phone = false) =>
+    session.status === "closed" && canManageBooks ? (
+      <Button
+        size={phone ? "mobile" : "sm"}
+        className={phone ? "w-full" : undefined}
+        onClick={() => void handleConfirm(session)}
+        disabled={confirmingId === session.id}
+        aria-label={`Confirm handover for ${session.name} on ${formatEntryDate(session.date)}`}
+      >
+        {confirmingId === session.id ? (
+          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+        ) : (
+          <CheckCheck className="h-4 w-4 mr-2" />
+        )}
+        Confirm handover
+      </Button>
+    ) : session.status === "confirmed" && session.confirmedByName ? (
+      <span className="text-xs text-muted-foreground whitespace-nowrap">by {session.confirmedByName}</span>
+    ) : null;
+
 
   return (
     <div className="space-y-6">
@@ -197,16 +223,19 @@ function CollectionSessionsContent() {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : error && !data ? (
-            <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-              <AlertCircle className="h-4 w-4" />
-              {error.message || "Could not load collection sessions"}
-            </p>
+            <ErrorState
+              title="Could not load collection sessions"
+              description={loadErrorMessage(error)}
+              onRetry={() => refetch()}
+            />
           ) : sessions.length === 0 ? (
             <Empty
               icon={Coins}
               title="No collection sessions"
               description="No sessions were opened in this period."
             />
+          ) : isPhone ? (
+            <SessionCards groups={groups} certifications={certData?.statementCertifications} action={sessionAction} />
           ) : (
             <div className="overflow-x-auto">
               <Table aria-label="Collection sessions">
@@ -261,25 +290,7 @@ function CollectionSessionsContent() {
                             {session.varianceReason || "—"}
                           </TableCell>
                           <TableCell className="text-right">
-                            {session.status === "closed" && canManageBooks ? (
-                              <Button
-                                size="sm"
-                                onClick={() => void handleConfirm(session)}
-                                disabled={confirmingId === session.id}
-                                aria-label={`Confirm handover for ${session.name} on ${formatEntryDate(session.date)}`}
-                              >
-                                {confirmingId === session.id ? (
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                ) : (
-                                  <CheckCheck className="h-4 w-4 mr-2" />
-                                )}
-                                Confirm handover
-                              </Button>
-                            ) : session.status === "confirmed" && session.confirmedByName ? (
-                              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                by {session.confirmedByName}
-                              </span>
-                            ) : null}
+                            {sessionAction(session)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -291,6 +302,59 @@ function CollectionSessionsContent() {
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+/** Cash handover on a phone (US-E5): one card per session, nothing sideways. */
+function SessionCards({
+  groups,
+  certifications,
+  action,
+}: {
+  groups: ReturnType<typeof groupByDate>;
+  certifications: StatementCertificationsData["statementCertifications"] | undefined;
+  action: (session: CollectionSession, phone?: boolean) => React.ReactNode;
+}) {
+  return (
+    <div className="space-y-5" data-testid="session-cards">
+      {groups.map(([date, dateSessions]) => (
+        <section key={date} aria-label={formatEntryDate(date)} className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2" data-testid={`date-row-${date}`}>
+            <h3 className="font-semibold">{formatEntryDate(date)}</h3>
+            <CertificationChip certification={certificationFor(certifications, date)} />
+          </div>
+          <ul className="space-y-2">
+            {dateSessions.map((session) => (
+              <li key={session.id} className="rounded-xl border p-3 space-y-2" data-testid={`session-card-${session.id}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{session.name}</p>
+                    <p className="text-sm text-muted-foreground">Opened by {session.openedByName || "—"}</p>
+                  </div>
+                  <StatusBadge variant={STATUS_VARIANTS[session.status] ?? "neutral"}>
+                    {STATUS_LABELS[session.status] ?? session.status}
+                  </StatusBadge>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                  <dt className="text-muted-foreground">Receipts</dt>
+                  <dd className="text-right tabular-nums">{session.receiptCount}</dd>
+                  <dt className="text-muted-foreground">Recorded</dt>
+                  <dd className="text-right tabular-nums">{formatKes(session.recordedTotal)}</dd>
+                  <dt className="text-muted-foreground">Counted</dt>
+                  <dd className="text-right tabular-nums">{session.countedCash == null ? "—" : formatKes(session.countedCash)}</dd>
+                  <dt className="text-muted-foreground">Variance</dt>
+                  <dd className="text-right"><VarianceCell variance={session.variance} /></dd>
+                </dl>
+                {session.varianceReason ? (
+                  <p className="text-sm text-muted-foreground break-words">Reason: {session.varianceReason}</p>
+                ) : null}
+                {action(session, true)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

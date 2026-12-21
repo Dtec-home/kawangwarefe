@@ -172,6 +172,27 @@ describe('CollectionSessionsPage', () => {
     expect(screen.queryByRole('button', { name: /Confirm handover/ })).not.toBeInTheDocument()
   })
 
+  it('shows one card per session on a phone, with the handover button (US-E5)', () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(max-width: 767px)', media: query, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      state.sessions = [
+        session({ id: '2', name: 'Sabbath School', countedCash: '800.00', recordedTotal: '1000.00', variance: '-200.00', varianceReason: 'Change given to a visitor' }),
+      ]
+      render(<CollectionSessionsPage />)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      const card = screen.getByTestId('session-card-2')
+      expect(card).toHaveTextContent('Sabbath School')
+      expect(card).toHaveTextContent('Reason: Change given to a visitor')
+      expect(within(card).getByRole('button', { name: /Confirm handover for Sabbath School/ })).toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
   it('rejects an end date before the start date', () => {
     render(<CollectionSessionsPage />)
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-01' } })

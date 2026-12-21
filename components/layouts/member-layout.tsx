@@ -120,7 +120,7 @@ function ClassicMemberLayout({ children }: MemberLayoutProps) {
 
             {extraAdminLinks.length > 0 && (
               <div className="pt-4 mt-4 border-t border-sidebar-border space-y-1">
-                <p className="px-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/50">
+                <p className="px-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/65">
                   Admin shortcuts
                 </p>
                 {extraAdminLinks.map((item) => {
