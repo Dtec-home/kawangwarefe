@@ -80,4 +80,15 @@ describe('MemberPhonesPanel (MP-2)', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Done'))
   })
+
+  it('read-only for a role the backend refuses (F.12): numbers shown, no changes offered', async () => {
+    render(<MockedProvider mocks={[loaded([primary, second])]}><MemberPhonesPanel memberId="3" mode="view" /></MockedProvider>)
+
+    expect(await screen.findByText('0711 000 001')).toBeInTheDocument()
+    expect(screen.getByText('0733 000 002')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /primary/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('New number')).not.toBeInTheDocument()
+    expect(screen.getByText('Only an admin or pastor can change phone numbers.')).toBeInTheDocument()
+  })
 })

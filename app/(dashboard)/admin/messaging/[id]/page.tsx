@@ -37,6 +37,7 @@ import { Empty } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GET_MESSAGE_CAMPAIGN } from "@/lib/graphql/messaging-mutations";
 import { ArrowLeft, Download, Inbox } from "lucide-react";
+import { buildFailuresCsv } from "@/lib/messaging/failures-csv";
 
 interface Recipient {
   id: string;
@@ -74,20 +75,6 @@ const STATUS_VARIANT_OVERRIDES: Record<string, StatusVariant> = {
 
 function campaignStatusVariant(status: string): StatusVariant {
   return STATUS_VARIANT_OVERRIDES[status.toLowerCase()] ?? statusToVariant(status);
-}
-
-/**
- * CSV export of failed recipients. Pure — exported for unit tests.
- */
-export function buildFailuresCsv(recipients: Recipient[]): string {
-  const header = "phone_number,error,rendered_body";
-  const rows = recipients
-    .filter((r) => r.status === "failed")
-    .map((r) => {
-      const esc = (s: string) => `"${(s || "").replace(/"/g, '""')}"`;
-      return [esc(r.phoneNumber), esc(r.error), esc(r.renderedBody)].join(",");
-    });
-  return [header, ...rows].join("\n");
 }
 
 function triggerCsvDownload(filename: string, csv: string) {

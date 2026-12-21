@@ -1,7 +1,9 @@
 /**
  * MemberPhonesPanel (MP-2): a member's numbers with add / make primary /
  * remove, wired to the API. "self" is the member's own profile (adding needs a
- * code sent to the new number); "admin" is the members page (no code).
+ * code sent to the new number); "admin" is the members page (no code);
+ * "view" is the members page for a role the backend refuses (a treasurer,
+ * MP-11 F.12): the numbers, read-only.
  */
 
 "use client";
@@ -24,7 +26,7 @@ import type { MemberPhone, PhoneResult } from "./types";
 
 type Answer = Record<string, PhoneResult>;
 
-export function MemberPhonesPanel({ memberId, mode }: { memberId: string; mode: "self" | "admin" }) {
+export function MemberPhonesPanel({ memberId, mode }: { memberId: string; mode: "self" | "admin" | "view" }) {
   const { data, loading, refetch } = useQuery<{ memberPhones: MemberPhone[] }>(MEMBER_PHONES, {
     variables: { memberId },
     fetchPolicy: "network-only",
@@ -62,11 +64,14 @@ export function MemberPhonesPanel({ memberId, mode }: { memberId: string; mode: 
     <div className="space-y-4">
       <PhoneList
         phones={data?.memberPhones ?? []}
+        readOnly={mode === "view"}
         busyId={busyId}
         onMakePrimary={(id) => change(id, () => setPrimary({ variables: { phoneId: id } }), "setPrimaryPhone")}
         onRemove={(id) => change(id, () => removePhone({ variables: { phoneId: id } }), "removeMemberPhone")}
       />
-      {mode === "self" ? (
+      {mode === "view" ? (
+        <p className="text-sm text-muted-foreground">Only an admin or pastor can change phone numbers.</p>
+      ) : mode === "self" ? (
         <AddPhoneForm
           mode="otp"
           memberId={memberId}

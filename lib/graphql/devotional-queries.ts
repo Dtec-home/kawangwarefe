@@ -35,3 +35,25 @@ export const GET_DEVOTIONAL = gql`
     }
   }
 `;
+
+/**
+ * Admin list (MP-11 F.10): every devotional, drafts included. Content admin
+ * or admin only. The public `devotionals` query hides unpublished rows.
+ */
+export const GET_ADMIN_DEVOTIONALS = gql`
+  query AdminDevotionals {
+    adminDevotionals {
+      id
+      title
+      content
+      author
+      scriptureReference
+      publishDate
+      isPublished
+      isFeatured
+      featuredImageUrl
+      createdAt
+      updatedAt
+    }
+  }
+`;

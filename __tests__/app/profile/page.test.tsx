@@ -95,7 +95,8 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }))
 
-import ProfilePage, { eligibleGroupsFor } from '@/app/(dashboard)/profile/page'
+import ProfilePage from '@/app/(dashboard)/profile/page'
+import { eligibleGroupsFor } from '@/lib/profile/eligible-groups'
 
 describe('eligibleGroupsFor (pure helper)', () => {
   it('returns department.allowedGroups when non-empty', () => {

@@ -47,7 +47,8 @@ vi.mock('@/components/layouts/admin-layout', () => ({
   AdminLayout: ({ children }: any) => React.createElement('div', null, children),
 }))
 
-import CampaignDetailPage, { buildFailuresCsv } from '@/app/(dashboard)/admin/messaging/[id]/page'
+import CampaignDetailPage from '@/app/(dashboard)/admin/messaging/[id]/page'
+import { buildFailuresCsv } from '@/lib/messaging/failures-csv'
 
 describe('buildFailuresCsv', () => {
   it('includes only failed rows', () => {

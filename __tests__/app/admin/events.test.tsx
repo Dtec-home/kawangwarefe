@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useQuery } from '@apollo/client/react'
 import { render, screen } from '@testing-library/react'
 
 // Mock Apollo
 vi.mock('@apollo/client/react', () => ({
   useQuery: vi.fn().mockImplementation(() => ({
     data: {
-      events: [
+      // F.10w: the admin page reads the admin-only list (drafts, inactive, past).
+      adminEvents: [
         {
           id: 'e1',
           title: 'Sunday Service',
@@ -93,6 +95,7 @@ vi.mock('date-fns', () => ({
   parseISO: (s: string) => new Date(s),
 }))
 
+import { GET_ADMIN_EVENTS } from '@/lib/graphql/event-queries'
 import EventsManagementPage from '@/app/(dashboard)/admin/events/page'
 
 describe('EventsManagementPage', () => {
@@ -124,5 +127,11 @@ describe('EventsManagementPage', () => {
     expect(screen.getByText('Main Sanctuary')).toBeInTheDocument()
     expect(screen.getByText('Naivasha Conference Center')).toBeInTheDocument()
     expect(screen.getByText('Church Grounds')).toBeInTheDocument()
+  })
+
+  it('reads the admin-only list query, not the public one (F.10w)', () => {
+    render(<EventsManagementPage />)
+    const queries = vi.mocked(useQuery).mock.calls.map((c) => c[0])
+    expect(queries).toContain(GET_ADMIN_EVENTS)
   })
 })
