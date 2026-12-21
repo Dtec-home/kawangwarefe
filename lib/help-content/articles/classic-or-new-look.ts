@@ -13,6 +13,7 @@ export const CLASSIC_OR_NEW_LOOK_ARTICLE: HelpArticle = {
 - **Record giving** is the first button in the menu.
 - **Go to a page…** (or Ctrl K, ⌘K on a Mac): type a few letters, such as "mpesa" or "statement", and press Enter.
 - Things you set once (departments, groups, the cash statement layout, catch-up windows, the WhatsApp number) live in **Settings**, at the bottom of the menu, with a search box. Old saved links still work.
+- Pages that belong together are one page with tabs: Church content (announcements, devotionals, events, videos), Settings › WhatsApp (number, default posts, post profiles) and Settings › Admins and leaders. A campaign's tabs are grouped as Run, Money and Settings.
 - Counts that need you, such as payments to match, show on the menu and on Home under "Needs attention".
 - On a phone, the bar at the bottom holds Home, Record, M-Pesa, Members and More.
 

@@ -643,8 +643,9 @@ function AnnouncementsManagementPageContent() {
               </div>
 
               <div>
-                <Label>Status</Label>
+                <Label htmlFor="announcement-status-filter">Status</Label>
                 <select
+                  id="announcement-status-filter"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={activeFilter}
                   onChange={(e) => setActiveFilter(e.target.value)}

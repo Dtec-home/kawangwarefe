@@ -3,6 +3,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { Page } from "@playwright/test";
 
 import { Given, Then, When, expect, test } from "../support/fixtures";
 import { openFromMenu } from "../support/menu";
@@ -14,7 +15,13 @@ const MOST_USED = [
   "/admin/c2b-transactions", "/admin/receipts", "/admin/campaigns", "/admin/pledges", "/admin/transfers",
   "/admin/messaging", "/admin/categories", "/admin/collection-sessions", "/admin/settings",
   "/admin/department-reports", "/dashboard", "/contribute", "/profile", "/history", "/",
+  // Pages S6 and S7 changed (UI revamp S8)
+  "/admin/announcements", "/admin/settings/whatsapp", "/admin/category-admins", "/admin/settings/look",
+  "/profile?tab=totals", "/profile/notifications",
 ];
+
+/** What a member opens on a phone (UI revamp S7, scanned at phone size in S8). */
+const MEMBER_PHONE_PAGES = ["/dashboard", "/contribute", "/history", "/profile", "/profile/notifications", "/"];
 
 Given("the contributions list fails to load", async ({ page }) => {
   await page.route("**/graphql/", async (route) => {
@@ -108,10 +115,25 @@ Then("the page does not scroll sideways", async ({ page }) => {
 });
 
 Then("an accessibility scan finds nothing serious on the most used pages", async ({ page }) => {
-  test.setTimeout(300_000); // twenty pages, each loaded and scanned
+  await scanPages(page, MOST_USED);
+});
+
+Then("an accessibility scan finds nothing serious on the member pages", async ({ page }) => {
+  await scanPages(page, MEMBER_PHONE_PAGES);
+});
+
+/** What an admin opens most on a phone. */
+const ADMIN_PHONE_PAGES = ["/admin", "/admin/contributions", "/admin/members", "/admin/c2b-transactions", "/admin/settings"];
+
+Then("an accessibility scan finds nothing serious on the admin pages", async ({ page }) => {
+  await scanPages(page, ADMIN_PHONE_PAGES);
+});
+
+async function scanPages(page: Page, urls: string[]) {
+  test.setTimeout(420_000); // each page loaded and scanned
   const axe = await readFile(path.resolve("node_modules/axe-core/axe.min.js"), "utf8");
   const found: string[] = [];
-  for (const url of MOST_USED) {
+  for (const url of urls) {
     await page.goto(url);
     await page.waitForLoadState("networkidle").catch(() => undefined);
     await page.keyboard.press("Escape").catch(() => undefined);
@@ -126,4 +148,4 @@ Then("an accessibility scan finds nothing serious on the most used pages", async
     found.push(...problems.map((p) => `${url} ${p}`));
   }
   expect(found, found.join("\n")).toEqual([]);
-});
+}
