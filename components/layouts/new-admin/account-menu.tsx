@@ -39,7 +39,10 @@ export function AccountMenu({
   avatarUrl,
   onNavigate,
   onSignOut,
+  showMemberView = true,
 }: {
+  /** Off in the member area, where "Member view" is where you already are. */
+  showMemberView?: boolean;
   name?: string | null;
   phone?: string | null;
   avatarUrl?: string | null;
@@ -82,10 +85,12 @@ export function AccountMenu({
           <UserRound className="mr-2 h-4 w-4" />
           My profile
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onNavigate("/dashboard")}>
-          <LayoutDashboard className="mr-2 h-4 w-4" />
-          Member view
-        </DropdownMenuItem>
+        {showMemberView && (
+          <DropdownMenuItem onClick={() => onNavigate("/dashboard")}>
+            <LayoutDashboard className="mr-2 h-4 w-4" />
+            Member view
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => onNavigate("/about")}>
           <Info className="mr-2 h-4 w-4" />
           About

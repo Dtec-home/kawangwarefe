@@ -29,6 +29,8 @@ import { BarChart2, ChevronDown, ChevronRight, Download, FileText, Table as Tabl
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/ui/empty";
 import { PageHeader } from "@/components/ui/page-header";
+import { useUrlTab } from "@/hooks/use-url-tab";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { StatusBadge, statusToVariant } from "@/components/ui/status-badge";
 import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { useTour } from "@/hooks/use-tour";
@@ -209,16 +211,25 @@ interface ProgressQueryVars {
   timeBucket: string | null;
 }
 
+const REPORT_MODES = ["overview", "explore", "progress", "exports"] as const;
+type ReportMode = (typeof REPORT_MODES)[number];
+
+/** New look (S6): the plan's names for the Finance reports tabs. */
+const NEW_LOOK_MODE_NAMES: Record<ReportMode, string> = {
+  overview: "Overview",
+  explore: "By department",
+  progress: "Member progress",
+  exports: "Exports",
+};
+
 function ReportsPageContent() {
   const { isStaff, isCategoryAdmin, adminCategoryIds } = useUserRole();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [reportMode, setReportMode] = useState<"overview" | "explore" | "exports" | "progress">(() => {
-    const m = searchParams.get("mode");
-    if (m === "progress" || m === "overview" || m === "explore" || m === "exports") return m;
-    return "overview";
-  });
+  // S6 (US-E7): the mode keeps its place in the URL (?tab=progress); old ?mode= links still work.
+  const [reportMode, setReportMode] = useUrlTab<ReportMode>(REPORT_MODES, "overview", { legacyParam: "mode" });
+  const isNewLook = useUiLook().look === "new";
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [reportType, setReportType] = useState<string>("daily");
   const [format, setFormat] = useState<string>("excel");
@@ -605,42 +616,63 @@ function ReportsPageContent() {
         {/* Page Header */}
         <div data-tour="reports-header">
           <PageHeader
-            title="Reports"
+            title={isNewLook ? "Finance reports" : "Reports"}
             description="Generate and download contribution reports"
             actions={<ReplayTourButton onClick={() => startTour()} disabled={!isTourReady} />}
           />
         </div>
 
-        <div className="flex flex-wrap gap-2" data-tour="reports-modes">
-          <Button
-            variant={reportMode === "overview" ? "default" : "outline"}
-            onClick={() => setReportMode("overview")}
-          >
-            Overview
-          </Button>
-          <Button
-            variant={reportMode === "explore" ? "default" : "outline"}
-            onClick={() => setReportMode("explore")}
-          >
-            Explore Data
-          </Button>
-          <Button
-            variant={reportMode === "progress" ? "default" : "outline"}
-            onClick={() => setReportMode("progress")}
-            className="flex items-center gap-1"
-          >
-            <TrendingUp className="h-4 w-4" />
-            Member Progress
-          </Button>
-          {isStaff && (
+        {isNewLook ? (
+          <div role="tablist" aria-label="Finance reports" data-tour="reports-modes" className="flex gap-1 overflow-x-auto border-b">
+            {REPORT_MODES.filter((mode) => mode !== "exports" || isStaff).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={reportMode === mode}
+                onClick={() => setReportMode(mode)}
+                className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${
+                  reportMode === mode
+                    ? "border-primary font-semibold text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {NEW_LOOK_MODE_NAMES[mode]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2" data-tour="reports-modes">
             <Button
-              variant={reportMode === "exports" ? "default" : "outline"}
-              onClick={() => setReportMode("exports")}
+              variant={reportMode === "overview" ? "default" : "outline"}
+              onClick={() => setReportMode("overview")}
             >
-              Exports
+              Overview
             </Button>
-          )}
-        </div>
+            <Button
+              variant={reportMode === "explore" ? "default" : "outline"}
+              onClick={() => setReportMode("explore")}
+            >
+              Explore Data
+            </Button>
+            <Button
+              variant={reportMode === "progress" ? "default" : "outline"}
+              onClick={() => setReportMode("progress")}
+              className="flex items-center gap-1"
+            >
+              <TrendingUp className="h-4 w-4" />
+              Member Progress
+            </Button>
+            {isStaff && (
+              <Button
+                variant={reportMode === "exports" ? "default" : "outline"}
+                onClick={() => setReportMode("exports")}
+              >
+                Exports
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Treasurer's Cash Statement (T3.4) */}
         {isStaff && reportMode === "exports" && <CashStatementExportCard />}

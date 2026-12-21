@@ -22,6 +22,8 @@ import {
   type CampaignUpdatesVars,
 } from "@/lib/graphql/fundraising/updates";
 import type { CampaignUpdate } from "@/lib/types/fundraising";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 /** Newest first; an update not yet published sorts last. */
 export function newestFirst(updates: readonly CampaignUpdate[]): CampaignUpdate[] {
@@ -50,7 +52,7 @@ export const UpdatesTab: React.FC<CampaignTabProps> = ({ campaignId }) => {
   if (loading && !data) {
     timeline = <TimelineSkeleton />;
   } else if (error && !data) {
-    timeline = <p className="py-8 text-center text-destructive">Could not load the updates: {error.message}</p>;
+    timeline = <ErrorState title="Could not load the updates" description={loadErrorMessage(error)} onRetry={() => refetch()} />;
   } else if (updates.length === 0) {
     timeline = (
       <Empty

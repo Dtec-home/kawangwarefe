@@ -7,6 +7,8 @@
 
 "use client";
 
+import { PHONE_QUERY, useMediaQuery } from "@/hooks/use-media-query";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
@@ -86,6 +88,9 @@ function triggerCsvDownload(filename: string, csv: string) {
 }
 
 function CampaignDetailContent() {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isNewLook = useUiLook().look === "new";
+  const phoneCards = isPhone && isNewLook;
   const params = useParams<{ id: string }>();
   const campaignId = params?.id ?? "";
 
@@ -119,8 +124,8 @@ function CampaignDetailContent() {
     return (
       <Empty
         icon={Inbox}
-        title="Campaign not found"
-        description="This campaign may have been removed or never existed."
+        title="Bulk SMS not found"
+        description="This bulk SMS may have been removed or never existed."
         action={
           <Link href="/admin/messaging">
             <Button variant="outline" size="sm">
@@ -144,7 +149,7 @@ function CampaignDetailContent() {
         </Link>
         <div data-tour="campaign-detail-header">
           <PageHeader
-            title={`Campaign #${campaign.id} — ${campaign.template.name}`}
+            title={`Bulk SMS #${campaign.id} — ${campaign.template.name}`}
             actions={
               <div className="flex items-center gap-2">
                 <ReplayTourButton onClick={() => startTour()} disabled={!isTourReady} />
@@ -196,8 +201,24 @@ function CampaignDetailContent() {
             <Empty
               icon={Inbox}
               title="No recipients yet"
-              description="Recipients will appear here once the campaign begins sending."
+              description="Recipients will appear here once the bulk SMS begins sending."
             />
+          ) : phoneCards ? (
+            // S6: one card per person on a phone in the new look, no sideways scroll.
+            <ul aria-label="Recipients" className="space-y-2">
+              {recipients.map((r) => (
+                <li key={r.id} data-testid={`recipient-card-${r.id}`} className="rounded-md border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs">{r.phoneNumber || "—"}</span>
+                    <StatusBadge variant={campaignStatusVariant(r.status)}>{r.status}</StatusBadge>
+                  </div>
+                  {r.error && <p className="mt-1 text-xs text-destructive">{r.error}</p>}
+                  {r.providerMessageId && (
+                    <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{r.providerMessageId}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
           ) : (
             <table className="w-full text-sm" aria-label="Recipients table">
               <thead>

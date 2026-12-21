@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Zap } from "lucide-react";
 
 import { AdminLayout } from "@/components/layouts/admin-layout";
@@ -20,6 +21,11 @@ import { CampaignComposer } from "@/components/messaging/CampaignComposer";
 import { TemplateManager } from "@/components/messaging/TemplateManager";
 import { CampaignHistory } from "@/components/messaging/CampaignHistory";
 import { QuickSendComposer } from "@/components/messaging/QuickSendComposer";
+import { useUrlTab } from "@/hooks/use-url-tab";
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
+
+const MESSAGING_TABS = ["quick", "compose", "templates", "history"] as const;
+type MessagingTab = (typeof MESSAGING_TABS)[number];
 
 function MessagingContent() {
   const { start: startTour, isReady } = useTour({
@@ -27,25 +33,28 @@ function MessagingContent() {
     steps: ADMIN_MESSAGING_TOUR_CONFIG.steps || [],
     autoStart: true,
   });
+  // S6 (US-E7): the tab keeps its place in the URL (?tab=history), in both looks.
+  const [tab, setTab] = useUrlTab<MessagingTab>(MESSAGING_TABS, "quick");
+  const isNew = useUiLook().look === "new";
 
   return (
     <div className="space-y-6">
       <div data-tour="messaging-header">
         <PageHeader
-          title="Messaging"
+          title={isNew ? "Messages" : "Messaging"}
           actions={<ReplayTourButton onClick={() => startTour()} disabled={!isReady} />}
         />
       </div>
 
-      <Tabs defaultValue="quick">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as MessagingTab)}>
         <TabsList data-tour="messaging-tabs">
           <TabsTrigger value="quick" className="gap-1.5">
             <Zap className="h-3.5 w-3.5" />
             Quick Send
           </TabsTrigger>
-          <TabsTrigger value="compose" data-tour="messaging-tab-compose">New Campaign</TabsTrigger>
+          <TabsTrigger value="compose" data-tour="messaging-tab-compose">New bulk SMS</TabsTrigger>
           <TabsTrigger value="templates">Templates</TabsTrigger>
-          <TabsTrigger value="history" data-tour="messaging-tab-history">History</TabsTrigger>
+          <TabsTrigger value="history" data-tour="messaging-tab-history">{isNew ? "Sent messages" : "History"}</TabsTrigger>
         </TabsList>
 
         {/* Quick Send — write once, pick recipients, send */}
@@ -71,7 +80,7 @@ function MessagingContent() {
         <TabsContent value="compose">
           <Card>
             <CardHeader>
-              <CardTitle>New Campaign</CardTitle>
+              <CardTitle>New bulk SMS</CardTitle>
               <CardDescription>
                 Target a specific audience by department, group, or role, then send a
                 saved template. Best for scheduled announcements to large groups.
@@ -97,7 +106,7 @@ function MessagingContent() {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle>Campaign History</CardTitle>
+              <CardTitle>Bulk SMS history</CardTitle>
             </CardHeader>
             <CardContent>
               <CampaignHistory />
@@ -113,7 +122,9 @@ export default function MessagingPage() {
   return (
     <AdminProtectedRoute requiredAccess="messaging">
       <AdminLayout>
-        <MessagingContent />
+        <Suspense>
+          <MessagingContent />
+        </Suspense>
       </AdminLayout>
     </AdminProtectedRoute>
   );

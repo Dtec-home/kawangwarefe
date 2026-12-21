@@ -69,7 +69,7 @@ describe('buildFailuresCsv', () => {
 describe('CampaignDetailPage', () => {
   it('renders the campaign and recipient table', () => {
     render(<CampaignDetailPage />)
-    expect(screen.getByText(/Campaign #42/)).toBeInTheDocument()
+    expect(screen.getByText(/Bulk SMS #42/)).toBeInTheDocument()
     expect(screen.getByText('254700000001')).toBeInTheDocument()
     expect(screen.getByText('provider rejected')).toBeInTheDocument()
   })

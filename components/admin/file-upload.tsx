@@ -148,6 +148,7 @@ export function FileUpload({
               variant="ghost"
               size="icon"
               onClick={handleClear}
+              aria-label="Remove the file"
             >
               <X className="h-4 w-4" />
             </Button>

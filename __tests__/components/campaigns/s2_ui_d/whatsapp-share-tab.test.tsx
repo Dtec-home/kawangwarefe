@@ -74,7 +74,8 @@ describe('WhatsAppShareTab', () => {
 
   it('shows an error when the list cannot load', async () => {
     renderTab([{ request: listRequest, error: new Error('Not allowed') }])
-    expect(await screen.findByText(/Could not load the contributor list: Not allowed/)).toBeInTheDocument()
+    expect(screen.queryByText(/Not allowed/)).toBeNull()
+    expect(await screen.findByText('Could not load the contributor list')).toBeInTheDocument()
   })
 
   it('does not record a share when the copy fails', async () => {

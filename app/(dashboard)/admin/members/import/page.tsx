@@ -179,8 +179,8 @@ function MemberImportPageContent() {
         {/* Page Header */}
         <div data-tour="import-header" className="flex items-center gap-2">
           <Link href="/admin/members">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
+            <Button variant="ghost" size="icon" aria-label="Back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
           </Link>
           <PageHeader

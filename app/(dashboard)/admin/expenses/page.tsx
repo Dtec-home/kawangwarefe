@@ -51,7 +51,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Filter, Plus, CheckCircle, XCircle, Banknote, Pencil, Receipt, Send, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { FieldError, fieldErrorProps } from "@/components/ui/field-error";
 import { PayoutChannelFields, PAYOUT_CHANNELS, isValidKenyanPhone } from "./payout-channel-fields";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface KcbDisbursement {
   id: string;
@@ -195,6 +197,14 @@ function RequestExpenseDialog({
   onSaved: () => void;
 }) {
   const [categoryId, setCategoryId] = useState<string>("");
+  /** Wrong input, shown under its field (US-E4). */
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const clearError = (field: string) => setErrors((prev) => {
+    if (!prev[field]) return prev;
+    const next = { ...prev };
+    delete next[field];
+    return next;
+  });
   const [amount, setAmount] = useState<string>("");
   const [expenseDate, setExpenseDate] = useState<string>("");
   const [payee, setPayee] = useState<string>("");
@@ -238,24 +248,20 @@ function RequestExpenseDialog({
     setBeneficiaryPhoneNumber("");
     setBeneficiaryBankCode("");
     setCampaignId("");
+    setErrors({});
   };
 
   const handleSave = async () => {
-    if (!categoryId) {
-      toast.error("Fund is required");
-      return;
-    }
     const parsedAmount = Number.parseFloat(amount);
-    if (!amount || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-      toast.error("Enter a valid amount");
-      return;
-    }
-    if (!expenseDate) {
-      toast.error("Expense date is required");
-      return;
-    }
-    if (!payee.trim()) {
-      toast.error("Payee is required");
+    const found: Record<string, string> = {};
+    if (!categoryId) found.fund = "Choose the fund";
+    if (!amount) found.amount = "Enter an amount";
+    else if (Number.isNaN(parsedAmount) || parsedAmount <= 0) found.amount = "Enter an amount above 0";
+    if (!expenseDate) found.date = "Enter the expense date";
+    if (!payee.trim()) found.payee = "Enter who is to be paid";
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      document.getElementById(`exp-${Object.keys(found)[0]}`)?.focus();
       return;
     }
     if (payoutChannel === "bank" && !beneficiaryAccountNumber.trim()) {
@@ -314,8 +320,8 @@ function RequestExpenseDialog({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="exp-fund">Fund *</Label>
-            <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setPurposeId("none"); setCampaignId(""); }}>
-              <SelectTrigger id="exp-fund">
+            <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setPurposeId("none"); setCampaignId(""); clearError("fund"); }}>
+              <SelectTrigger id="exp-fund" {...fieldErrorProps("exp-fund-error", errors.fund)}>
                 <SelectValue placeholder="Select fund" />
               </SelectTrigger>
               <SelectContent>
@@ -324,6 +330,7 @@ function RequestExpenseDialog({
                 ))}
               </SelectContent>
             </Select>
+            <FieldError id="exp-fund-error" message={errors.fund} />
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
@@ -336,8 +343,10 @@ function RequestExpenseDialog({
                 step="0.01"
                 placeholder="0.00"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => { setAmount(e.target.value); clearError("amount"); }}
+                {...fieldErrorProps("exp-amount-error", errors.amount)}
               />
+              <FieldError id="exp-amount-error" message={errors.amount} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="exp-date">Expense Date *</Label>
@@ -345,8 +354,10 @@ function RequestExpenseDialog({
                 id="exp-date"
                 type="date"
                 value={expenseDate}
-                onChange={(e) => setExpenseDate(e.target.value)}
+                onChange={(e) => { setExpenseDate(e.target.value); clearError("date"); }}
+                {...fieldErrorProps("exp-date-error", errors.date)}
               />
+              <FieldError id="exp-date-error" message={errors.date} />
             </div>
           </div>
 
@@ -356,8 +367,10 @@ function RequestExpenseDialog({
               id="exp-payee"
               placeholder="Who is to be paid"
               value={payee}
-              onChange={(e) => setPayee(e.target.value)}
+              onChange={(e) => { setPayee(e.target.value); clearError("payee"); }}
+              {...fieldErrorProps("exp-payee-error", errors.payee)}
             />
+            <FieldError id="exp-payee-error" message={errors.payee} />
           </div>
 
           <div className="space-y-2">
@@ -1174,9 +1187,7 @@ export default function ExpensesPage() {
               </div>
             )}
             {error && (
-              <div className="text-center py-8 text-destructive">
-                Error loading expenses: {error.message}
-              </div>
+              <ErrorState title="We couldn't load this page" onRetry={() => refetch()} />
             )}
             {!loading && !error && expenses.length === 0 && (
               <Empty

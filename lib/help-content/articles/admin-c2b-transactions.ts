@@ -2,12 +2,12 @@ import type { HelpArticle } from "../types";
 
 export const ADMIN_C2B_TRANSACTIONS_ARTICLE: HelpArticle = {
   slug: "admin-c2b-transactions",
-  title: "Reviewing and resolving C2B (Pay Bill) transactions",
+  title: "Reviewing and resolving M-Pesa Pay Bill payments",
   category: "M-Pesa & Transactions",
   roles: ["admin"],
   relatedRoute: "/admin/c2b-transactions",
   relatedTourKey: "admin_c2b_transactions_v1",
-  body: `The C2B Transactions page (Admin → C2B Transactions) lists M-Pesa Pay Bill payments — money paid using the paybill/till account reference directly, rather than through the app's own contribution flow.
+  body: `The M-Pesa payments page (Admin → M-Pesa payments) lists M-Pesa Pay Bill payments — money paid using the paybill/till account reference directly, rather than through the app's own contribution flow.
 
 **Status column**
 Each transaction has one of four statuses:

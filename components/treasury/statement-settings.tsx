@@ -2,7 +2,7 @@
 
 /**
  * Cash statement settings (REPORTS_STATEMENT_WHATSAPP S2/S4): which purpose is
- * shown as the LCB block on the summary page (S2), and the order of the
+ * shown as the Local Church Budget block on the summary page (S2), and the order of the
  * statement's columns, dragged within the trust and local groups (S4).
  * Staff can see the settings; only the treasurer or an admin can change them
  * (the backend refuses everyone else).
@@ -54,9 +54,9 @@ export function LcbPurposeCard({ canEdit }: { canEdit: boolean }) {
       if (response?.success) {
         setDraft(null);
         toast.success(response.message);
-      } else toast.error(response?.message ?? "Could not save the LCB purpose.");
+      } else toast.error(response?.message ?? "Could not save the Local Church Budget purpose.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save the LCB purpose.");
+      toast.error(err instanceof Error ? err.message : "Could not save the Local Church Budget purpose.");
     }
   };
 
@@ -65,11 +65,11 @@ export function LcbPurposeCard({ canEdit }: { canEdit: boolean }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Landmark className="h-5 w-5" aria-hidden />
-          LCB on the summary page
+          Local Church Budget (LCB) on the summary page
         </CardTitle>
         <CardDescription>
-          The purpose shown on its own as the LCB block, under the trust funds remitted. Its money stays in its
-          department&apos;s column. Choose &quot;No LCB block&quot; to hide it.
+          The purpose shown on its own as the Local Church Budget block, under the trust funds remitted. Its money stays in its
+          department&apos;s column. Choose &quot;No Local Church Budget block&quot; to hide it.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -84,13 +84,13 @@ export function LcbPurposeCard({ canEdit }: { canEdit: boolean }) {
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="lcb-purpose">LCB purpose</Label>
+              <Label htmlFor="lcb-purpose">Local Church Budget purpose</Label>
               <Select value={value} onValueChange={setDraft} disabled={!canEdit || saving}>
-                <SelectTrigger id="lcb-purpose" className="w-72" aria-label="LCB purpose">
+                <SelectTrigger id="lcb-purpose" className="w-72" aria-label="Local Church Budget purpose">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_LCB}>No LCB block</SelectItem>
+                  <SelectItem value={NO_LCB}>No Local Church Budget block</SelectItem>
                   {data?.cashStatementSettings.purposes.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.departmentName} – {p.name}
@@ -101,7 +101,7 @@ export function LcbPurposeCard({ canEdit }: { canEdit: boolean }) {
             </div>
             {canEdit && (
               <Button onClick={handleSave} disabled={saving || value === saved}>
-                {saving ? "Saving…" : "Save LCB purpose"}
+                {saving ? "Saving…" : "Save Local Church Budget purpose"}
               </Button>
             )}
           </div>

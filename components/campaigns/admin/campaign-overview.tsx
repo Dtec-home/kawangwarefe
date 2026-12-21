@@ -12,6 +12,7 @@
 
 "use client";
 
+import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 import { KidsCodeSwitch } from "@/components/family-giving/kids-code-switch";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 import { useState } from "react";
@@ -48,6 +49,8 @@ import {
 import { formatKes, formatNairobiDateTime } from "@/lib/receipts/format";
 import { formatEntryDate } from "@/lib/treasury/entry-dates";
 import type { Campaign } from "@/lib/types/fundraising";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 interface StatusAction {
   key: string;
@@ -153,11 +156,12 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
     variables: { id: campaignId },
     skip: !campaignId,
   });
+  const isNewLook = useUiLook().look === "new";
   const campaign = data?.campaign ?? null;
 
   if (loading && !data) return <OverviewSkeleton />;
   if (error && !data) {
-    return <p className="py-8 text-center text-destructive">Could not load the campaign: {error.message}</p>;
+    return <ErrorState title="Could not load the campaign" description={loadErrorMessage(error)} onRetry={() => refetch()} />;
   }
   if (!campaign) {
     return <Empty icon={Target} title="Campaign not found" description="It may have been removed, or you may not have access." />;
@@ -204,7 +208,8 @@ export const CampaignOverview: React.FC<CampaignTabProps> = ({ campaignId }) => 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold tracking-tight">{campaign.title}</h2>
+                {/* The new look names the campaign in the page heading above (S6). */}
+                {!isNewLook && <h2 className="text-xl font-semibold tracking-tight">{campaign.title}</h2>}
                 <span data-testid="campaign-status">
                   <CampaignStatusBadge status={campaign.status} />
                 </span>

@@ -10,7 +10,7 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 
 import type { NavSection, ResolvedNavItem } from "@/lib/navigation/registry";
-import { ALL_NAV_ENTRIES } from "@/lib/navigation/registry";
+import { ALL_NAV_ENTRIES, isCurrentItem } from "@/lib/navigation/registry";
 import { badgeText, type NavBadgeCounts } from "@/lib/navigation/use-nav-badges";
 
 const ADMIN_HREFS = Array.from(new Set(ALL_NAV_ENTRIES.filter((e) => e.shell === "admin").map((e) => e.href)));
@@ -45,7 +45,7 @@ export function NewNavLink({
   onNavigate: (href: string) => void;
 }) {
   const Icon = item.icon;
-  const active = current === item.href;
+  const active = isCurrentItem(item, current);
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     // New tab / new window clicks are left to the browser.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -76,19 +76,22 @@ export function NewNavSections({
   current,
   badges,
   onNavigate,
+  idPrefix = "nav-group",
 }: {
   sections: NavSection[];
   current?: string;
   badges: NavBadgeCounts;
   onNavigate: (href: string) => void;
+  /** Distinct per menu, when two menus with the same groups are on the page. */
+  idPrefix?: string;
 }) {
   return (
     <div className="space-y-4">
       {sections.map((section) => (
-        <section key={section.label} aria-labelledby={`nav-group-${section.label}`} className="space-y-0.5">
+        <section key={section.label} aria-labelledby={`${idPrefix}-${section.label}`} className="space-y-0.5">
           <h2
-            id={`nav-group-${section.label}`}
-            className="mb-1 select-none px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50"
+            id={`${idPrefix}-${section.label}`}
+            className="mb-1 select-none px-3 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/65"
           >
             {section.label}
           </h2>

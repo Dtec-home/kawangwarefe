@@ -42,12 +42,8 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Plus,
@@ -55,7 +51,6 @@ import {
   Trash2,
   Search,
   Filter,
-  MoreVertical,
   CheckCircle,
   XCircle,
   Bell,
@@ -72,6 +67,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { format } from "date-fns";
+import { RowActions } from "@/components/ui/row-actions";
 
 const isExpired = (a: { expiryDate?: string | null }) =>
   !!a.expiryDate && new Date(a.expiryDate).getTime() <= Date.now();
@@ -890,15 +886,7 @@ function AnnouncementsManagementPageContent() {
                           </div>
                         </div>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="ghost">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
+                        <RowActions label={announcement.title}>
                             <DropdownMenuItem onClick={() => handleStartEdit(announcement)}>
                               <Pencil className="h-4 w-4 mr-2" />
                               Edit
@@ -921,8 +909,7 @@ function AnnouncementsManagementPageContent() {
                               <Trash2 className="h-4 w-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </RowActions>
                       </div>
                     </CardHeader>
                   </Card>

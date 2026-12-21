@@ -56,12 +56,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Plus,
@@ -70,7 +66,6 @@ import {
   Eye,
   Search,
   Filter,
-  MoreVertical,
   CheckCircle,
   XCircle,
   Calendar as CalendarIcon,
@@ -85,6 +80,7 @@ import {
   Download,
 } from "lucide-react";
 import { format, isPast, isFuture, parseISO } from "date-fns";
+import { RowActions } from "@/components/ui/row-actions";
 
 interface Category {
   id: string;
@@ -792,15 +788,7 @@ function EventsManagementPageContent() {
                             </div>
                           </div>
 
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button size="sm" variant="ghost">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
+                          <RowActions label={event.title}>
                               <DropdownMenuItem
                                 onClick={() => {
                                   setCurrentEvent(event);
@@ -834,8 +822,7 @@ function EventsManagementPageContent() {
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                            </RowActions>
                         </div>
                       </CardHeader>
                     </Card>

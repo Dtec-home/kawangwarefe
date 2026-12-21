@@ -62,7 +62,7 @@ export function SidebarNav({ groups, pathname, onNavigate, renderBadge }: Sideba
           {/* F2.3 — subtle separator between groups */}
           {gi > 0 && <div className="h-px bg-sidebar-border mx-2 mb-3" />}
           {group.label && (
-            <p className="px-2 mb-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 select-none">
+            <p className="px-2 mb-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/65 select-none">
               {group.label}
             </p>
           )}

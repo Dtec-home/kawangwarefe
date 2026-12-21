@@ -23,9 +23,9 @@ export const ADMIN_MESSAGING_TOUR_CONFIG = createTourConfig([
   },
   {
     element: '[data-tour="messaging-tabs"]',
-    title: "Quick Send, Campaigns, Templates & History",
+    title: "Quick Send, Bulk SMS, Templates & History",
     description:
-      "Quick Send is for a one-off message to a handful of people. New Campaign is for targeting a whole department, group, or role with a saved template. Templates stores reusable message text. History shows every past send.",
+      "Quick Send is for a one-off message to a handful of people. New bulk SMS is for targeting a whole department, group, or role with a saved template. Templates stores reusable message text. History shows every past send.",
     side: "bottom",
   },
   {
@@ -39,14 +39,14 @@ export const ADMIN_MESSAGING_TOUR_CONFIG = createTourConfig([
     element: '[data-tour="messaging-tab-compose"]',
     title: "Targeting a Department or Group",
     description:
-      "For larger audiences, switch to New Campaign — you can target by department, group, role, or specific members, and preview the exact recipient count and sample messages before the final Send.",
+      "For larger audiences, switch to New bulk SMS — you can target by department, group, role, or specific members, and preview the exact recipient count and sample messages before the final Send.",
     side: "bottom",
   },
   {
     element: '[data-tour="messaging-tab-history"]',
     title: "Reviewing Past Sends",
     description:
-      "History lists every campaign with sent/failed counts. Click into one to see per-recipient delivery status and export a CSV of failed numbers to follow up manually.",
+      "History lists every bulk SMS with sent/failed counts. Click into one to see per-recipient delivery status and export a CSV of failed numbers to follow up manually.",
     side: "bottom",
   },
 ]);

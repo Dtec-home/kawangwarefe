@@ -52,13 +52,20 @@ describe("registry rules", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("every admin destination appears in the classic sidebar (nothing is new-only except containers)", () => {
+  it("every admin destination appears in the classic sidebar (nothing is new-only except containers and tabs)", () => {
     const placed = new Set(CLASSIC_ADMIN_SIDEBAR.flatMap((g) => g.items.flatMap((i) => [i.id, ...(i.children ?? []).map((c) => c.id)])));
-    for (const entry of admin.filter((e) => !e.container)) expect(placed, entry.id).toContain(entry.id);
+    // New-only tabs (S6) are pages classic reaches another way: Church content's cards,
+    // or its own sidebar link (WhatsApp posts). A new-only page made of tabs is no page of its own.
+    const newOnlyTab = (e: (typeof admin)[number]) => e.newOnly && (!!e.newParent || !!e.tabs);
+    for (const entry of admin.filter((e) => !e.container && !newOnlyTab(e))) expect(placed, entry.id).toContain(entry.id);
+    for (const entry of admin.filter((e) => e.newOnly && e.newParent)) {
+      const classicPage = admin.some((other) => other.href === entry.href && !other.newOnly) || placed.has(entry.newParent!);
+      expect(classicPage, entry.id).toBe(true);
+    }
   });
 
   it("in the new look every daily-work page has a sidebar group or a parent tab, and every setting a section", () => {
-    for (const entry of admin.filter((e) => !e.container && e.id !== "home" && e.id !== "record")) {
+    for (const entry of admin.filter((e) => !e.container && !e.classicOnly && e.id !== "home" && e.id !== "record")) {
       if (entry.area === "feature") {
         const ok = (entry.group?.new && (NEW_SIDEBAR_GROUPS as readonly string[]).includes(entry.group.new)) || !!entry.newParent;
         expect(ok, entry.id).toBe(true);

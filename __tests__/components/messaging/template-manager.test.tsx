@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 const useQuery = vi.fn()
 const createTpl = vi.fn()
@@ -144,23 +144,21 @@ describe('TemplateManager', () => {
   })
 
   it('confirms before deleting and refetches on success', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     deleteTpl.mockResolvedValue({
       data: { deleteMessageTemplate: { success: true, message: 'Deleted' } },
     })
     render(<TemplateManager />)
     fireEvent.click(screen.getByTitle('Delete'))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(deleteTpl).toHaveBeenCalled())
     expect(toastSuccess).toHaveBeenCalledWith('Deleted')
-    confirmSpy.mockRestore()
   })
 
-  it('does not delete when the confirm dialog is cancelled', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('does not delete when the confirm dialog is cancelled', async () => {
     render(<TemplateManager />)
     fireEvent.click(screen.getByTitle('Delete'))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     expect(deleteTpl).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
   })
 
   it('enters edit mode pre-filled with the template values', () => {

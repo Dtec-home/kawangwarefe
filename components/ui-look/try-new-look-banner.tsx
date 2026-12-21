@@ -15,7 +15,12 @@ import { useUiLook } from "@/lib/ui-look/ui-look-provider";
 
 export const BANNER_SNOOZE_DAYS = 14;
 
-export function TryNewLookBanner() {
+const WHAT_IS_NEW = {
+  admin: "A shorter menu, settings in one place, and “Go to a page” (Ctrl K).",
+  member: "Give in the middle of the bottom bar, your giving history one tap away, and everything else under “Me”.",
+};
+
+export function TryNewLookBanner({ area = "admin" }: { area?: keyof typeof WHAT_IS_NEW }) {
   const { look, showBanner, canChoose, chooseLook, snoozeBanner } = useUiLook();
   const [busy, setBusy] = useState(false);
   if (look !== "classic" || !showBanner || !canChoose) return null;
@@ -29,8 +34,7 @@ export function TryNewLookBanner() {
       <div className="flex-1 text-sm">
         <p className="font-semibold">Try the new look</p>
         <p className="text-muted-foreground">
-          A shorter menu, settings in one place, and “Go to a page” (Ctrl K). Your pages and permissions stay the
-          same, and you can switch back at any time.
+          {WHAT_IS_NEW[area]} Your pages and permissions stay the same, and you can switch back at any time.
         </p>
       </div>
       <div className="flex gap-2">
@@ -58,9 +62,16 @@ export function TryNewLookBanner() {
 }
 
 /** The classic header's way to switch (classic has no account menu). Hidden when choosing is off. */
-export function ClassicLookSwitch() {
+export function ClassicLookSwitch({ compact = false }: { compact?: boolean }) {
   const { look, canChoose, chooseLook } = useUiLook();
   if (look !== "classic" || !canChoose) return null;
+  if (compact) {
+    return (
+      <Button variant="ghost" size="icon-mobile" onClick={() => chooseLook("new")} aria-label="Use the new look">
+        <Sparkles className="h-5 w-5" />
+      </Button>
+    );
+  }
   return (
     <>
       <Button variant="ghost" size="icon-mobile" className="sm:hidden" onClick={() => chooseLook("new")} aria-label="Use the new look">

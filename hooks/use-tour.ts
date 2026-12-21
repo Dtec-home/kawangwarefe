@@ -157,6 +157,8 @@ export function useTour({
   }, [allowReset, tourKey, markComplete]);
 
   return {
+    /** The person finished or closed this tour before (saved on the server). */
+    isCompleted: data?.isTutorialCompleted ?? false,
     start,
     reset: allowReset ? reset : undefined,
     isReady,

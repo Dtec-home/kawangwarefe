@@ -76,6 +76,8 @@ import {
 import Link from "next/link";
 import { useUserRole } from "@/lib/hooks/use-user-role";
 import { PHONE_PLACEHOLDER_LOCAL } from "@/lib/phone/placeholders";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ErrorState } from "@/components/ui/error-state";
 
 const PAGE_SIZE = 100;
 const ALL_ROLES = ["admin", "treasurer", "pastor", "content_admin", "recorder", "clerk", "member"] as const;
@@ -440,7 +442,7 @@ function ManageRolesDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" title="Manage Roles">
+        <Button size="sm" variant="ghost" title="Manage Roles" aria-label="Manage Roles">
           <Shield className="h-3 w-3" />
         </Button>
       </DialogTrigger>
@@ -522,7 +524,7 @@ function ManageGroupsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" title="Manage Groups">
+        <Button size="sm" variant="ghost" title="Manage Groups" aria-label="Manage Groups">
           <UsersRound className="h-3 w-3" />
         </Button>
       </DialogTrigger>
@@ -638,7 +640,7 @@ function ManageDepartmentIdsDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" title="Department numbers">
+        <Button size="sm" variant="ghost" title="Department numbers" aria-label="Department numbers">
           <Hash className="h-3 w-3" />
         </Button>
       </DialogTrigger>
@@ -690,6 +692,7 @@ function ManageDepartmentIdsDialog({
 // ─── Main Members Page ─────────────────────────────────────────────
 
 function MembersPageContent() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const { isAdmin, isTreasurer, isStaff } = useUserRole();
   const canMerge = isAdmin || isTreasurer;  // F3
   // Only an admin or a pastor may add, edit (names, email, numbers),
@@ -797,17 +800,32 @@ function MembersPageContent() {
 
   const handleToggleStatus = async (member: Member) => {
     const action = member.isActive ? "deactivate" : "activate";
-    if (!confirm(`Are you sure you want to ${action} ${member.fullName}?`)) return;
+    const ok = await askConfirm({
+      title: member.isActive ? `Deactivate ${member.fullName}?` : `Activate ${member.fullName}?`,
+      description: member.isActive
+        ? "You can activate them again later. Their giving history is kept."
+        : "They will show as active again.",
+      confirmText: member.isActive ? "Deactivate" : "Activate",
+      destructive: member.isActive,
+    });
+    if (!ok) return;
     await handleMutation(toggleStatus, { memberId: member.id }, "toggleMemberStatus");
   };
 
   const handleDelete = async (member: Member) => {
-    if (!confirm(`Are you sure you want to delete ${member.fullName}? This cannot be undone.`)) return;
+    const ok = await askConfirm({
+      title: `Delete ${member.fullName}?`,
+      description: "This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
     await handleMutation(deleteMember, { memberId: member.id }, "deleteMember");
   };
 
   return (
     <AdminLayout>
+      <ConfirmDialog />
       <div className="space-y-6">
         <div data-tour="members-header">
           <PageHeader
@@ -952,7 +970,7 @@ function MembersPageContent() {
                 ))}
               </div>
             )}
-            {queryError && <div className="text-center py-8 text-destructive">Error: {queryError.message}</div>}
+            {queryError && <ErrorState title="We couldn't load this page" onRetry={() => refetch()} />}
             {!loading && !queryError && members.length === 0 && (
               <Empty
                 icon={Users}
@@ -1058,8 +1076,8 @@ function MembersPageContent() {
                                   <Button size="sm" variant="default" onClick={() => handleSaveEdit(member.id)} disabled={updating}>
                                     <Save className="h-3 w-3" />
                                   </Button>
-                                  <Button size="sm" variant="outline" onClick={() => { setEditingId(null); clearMessages(); }}>
-                                    <X className="h-3 w-3" />
+                                  <Button size="sm" variant="outline" onClick={() => { setEditingId(null); clearMessages(); }} aria-label="Cancel editing">
+                                    <X className="h-3 w-3" aria-hidden="true" />
                                   </Button>
                                 </div>
                               </td>
@@ -1088,9 +1106,9 @@ function MembersPageContent() {
                                   {canManageMembers && trackingCategories.length > 0 && (
                                     <ManageDepartmentIdsDialog member={member} trackingCategories={trackingCategories} onSuccess={showSuccess} />
                                   )}
-                                  <Link href={`/admin/reports?mode=progress&member=${member.id}`} title="View contribution progress">
+                                  <Link href={`/admin/reports?mode=progress&member=${member.id}`} title="View contribution progress" aria-label="View contribution progress">
                                     <Button size="sm" variant="ghost" asChild>
-                                      <span><TrendingUp className="h-3 w-3 text-info" /></span>
+                                      <span><TrendingUp className="h-3 w-3 text-info" aria-hidden="true" /></span>
                                     </Button>
                                   </Link>
                                   <MemberRowMenu member={member} canMerge={canMerge}

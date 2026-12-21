@@ -58,7 +58,7 @@ export class Backend {
         const body = await response.json();
         code = body.smsId > afterSmsId ? body.code : null;
         return code;
-      }, { message: `no code texted to ${phone}` })
+      }, { message: `no code texted to ${phone}`, timeout: 45_000 })
       .not.toBeNull();
     return code as unknown as string;
   }

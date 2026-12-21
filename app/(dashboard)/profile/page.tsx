@@ -360,6 +360,7 @@ function ProfileContent() {
         <CardContent className="space-y-6">
           <div data-tour="profile-avatar" className="flex items-center gap-4">
             <div
+              role="img"
               aria-label="Profile picture"
               className="w-20 h-20 rounded-full overflow-hidden bg-muted flex items-center justify-center"
             >
@@ -423,7 +424,7 @@ function ProfileContent() {
             <Label className="text-sm text-muted-foreground">Name</Label>
             <p className="font-medium">{me.fullName}</p>
           </div>
-          <div className="space-y-2" data-tour="profile-phones">
+          <div id="phones" className="space-y-2 scroll-mt-20" data-tour="profile-phones">
             <Label className="text-sm text-muted-foreground">Phone numbers</Label>
             <p className="text-sm text-muted-foreground">
               Any of your numbers signs you in and credits your giving. Receipts go to the primary.
