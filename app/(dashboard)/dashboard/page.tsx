@@ -41,7 +41,7 @@ interface DashboardStatsData {
 function DashboardContent() {
   const router = useRouter();
   const { user } = useAuth();
-  const { start: startWelcomeTour, isReady } = useTour({
+  const { start: startWelcomeTour, isReady, isCompleted: welcomeTourDone } = useTour({
     tourKey: "welcome_tour",
     steps: WELCOME_TOUR_CONFIG.steps || [],
     autoStart: false,
@@ -55,7 +55,7 @@ function DashboardContent() {
   const [onboardingJustFinished, setOnboardingJustFinished] = useState(false);
   const onboardingDismissed = onboardingComplete || onboardingJustFinished;
 
-  const { data, loading, error } = useQuery<ContributionsData>(GET_MY_CONTRIBUTIONS, {
+  const { data, loading, error, refetch } = useQuery<ContributionsData>(GET_MY_CONTRIBUTIONS, {
     variables: {
       phoneNumber: user?.phoneNumber,
       limit: 50,
@@ -83,14 +83,15 @@ function DashboardContent() {
   // carousel has been dismissed/completed, so the two first-run overlays
   // never fire simultaneously (carousel first, then the element tour).
   useEffect(() => {
-    if (isReady && onboardingDismissed && contributions.length === 0) {
-      // Auto-start for new users with no contributions
+    if (isReady && !welcomeTourDone && onboardingDismissed && contributions.length === 0) {
+      // Auto-start once for new users with no contributions; never again
+      // after they finished or closed it (it used to return on every visit).
       const timer = setTimeout(() => {
         startWelcomeTour();
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [isReady, onboardingDismissed, contributions.length, startWelcomeTour]);
+  }, [isReady, welcomeTourDone, onboardingDismissed, contributions.length, startWelcomeTour]);
 
   const contributionGroups = useMemo(() => groupContributions(contributions), [contributions]);
 
@@ -238,7 +239,7 @@ function DashboardContent() {
         )}
 
         {/* Contribution History */}
-        <ContributionHistory contributions={contributions} loading={loading} error={error} />
+        <ContributionHistory contributions={contributions} loading={loading} error={error} onRetry={() => refetch()} />
           </main>
         </div>
       </MemberLayout>

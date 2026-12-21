@@ -45,12 +45,8 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Plus,
@@ -65,7 +61,6 @@ import {
   Download,
   Search,
   Filter,
-  MoreVertical,
   CheckCircle,
   XCircle,
   AlertCircle,
@@ -73,6 +68,8 @@ import {
   List,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { RowActions } from "@/components/ui/row-actions";
 
 interface YoutubeVideo {
   id: string;
@@ -138,6 +135,7 @@ function formatDuration(seconds: number): string {
 }
 
 function YouTubeManagementPageContent() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
@@ -282,7 +280,13 @@ function YouTubeManagementPageContent() {
   };
 
   const handleDelete = async (videoId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
+    const ok = await askConfirm({
+      title: `Delete "${title}"?`,
+      description: "The video is taken off the church pages. This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     clearMessages();
 
@@ -394,7 +398,13 @@ function YouTubeManagementPageContent() {
 
   const handleBulkDelete = async () => {
     if (selectedVideos.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedVideos.size} video(s)?`)) return;
+    const ok = await askConfirm({
+      title: `Delete ${selectedVideos.size} video(s)?`,
+      description: "They are taken off the church pages. This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     clearMessages();
 
@@ -430,6 +440,7 @@ function YouTubeManagementPageContent() {
 
   return (
     <AdminLayout>
+      <ConfirmDialog />
       <div className="space-y-6">
         {/* Header */}
         <div data-tour="youtube-header">
@@ -669,15 +680,7 @@ function YouTubeManagementPageContent() {
                           Preview
                         </Button>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="ghost">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
+                        <RowActions label={video.title}>
                             <DropdownMenuItem onClick={() => handleStartEdit(video)}>
                               <Pencil className="h-4 w-4 mr-2" />
                               Edit
@@ -700,8 +703,7 @@ function YouTubeManagementPageContent() {
                               <Trash2 className="h-4 w-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </RowActions>
                       </div>
                     </CardContent>
                   </Card>

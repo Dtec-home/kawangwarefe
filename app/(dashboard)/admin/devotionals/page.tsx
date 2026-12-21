@@ -35,12 +35,8 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Plus,
@@ -50,7 +46,6 @@ import {
   Eye,
   Search,
   Filter,
-  MoreVertical,
   CheckCircle,
   XCircle,
   BookOpen,
@@ -58,6 +53,8 @@ import {
   User,
 } from "lucide-react";
 import { format } from "date-fns";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { RowActions } from "@/components/ui/row-actions";
 
 interface Devotional {
   id: string;
@@ -80,6 +77,7 @@ interface DevotionalMutationResponse {
 }
 
 function DevotionalsManagementPageContent() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const [searchQuery, setSearchQuery] = useState("");
   const [publishedFilter, setPublishedFilter] = useState("all");
   const [featuredFilter, setFeaturedFilter] = useState("all");
@@ -251,7 +249,13 @@ function DevotionalsManagementPageContent() {
   };
 
   const handleDelete = async (devotionalId: string, title: string) => {
-    if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
+    const ok = await askConfirm({
+      title: `Delete "${title}"?`,
+      description: "This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     clearMessages();
 
@@ -343,7 +347,13 @@ function DevotionalsManagementPageContent() {
 
   const handleBulkDelete = async () => {
     if (selectedDevotionals.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedDevotionals.size} devotional(s)?`)) return;
+    const ok = await askConfirm({
+      title: `Delete ${selectedDevotionals.size} devotional(s)?`,
+      description: "This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
 
     clearMessages();
 
@@ -382,6 +392,7 @@ function DevotionalsManagementPageContent() {
 
   return (
     <AdminLayout>
+      <ConfirmDialog />
       <div className="space-y-6">
         {/* Header */}
         <div data-tour="devotionals-header">
@@ -615,15 +626,7 @@ function DevotionalsManagementPageContent() {
                           </div>
                         </div>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="ghost">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
+                        <RowActions label={devotional.title}>
                             <DropdownMenuItem
                               onClick={() => {
                                 setCurrentDevotional(devotional);
@@ -653,8 +656,7 @@ function DevotionalsManagementPageContent() {
                               <Trash2 className="h-4 w-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </RowActions>
                       </div>
                     </CardHeader>
                   </Card>

@@ -10,7 +10,7 @@ import { createTourConfig } from "../tour-configs";
 export const ADMIN_MESSAGING_DETAIL_TOUR_CONFIG = createTourConfig([
   {
     element: '[data-tour="campaign-detail-header"]',
-    title: "Campaign Results",
+    title: "Bulk SMS results",
     description:
       "This page is read-only — it shows what already happened after a send. There's no resend, cancel, or delete action here; it's purely for reviewing delivery.",
     side: "bottom",
@@ -19,7 +19,7 @@ export const ADMIN_MESSAGING_DETAIL_TOUR_CONFIG = createTourConfig([
     element: '[data-tour="campaign-detail-progress"]',
     title: "Sent, Failed & Total",
     description:
-      "This card refreshes automatically every few seconds while the campaign is in flight, so you can watch sent/failed counts update in real time.",
+      "This card refreshes automatically every few seconds while the bulk SMS is sending, so you can watch sent/failed counts update in real time.",
     side: "bottom",
   },
   {

@@ -22,7 +22,7 @@ vi.mock('@/components/ui/select', async () => {
   return {
     Select: ({ children, value, onValueChange, disabled }: Props) =>
       React.createElement('select', {
-        'aria-label': 'LCB purpose', value, disabled,
+        'aria-label': 'Local Church Budget purpose', value, disabled,
         onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onValueChange?.(e.target.value),
       }, children),
     SelectTrigger: () => null,
@@ -52,7 +52,7 @@ function settings(lcbId: string | null) {
   }
 }
 
-const picker = () => screen.getByRole('combobox', { name: 'LCB purpose' }) as HTMLSelectElement
+const picker = () => screen.getByRole('combobox', { name: 'Local Church Budget purpose' }) as HTMLSelectElement
 
 function choose(option: string) {
   const value = screen.getByRole('option', { name: option }).getAttribute('value')
@@ -67,17 +67,17 @@ describe('LcbPurposeCard', () => {
     state.result = settings(null)
   })
 
-  it('shows "No LCB block" when nothing is set and saving is disabled until a change', () => {
+  it('shows "No Local Church Budget block" when nothing is set and saving is disabled until a change', () => {
     render(<LcbPurposeCard canEdit />)
     expect(picker().value).toBe(NO_LCB)
-    expect(screen.getByRole('button', { name: 'Save LCB purpose' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save Local Church Budget purpose' })).toBeDisabled()
   })
 
   it('saves the chosen purpose', async () => {
     mockSetLcb.mockResolvedValue({ data: { setStatementLcbPurpose: { success: true, message: 'Cash statement settings saved.', settings: null } } })
     render(<LcbPurposeCard canEdit />)
     choose('Combined – LCB')
-    fireEvent.click(screen.getByRole('button', { name: 'Save LCB purpose' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Local Church Budget purpose' }))
     await waitFor(() => expect(mockSetLcb).toHaveBeenCalledWith({ variables: { purposeId: '7' } }))
     expect(toastMock.success).toHaveBeenCalledWith('Cash statement settings saved.')
   })
@@ -87,8 +87,8 @@ describe('LcbPurposeCard', () => {
     mockSetLcb.mockResolvedValue({ data: { setStatementLcbPurpose: { success: true, message: 'ok', settings: null } } })
     render(<LcbPurposeCard canEdit />)
     expect(picker().value).toBe('7')
-    choose('No LCB block')
-    fireEvent.click(screen.getByRole('button', { name: 'Save LCB purpose' }))
+    choose('No Local Church Budget block')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Local Church Budget purpose' }))
     await waitFor(() => expect(mockSetLcb).toHaveBeenCalledWith({ variables: { purposeId: null } }))
     expect(NO_LCB).toBe('none')
   })
@@ -97,14 +97,14 @@ describe('LcbPurposeCard', () => {
     mockSetLcb.mockResolvedValue({ data: { setStatementLcbPurpose: { success: false, message: 'Only the treasurer or an admin can change the cash statement settings.', settings: null } } })
     render(<LcbPurposeCard canEdit />)
     choose('Combined – CKC')
-    fireEvent.click(screen.getByRole('button', { name: 'Save LCB purpose' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Local Church Budget purpose' }))
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Only the treasurer or an admin can change the cash statement settings.'))
   })
 
   it('is read-only for staff who cannot change it', () => {
     render(<LcbPurposeCard canEdit={false} />)
     expect(picker()).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Save LCB purpose' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save Local Church Budget purpose' })).not.toBeInTheDocument()
     expect(screen.getByText('Only the treasurer or an admin can change this.')).toBeInTheDocument()
   })
 })

@@ -2,12 +2,12 @@ import type { HelpArticle } from "../types";
 
 export const ADMIN_MESSAGING_CAMPAIGN_DETAIL_ARTICLE: HelpArticle = {
   slug: "admin-messaging-campaign-detail",
-  title: "Reading a campaign's delivery results",
+  title: "Reading a bulk SMS's delivery results",
   category: "Communication",
   roles: ["admin"],
   relatedRoute: "/admin/messaging",
   relatedTourKey: "admin_messaging_detail_v1",
-  body: `Opening a campaign from the Messaging page's History tab takes you to its results page. This page is read-only — there's no resend, cancel, or delete action here, because by the time a campaign has recipients, sending has already started or finished.
+  body: `Opening a bulk SMS from the Messaging page's History tab takes you to its results page. This page is read-only — there's no resend, cancel, or delete action here, because by the time a campaign has recipients, sending has already started or finished.
 
 The Progress card shows sent count, failed count, and total recipients, and refreshes automatically every few seconds while the campaign is still in flight.
 

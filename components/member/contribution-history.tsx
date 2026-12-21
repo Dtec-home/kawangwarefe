@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Empty } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, statusToVariant } from "@/components/ui/status-badge";
+import { ErrorState } from "@/components/ui/error-state";
 
 export interface Contribution {
   id: string;
@@ -84,10 +85,13 @@ export function ContributionHistory({
   contributions,
   loading,
   error,
+  onRetry,
 }: {
   contributions: Contribution[];
   loading: boolean;
   error?: { message: string } | null;
+  /** "Try again" after a failed load. */
+  onRetry?: () => unknown;
 }) {
   const router = useRouter();
   const contributionGroups = React.useMemo(() => groupContributions(contributions), [contributions]);
@@ -119,9 +123,7 @@ export function ContributionHistory({
         )}
 
         {error && (
-          <div className="text-center py-8 text-destructive">
-            Error loading contributions: {error.message}
-          </div>
+          <ErrorState title="We couldn't load your giving" onRetry={onRetry} />
         )}
 
         {!loading && !error && contributions.length === 0 && (

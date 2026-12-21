@@ -34,6 +34,8 @@ import {
 } from "@/lib/graphql/fundraising/whatsapp";
 import { formatKes, formatNairobiDateTime } from "@/lib/receipts/format";
 import type { WhatsAppContributorList } from "@/lib/types/fundraising";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 export const PRIVACY_NOTE = "This list names every donor and their total. Share it only to the church group.";
 
@@ -89,7 +91,7 @@ export const WhatsAppShareTab: React.FC<CampaignTabProps> = ({ campaignId }) => 
 
   if (loading && !data) return <ShareSkeleton />;
   if (error && !data) {
-    return <p className="py-8 text-center text-destructive">Could not load the contributor list: {error.message}</p>;
+    return <ErrorState title="Could not load the contributor list" description={loadErrorMessage(error)} onRetry={() => refetch()} />;
   }
   if (!list) return null;
 

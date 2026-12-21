@@ -83,7 +83,9 @@ describe('UpdatesTab', () => {
 
   it('shows an error when the updates cannot load', async () => {
     renderTab([{ request: listRequest, error: new Error('Not allowed') }])
-    expect(await screen.findByText(/Could not load the updates: Not allowed/)).toBeInTheDocument()
+    expect(await screen.findByText('Could not load the updates')).toBeInTheDocument()
+    expect(screen.queryByText(/Not allowed/)).toBeNull() // a network failure's text is never shown (US-E1)
+    expect(screen.getByRole('button', { name: /Try again/ })).toBeInTheDocument()
   })
 
   it('renders the image and body paragraphs of an update', async () => {

@@ -32,6 +32,8 @@ import { formatEntryDate } from "@/lib/treasury/entry-dates";
 import type { CampaignStatus } from "@/lib/types/fundraising";
 
 import { CAMPAIGN_STATUS_LABELS, CampaignStatusBadge } from "./campaign-status-badge";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 const ALL = "all";
 export const NEW_CAMPAIGN_HREF = "/admin/campaigns/new";
@@ -71,7 +73,7 @@ export function CampaignList() {
     status: status === ALL ? null : (status as CampaignStatus),
     search: search || null,
   };
-  const { data, loading, error } = useQuery<CampaignsData, CampaignsVars>(GET_CAMPAIGNS, {
+  const { data, loading, error, refetch } = useQuery<CampaignsData, CampaignsVars>(GET_CAMPAIGNS, {
     variables,
     fetchPolicy: "cache-and-network",
   });
@@ -141,7 +143,7 @@ export function CampaignList() {
           )}
 
           {error && !data && (
-            <p className="py-8 text-center text-destructive">Could not load campaigns: {error.message}</p>
+            <ErrorState title="Could not load campaigns" description={loadErrorMessage(error)} onRetry={() => refetch()} />
           )}
 
           {data && campaigns.length === 0 &&

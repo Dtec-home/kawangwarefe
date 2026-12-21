@@ -37,6 +37,8 @@ import {
   receiptHref,
 } from "@/lib/receipts/format";
 import { nairobiToday } from "@/lib/treasury/entry-dates";
+import { ErrorState } from "@/components/ui/error-state";
+import { loadErrorMessage } from "@/lib/errors/load-error";
 
 export const RECEIPTS_PAGE_SIZE = 50;
 const ALL = "all";
@@ -225,7 +227,7 @@ export function ReceiptRegister() {
           )}
 
           {error && !data && (
-            <p className="py-8 text-center text-destructive">Could not load receipts: {error.message}</p>
+            <ErrorState title="Could not load receipts" description={loadErrorMessage(error)} onRetry={() => refetch()} />
           )}
 
           {data && receipts.length === 0 && (

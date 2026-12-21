@@ -13,7 +13,7 @@ import { createTourConfig } from "../tour-configs";
 export const ADMIN_C2B_TRANSACTIONS_TOUR_CONFIG = createTourConfig([
   {
     element: '[data-tour="c2b-header"]',
-    title: "C2B Transactions",
+    title: "M-Pesa payments",
     description:
       "M-Pesa Pay Bill payments — where someone paid using the paybill/till reference directly, rather than through the app's contribution flow — appear here.",
     side: "bottom",

@@ -61,6 +61,8 @@ import {
   type LeaderProfile,
   type LeaderProfileDraft,
 } from "@/components/category-admins/leader-profile";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface Category {
   id: string;
@@ -124,6 +126,7 @@ interface RemoveCategoryAdminResult {
 }
 
 function CategoryAdminsPageContent() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedMember, setSelectedMember] = useState<string>("");
   const [assignCategory, setAssignCategory] = useState<string>("");
@@ -219,14 +222,19 @@ function CategoryAdminsPageContent() {
     });
   };
 
-  const handleRemoveAdmin = (categoryAdminId: string) => {
-    if (confirm("Are you sure you want to remove this department admin role?")) {
-      removeAdmin({
-        variables: {
-          categoryAdminId,
-        },
-      });
-    }
+  const handleRemoveAdmin = async (categoryAdminId: string) => {
+    const ok = await askConfirm({
+      title: "Remove this department admin role?",
+      description: "They lose access to this department's admin pages. You can add them again later.",
+      confirmText: "Remove",
+      destructive: true,
+    });
+    if (!ok) return;
+    removeAdmin({
+      variables: {
+        categoryAdminId,
+      },
+    });
   };
 
   // Group admins by category for display
@@ -247,6 +255,7 @@ function CategoryAdminsPageContent() {
 
   return (
     <AdminLayout>
+      <ConfirmDialog />
       <div className="space-y-6">
         {/* Page Header */}
         <div data-tour="category-admins-header">
@@ -451,9 +460,7 @@ function CategoryAdminsPageContent() {
             )}
 
             {error && (
-              <div className="text-center py-8 text-destructive">
-                Error loading department admins: {error.message}
-              </div>
+              <ErrorState title="We couldn't load this page" onRetry={() => refetch()} />
             )}
 
             {!loading && !error && categoryAdmins.length === 0 && (

@@ -130,7 +130,7 @@ describe('C2BTransactionsPage', () => {
 
   it('renders the heading', () => {
     render(<C2BTransactionsPage />)
-    expect(screen.getByText('C2B Transactions')).toBeInTheDocument()
+    expect(screen.getByText('M-Pesa payments')).toBeInTheDocument()
   })
 
   it('renders stats cards with data', () => {

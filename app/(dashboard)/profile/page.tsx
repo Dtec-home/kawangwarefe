@@ -373,6 +373,7 @@ function ProfileContent() {
         <CardContent className="space-y-6">
           <div data-tour="profile-avatar" className="flex items-center gap-4">
             <div
+              role="img"
               aria-label="Profile picture"
               className="w-20 h-20 rounded-full overflow-hidden bg-muted flex items-center justify-center"
             >

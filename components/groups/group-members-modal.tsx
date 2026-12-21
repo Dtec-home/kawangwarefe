@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { GET_GROUP_MEMBERS } from "@/lib/graphql/group-members";
 import { REMOVE_MEMBER_FROM_GROUP } from "@/lib/graphql/group-management";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 interface GroupMember {
   id: string;
@@ -37,6 +38,7 @@ interface GroupMembersModalProps {
 }
 
 export function GroupMembersModal({ open, onOpenChange, groupId, groupName }: Readonly<GroupMembersModalProps>) {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const [actionMessage, setActionMessage] = useState<string>("");
   const [actionError, setActionError] = useState<string>("");
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
@@ -54,7 +56,12 @@ export function GroupMembersModal({ open, onOpenChange, groupId, groupName }: Re
     setActionMessage("");
     setActionError("");
 
-    const confirmed = globalThis.confirm(`Remove ${member.fullName} from ${groupName}?`);
+    const confirmed = await askConfirm({
+      title: `Remove ${member.fullName} from ${groupName}?`,
+      description: "They stay a member of the church; only this group changes.",
+      confirmText: "Remove",
+      destructive: true,
+    });
     if (!confirmed) return;
 
     setRemovingMemberId(member.id);
@@ -81,6 +88,7 @@ export function GroupMembersModal({ open, onOpenChange, groupId, groupName }: Re
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      <ConfirmDialog />
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Members in {groupName}</DialogTitle>

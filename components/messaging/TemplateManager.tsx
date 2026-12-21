@@ -29,6 +29,7 @@ import {
   UPDATE_MESSAGE_TEMPLATE,
   DELETE_MESSAGE_TEMPLATE,
 } from "@/lib/graphql/messaging-mutations";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 interface Template {
   id: string;
@@ -38,6 +39,7 @@ interface Template {
 }
 
 export function TemplateManager() {
+  const { confirm: askConfirm, ConfirmDialog } = useConfirmDialog();
   const { data, refetch } = useQuery<{ messageTemplates: Template[] }>(
     GET_MESSAGE_TEMPLATES
   );
@@ -100,7 +102,13 @@ export function TemplateManager() {
   };
 
   const handleDelete = async (t: Template) => {
-    if (!confirm(`Delete template "${t.name}"?`)) return;
+    const ok = await askConfirm({
+      title: `Delete the template "${t.name}"?`,
+      description: "This cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       const { data: d } = await deleteTpl({ variables: { templateId: t.id } });
       const res = d?.deleteMessageTemplate;
@@ -147,6 +155,7 @@ export function TemplateManager() {
 
   return (
     <div className="space-y-4">
+      <ConfirmDialog />
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{templates.length} template(s)</p>
         <Button size="sm" onClick={openCreate}>
@@ -163,7 +172,7 @@ export function TemplateManager() {
         <Empty
           icon={FileText}
           title="No templates yet"
-          description="Create a reusable message template to speed up campaigns."
+          description="Create a reusable message template to speed up bulk SMS."
           action={
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-4 w-4 mr-1" /> New Template
