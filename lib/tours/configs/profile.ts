@@ -26,7 +26,7 @@ export const PROFILE_TOUR_CONFIG = createTourConfig([
     element: '[data-tour="profile-totals"]',
     title: "Contribution Totals",
     description:
-      "See your completed giving broken down by department, purpose, and group.",
+      "Open My totals to see your completed giving broken down by department, purpose, and group.",
   },
   {
     element: '[data-tour="profile-department"]',

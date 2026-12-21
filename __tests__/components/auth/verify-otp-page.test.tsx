@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import VerifyOtpPage from '@/app/(auth)/verify-otp/page'
 
 const mockPush = vi.fn()
@@ -20,6 +20,9 @@ const { mockToastError, mockToastSuccess } = vi.hoisted(() => ({
   mockToastSuccess: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuccess } }))
+
+const { mockRequestOtp } = vi.hoisted(() => ({ mockRequestOtp: vi.fn() }))
+vi.mock('@apollo/client/react', () => ({ useMutation: () => [mockRequestOtp, { loading: false }] }))
 
 function renderPage() { return render(<VerifyOtpPage />) }
 
@@ -38,7 +41,7 @@ describe('VerifyOtpPage', () => {
 
   it('renders the phone number in the description', () => {
     renderPage()
-    expect(screen.getByText('254798765432')).toBeInTheDocument()
+    expect(screen.getByText('+254 798 765 432')).toBeInTheDocument()
   })
 
   it('renders a submit button', () => {
@@ -58,9 +61,31 @@ describe('VerifyOtpPage', () => {
     expect(screen.getByRole('button', { name: /back to login/i })).toBeInTheDocument()
   })
 
-  it('renders resend OTP link', () => {
+  it('offers a new code after a 60 second wait, without leaving the page (S7)', () => {
+    vi.useFakeTimers()
+    try {
+      renderPage()
+      const resend = screen.getByRole('button', { name: /send a new code in 1:00|send a new code in 0:60/i })
+      expect(resend).toBeDisabled()
+      for (let i = 0; i < 60; i++) act(() => { vi.advanceTimersByTime(1000) })
+      const ready = screen.getByRole('button', { name: "Didn't get it? Send a new code" })
+      expect(ready).toBeEnabled()
+      mockRequestOtp.mockResolvedValue({ data: { requestOtp: { success: true } } })
+      fireEvent.click(ready)
+      expect(mockRequestOtp).toHaveBeenCalledWith({ variables: { phoneNumber: '254798765432', channel: 'sms' } })
+      expect(mockPush).not.toHaveBeenCalledWith('/login')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the code the phone fills into the first box is spread over all six and sent (S7, Android autofill)', async () => {
+    mockLogin.mockResolvedValue({ success: true, message: 'OK' })
     renderPage()
-    expect(screen.getByText(/didn.*t receive|request new otp/i)).toBeInTheDocument()
+    const first = screen.getByLabelText('Digit 1 of 6')
+    expect(first).toHaveAttribute('autocomplete', 'one-time-code')
+    fireEvent.change(first, { target: { value: '482913' } })
+    await waitFor(() => expect(mockLogin).toHaveBeenCalledWith('254798765432', null, '482913'))
   })
 
   it('calls login with phone and OTP when last digit is entered', async () => {

@@ -125,7 +125,7 @@ describe('ReceiptPage', () => {
   it('prints with window.print and hides app chrome at both print sizes (RC-8)', () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
     render(<ReceiptPage />)
-    fireEvent.click(screen.getByRole('button', { name: /^Print$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Download or print$/ }))
     expect(printSpy).toHaveBeenCalled()
 
     // Default is the 80 mm thermal roll the church uses day to day

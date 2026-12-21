@@ -8,15 +8,17 @@
  * (the giver's proof of the gift), and shows everything for the giver.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
+
+const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }))
 
 let mockSearchParams = new URLSearchParams('id=123')
 let mockQueryData: Record<string, unknown> | null = null
 let mockAuthenticated = false
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useSearchParams: () => mockSearchParams,
 }))
 vi.mock('@apollo/client/react', () => ({
@@ -201,8 +203,11 @@ describe('ConfirmationPage — checkout-id mode with several contributions', () 
     expect(document.body.textContent).not.toContain('254')
   })
 
-  it('keeps the checkout reference visible', () => {
-    expect(screen.getByText('ws_CO_123')).toBeInTheDocument()
+  it('shows no internal reference, and View receipt is the main action (S7)', () => {
+    expect(screen.queryByText('ws_CO_123')).not.toBeInTheDocument()
+    expect(screen.queryByText('Checkout Reference')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /view receipt/i }))
+    expect(mockPush).toHaveBeenCalledWith('/receipts/20260901-0009')
   })
 })
 

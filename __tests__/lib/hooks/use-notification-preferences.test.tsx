@@ -1,20 +1,25 @@
 /**
  * Notification preferences hook + Zod schema tests (Wave 1 / member parity).
  *
- * Persistence is localStorage-only: no member-preferences mutation exists in
- * lib/graphql/ (verified), so the hook is the single source of truth and these
- * tests exercise its load/save/default behaviour directly.
+ * UI_REVAMP S7: saved on the server with the account; this phone keeps a
+ * copy, which is the only store when the server has no preferences yet.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { renderHook, act, waitFor } from '@testing-library/react'
+import React from 'react'
+import { MockedProvider, type MockedResponse } from '@apollo/client/testing/react'
 
 import {
   notificationPreferencesSchema,
   defaultNotificationPreferences,
   NOTIFICATION_PREFERENCES_STORAGE_KEY,
 } from '@/lib/notifications/notification-preferences-schema'
-import { useNotificationPreferences } from '@/lib/hooks/use-notification-preferences'
+import {
+  useNotificationPreferences,
+  MY_NOTIFICATION_PREFERENCES,
+  UPDATE_MY_NOTIFICATION_PREFERENCES,
+} from '@/lib/hooks/use-notification-preferences'
 
 describe('notificationPreferencesSchema', () => {
   it('given an empty object, when parsed, then defaults every channel to true', () => {
@@ -40,57 +45,65 @@ describe('notificationPreferencesSchema', () => {
   })
 })
 
-describe('useNotificationPreferences', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-    vi.restoreAllMocks()
-  })
+const ALL_ON = { announcements: true, events: true, devotionals: true, contributionReminders: true }
 
-  it('given no stored prefs, when loaded, then defaults are all true', () => {
-    const { result } = renderHook(() => useNotificationPreferences())
-    expect(result.current.preferences).toEqual(defaultNotificationPreferences)
-  })
+function wrapper(mocks: MockedResponse[]) {
+  function Wrapper({ children }: { children: React.ReactNode }) {
+    return <MockedProvider mocks={mocks}>{children}</MockedProvider>
+  }
+  return Wrapper
+}
 
-  it('given prefs saved, when reloaded, then persisted values are returned', () => {
-    const { result, unmount } = renderHook(() => useNotificationPreferences())
+const serverHas = (value: typeof ALL_ON): MockedResponse => ({
+  request: { query: MY_NOTIFICATION_PREFERENCES },
+  result: { data: { myNotificationPreferences: value } },
+  maxUsageCount: 5,
+})
 
-    act(() => {
-      result.current.save({
-        announcements: false,
-        events: true,
-        devotionals: false,
-        contributionReminders: true,
-      })
+describe('useNotificationPreferences (S7, on the server)', () => {
+  beforeEach(() => window.localStorage.clear())
+
+  it("shows the account's saved choice, not this phone's copy", async () => {
+    window.localStorage.setItem(NOTIFICATION_PREFERENCES_STORAGE_KEY, JSON.stringify(ALL_ON))
+    const { result } = renderHook(() => useNotificationPreferences(), {
+      wrapper: wrapper([serverHas({ ...ALL_ON, events: false })]),
     })
-    unmount()
-
-    // Fresh mount reads from localStorage.
-    const { result: reloaded } = renderHook(() => useNotificationPreferences())
-    expect(reloaded.current.preferences.announcements).toBe(false)
-    expect(reloaded.current.preferences.devotionals).toBe(false)
-    expect(reloaded.current.preferences.events).toBe(true)
+    await waitFor(() => expect(result.current.onServer).toBe(true))
+    expect(result.current.preferences.events).toBe(false)
   })
 
-  it('given corrupt stored JSON, when loaded, then falls back to defaults', () => {
-    window.localStorage.setItem(
-      NOTIFICATION_PREFERENCES_STORAGE_KEY,
-      '{ not valid json'
-    )
-    const { result } = renderHook(() => useNotificationPreferences())
-    expect(result.current.preferences).toEqual(defaultNotificationPreferences)
-  })
-
-  it('given save is called, when invoked, then the new prefs are written to localStorage', () => {
-    const { result } = renderHook(() => useNotificationPreferences())
-    act(() => {
-      result.current.save({
-        ...defaultNotificationPreferences,
-        contributionReminders: false,
-      })
+  it('saves to the account and keeps a copy on this phone', async () => {
+    const next = { ...ALL_ON, devotionals: false }
+    const { result } = renderHook(() => useNotificationPreferences(), {
+      wrapper: wrapper([
+        serverHas(ALL_ON),
+        { request: { query: UPDATE_MY_NOTIFICATION_PREFERENCES, variables: { input: next } },
+          result: { data: { updateMyNotificationPreferences: next } } },
+        serverHas(next),
+      ]),
     })
-    const raw = window.localStorage.getItem(
-      NOTIFICATION_PREFERENCES_STORAGE_KEY
-    )
-    expect(JSON.parse(raw!).contributionReminders).toBe(false)
+    await waitFor(() => expect(result.current.onServer).toBe(true))
+    let where = ''
+    await act(async () => { where = await result.current.save(next) })
+    expect(where).toBe('account')
+    expect(JSON.parse(window.localStorage.getItem(NOTIFICATION_PREFERENCES_STORAGE_KEY)!)).toEqual(next)
+  })
+
+  it('without preferences on the server (older backend), keeps them on this phone as before', async () => {
+    const { result } = renderHook(() => useNotificationPreferences(), {
+      wrapper: wrapper([{ request: { query: MY_NOTIFICATION_PREFERENCES }, error: new Error('Cannot query field') }]),
+    })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.preferences).toEqual(defaultNotificationPreferences)
+    let where = ''
+    await act(async () => { where = await result.current.save({ ...ALL_ON, announcements: false }) })
+    expect(where).toBe('phone')
+    expect(JSON.parse(window.localStorage.getItem(NOTIFICATION_PREFERENCES_STORAGE_KEY)!).announcements).toBe(false)
+  })
+
+  it('corrupt stored JSON falls back to defaults until the server answers', () => {
+    window.localStorage.setItem(NOTIFICATION_PREFERENCES_STORAGE_KEY, '{not json')
+    const { result } = renderHook(() => useNotificationPreferences(), { wrapper: wrapper([]) })
+    expect(result.current.preferences).toEqual(defaultNotificationPreferences)
   })
 })

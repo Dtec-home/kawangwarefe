@@ -6,6 +6,7 @@
 
 "use client";
 
+import { GiveAgain, QuickAmounts } from "@/components/forms/give-shortcuts";
 import { useState, useMemo, useEffect, useRef, Fragment, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -554,11 +555,16 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
                 />
               </div>
 
-              {/* F5.2 — bounded scroll using clamp + dvh so landscape mobile keeps headroom */}
-              <div
-                data-tour="contribution-categories"
-                className="space-y-2 max-h-[clamp(180px,40dvh,420px)] overflow-y-auto overflow-x-hidden -mx-1 px-1 pb-1"
-              >
+              {/* S7 (US-E9): one tap fills the form with the member's last gift. */}
+              {authUser && phoneNumber && !contributions.some((c) => c.categoryId || c.amount) && (
+                <GiveAgain
+                  phoneNumber={`254${phoneNumber}`}
+                  onUse={(lines) => setValue("contributions", lines, { shouldValidate: true })}
+                />
+              )}
+
+              {/* S7: the page scrolls, not a box inside it (no nested scroll on a phone). */}
+              <div data-tour="contribution-categories" className="space-y-2">
                 <div
                   data-tour="contribution-multi-department-hint"
                   className="flex items-center gap-1.5"
@@ -602,6 +608,14 @@ function ContributionFormInner({ onSuccess }: ContributionFormProps) {
                       : undefined
                   }
                 />
+                {contributions.length === 1 && (
+                  <QuickAmounts
+                    value={contributions[0]?.amount ?? ""}
+                    onPick={(amount) =>
+                      setValue("contributions", [{ ...contributions[0], amount }], { shouldValidate: true })
+                    }
+                  />
+                )}
                 {/* family-giving: a children's purpose is shared between the giver's children (ADR-0026) */}
                 {authUser && (
                   <LineChildSplits

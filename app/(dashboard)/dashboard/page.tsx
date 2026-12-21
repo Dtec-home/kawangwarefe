@@ -154,11 +154,12 @@ function DashboardContent() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="default" onClick={() => router.push("/profile#contribution-totals")}>
-                  View Totals
-                </Button>
-                <Button variant="outline" onClick={() => router.push("/contribute")}>
+                {/* S7: giving is the main thing a member does here. */}
+                <Button variant="default" onClick={() => router.push("/contribute")}>
                   Give Now
+                </Button>
+                <Button variant="outline" onClick={() => router.push("/profile#contribution-totals")}>
+                  View Totals
                 </Button>
                 {isRecorder && (
                   <Button variant="outline" onClick={() => router.push("/record")}>

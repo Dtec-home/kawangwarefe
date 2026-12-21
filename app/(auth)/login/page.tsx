@@ -86,7 +86,7 @@ function LoginContent() {
 
         // For development - show OTP in toast
         if (resp.otpCode) {
-          toast.success(`OTP Code: ${resp.otpCode}`, {
+          toast.success(`Code: ${resp.otpCode}`, {
             duration: 10000,
           });
         }
@@ -98,14 +98,14 @@ function LoginContent() {
           : `/verify-otp?email=${encodeURIComponent(email)}${redirectParam}`;
         router.push(verifyUrl);
       } else {
-        toast.error(resp?.message || "Failed to request OTP");
+        toast.error(resp?.message || "We couldn't send the code. Please try again.");
       }
     } catch (error) {
       console.error("OTP request error:", error);
       if (error instanceof Error && error.message) {
         toast.error(error.message);
       } else {
-        toast.error("Failed to send OTP. Please try again.");
+        toast.error("We couldn't send the code. Please try again.");
       }
     } finally {
       setIsSubmitting(false);
@@ -249,7 +249,7 @@ function LoginContent() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Sending OTP...
+                      Sending the code...
                     </>
                   ) : (
                     "Send Verification Code"

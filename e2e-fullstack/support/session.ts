@@ -28,7 +28,7 @@ export async function signInThroughUi(page: Page, backend: Backend, phone: strin
     await page.waitForURL(/verify-otp/, { timeout: 15_000 });
   }).toPass({ timeout: 90_000 });
   const code = await backend.latestCode(phone, before);
-  const boxes = page.locator('input[inputmode="numeric"][maxlength="1"]');
+  const boxes = page.getByRole("textbox", { name: /^Digit \d of 6$/ });
   // The first box takes focus once the page is ready to accept the code.
   await expect(boxes.first()).toBeFocused({ timeout: 30_000 }).catch(() => undefined);
   await expect(async () => {
