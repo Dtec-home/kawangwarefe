@@ -12,7 +12,7 @@ export const PROFILE_NOTIFICATIONS_TOUR_CONFIG = createTourConfig([
     element: '[data-tour="notifications-header"]',
     title: "Notification Preferences",
     description:
-      "Choose which updates you want to receive. These preferences are saved on this device.",
+      "Choose which updates you want to receive. Your choices are saved with your account, so they follow you to any phone.",
   },
   {
     element: '[data-tour="notifications-channels"]',

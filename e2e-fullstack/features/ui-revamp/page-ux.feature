@@ -35,3 +35,13 @@ Feature: Pages behave the same way everywhere (UI revamp S5, both looks)
   Scenario: The most used pages have no serious accessibility problems
     Given I am signed in as the admin
     Then an accessibility scan finds nothing serious on the most used pages
+
+  Scenario: What members open on a phone has no serious accessibility problems
+    Given I am signed in as the member
+    And I use a phone
+    Then an accessibility scan finds nothing serious on the member pages
+
+  Scenario: What admins open on a phone has no serious accessibility problems
+    Given I am signed in as the admin
+    And I use a phone
+    Then an accessibility scan finds nothing serious on the admin pages

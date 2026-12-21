@@ -9,7 +9,7 @@ export const ADMIN_ASSIGNING_RECORDER_ROLE_ARTICLE: HelpArticle = {
   body: `The Recorder role lets deacons, clerks and other helpers record cash and envelope giving and issue receipts — without giving them treasurer, admin or pastor rights.
 
 **Assigning it (admins and pastors)**
-1. Make sure the person is a registered member whose phone can receive the login code (OTP).
+1. Make sure the person is a registered member whose phone can receive the sign-in code by SMS.
 2. On Admin → Members, find them and open Roles (the shield icon).
 3. Tick "recorder" ("Can record cash/envelope giving only"). The change takes effect straight away.
 To remove it, untick the role the same way. Assigning and removing roles is audit-logged.

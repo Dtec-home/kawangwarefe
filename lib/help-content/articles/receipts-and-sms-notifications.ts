@@ -23,6 +23,9 @@ Thank you [First name]! KES 1,500 for Tithe KES 1,000, Combined Offering - LCB K
 \`\`\`
 It names each department (with the purpose, if any) and its amount, so a payment split across departments or purposes shows each part. The M-Pesa code is not repeated: you already have it in the M-Pesa message. When the text would be longer than one SMS, the church name and the date are left out first, then department names are shortened or summed up as "+N more".
 
+**Seeing and sharing a receipt**
+After an M-Pesa payment, press "View receipt" on the confirmation screen. Your giving history also has a "View receipt" link on every completed gift. On the receipt, "Share" opens your phone's share options (or copies the link), and "Download or print" lets you save it as a PDF or print it.
+
 **Corrections**
 Receipts are never edited. If a gift was recorded wrongly, the treasurer voids the receipt (it keeps its number but no longer counts) and the gift is recorded again with a new receipt.
 

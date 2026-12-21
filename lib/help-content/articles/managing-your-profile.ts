@@ -11,7 +11,7 @@ Photo: upload a PNG or JPEG from your device, or use "Take photo" to capture one
 
 Department & groups: pick your department from the dropdown, then choose from the groups available to that department. Changing your department clears your current group selections so you re-pick from the newly available list — remember to press "Save changes" afterwards.
 
-Contribution totals: the "My Contribution Breakdown" card shows your completed giving totals, broken down by department, by purpose, and by group.
+Two tabs: "My details" holds your photo, department and groups; "My totals" shows your completed giving totals, broken down by department, by purpose, and by group.
 
 Quick links: use the "Manage family" and "Notifications" buttons to jump straight to those settings.
 
