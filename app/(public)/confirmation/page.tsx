@@ -18,7 +18,7 @@ import { GET_CONTRIBUTION } from "@/lib/graphql/queries";
 import { GET_CONTRIBUTIONS_BY_CHECKOUT_ID, CHECK_PAYMENT_STATUS } from "@/lib/graphql/payment-status-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Clock, XCircle, ArrowLeft, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, ArrowLeft, RefreshCw, ReceiptText } from "lucide-react";
 import { LoginButton } from "@/components/auth/login-button";
 import { useAuth } from "@/lib/auth/auth-context";
 import { MemberLayout } from "@/components/layouts/member-layout";
@@ -180,9 +180,6 @@ function SingleContributionConfirmation({
         {hasText(mpesaReceiptNumber) && (
           <DetailRow label="M-Pesa Receipt" value={<span className="font-mono">{mpesaReceiptNumber}</span>} wide />
         )}
-        {checkoutRequestId && (
-          <DetailRow label="Checkout Reference" value={<span className="font-mono text-xs">{checkoutRequestId}</span>} wide />
-        )}
       </DetailsCard>
 
       {contribution.status === "pending" && <PendingStepsCard />}
@@ -192,6 +189,7 @@ function SingleContributionConfirmation({
         isCompleted={contribution.status === "completed"}
         onRefetch={refetch}
         checkoutRequestId={checkoutRequestId}
+        receiptNumber={contribution.receiptNumber}
       />
     </ConfirmationLayout>
   );
@@ -262,7 +260,6 @@ function MultiContributionConfirmation({ checkoutRequestId }: { checkoutRequestI
         {hasText(mpesaReceiptNumber) && (
           <DetailRow label="M-Pesa Receipt" value={<span className="font-mono">{mpesaReceiptNumber}</span>} wide />
         )}
-        <DetailRow label="Checkout Reference" value={<span className="font-mono text-xs">{checkoutRequestId}</span>} wide />
 
         {/* Per-category / per-purpose breakdown */}
         {contributions.length > 0 && (() => {
@@ -299,6 +296,7 @@ function MultiContributionConfirmation({ checkoutRequestId }: { checkoutRequestI
         isCompleted={overallStatus === "completed"}
         onRefetch={refetch}
         checkoutRequestId={checkoutRequestId}
+        receiptNumber={contributions.map((c) => c.receiptNumber).find(hasText)}
       />
     </ConfirmationLayout>
   );
@@ -497,11 +495,14 @@ function ActionButtons({
   isCompleted,
   onRefetch,
   checkoutRequestId,
+  receiptNumber,
 }: {
   isPending: boolean;
   isCompleted: boolean;
   onRefetch: () => void;
   checkoutRequestId?: string;
+  /** S7: once issued, "View receipt" is the main action. */
+  receiptNumber?: string | null;
 }) {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
@@ -529,6 +530,12 @@ function ActionButtons({
 
   return (
     <div className="flex flex-col gap-4">
+      {isCompleted && receiptNumber && (
+        <Button className="w-full" size="lg" onClick={() => router.push(`/receipts/${encodeURIComponent(receiptNumber)}`)}>
+          <ReceiptText className="h-4 w-4 mr-2" />
+          View receipt
+        </Button>
+      )}
       <div className="flex flex-col sm:flex-row gap-3">
         {isPending && (
           <Button onClick={handleCheckStatus} variant="outline" className="flex-1" disabled={checking}>
@@ -536,7 +543,11 @@ function ActionButtons({
             {checking ? "Checking M-Pesa..." : "Check Status"}
           </Button>
         )}
-        <Button onClick={() => router.push("/contribute")} className="flex-1">
+        <Button
+          onClick={() => router.push("/contribute")}
+          className="flex-1"
+          variant={isCompleted && receiptNumber ? "outline" : "default"}
+        >
           Make Another Contribution
         </Button>
       </div>

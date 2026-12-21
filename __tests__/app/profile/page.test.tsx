@@ -61,8 +61,9 @@ vi.mock('@apollo/client/react', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/profile',
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('next/image', () => ({

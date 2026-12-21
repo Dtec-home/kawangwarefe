@@ -11,8 +11,9 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
-import { ArrowLeft, Ban, Printer, ReceiptText } from "lucide-react";
+import { ArrowLeft, Ban, Printer, ReceiptText, Share2 } from "lucide-react";
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { shareReceipt } from "@/lib/receipts/share";
 import { AdminLayout } from "@/components/layouts/admin-layout";
 import { MemberLayout } from "@/components/layouts/member-layout";
 import {
@@ -86,9 +87,14 @@ function ReceiptDetail() {
                   Void
                 </Button>
               )}
+              {/* S7: share the receipt, or save it (the print dialog's "Save as PDF"). */}
+              <Button variant="outline" size="sm" onClick={() => shareReceipt(receipt.number)}>
+                <Share2 className="h-4 w-4 mr-2" />
+                Share
+              </Button>
               <Button size="sm" onClick={() => window.print()}>
                 <Printer className="h-4 w-4 mr-2" />
-                Print
+                Download or print
               </Button>
             </div>
           )}

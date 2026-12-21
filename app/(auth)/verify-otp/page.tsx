@@ -16,6 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft } from "lucide-react";
+import { useMutation } from "@apollo/client/react";
+import { REQUEST_OTP } from "@/lib/graphql/auth-mutations";
+
+import { RESEND_SECONDS, formatKenyanPhone } from "@/lib/auth/phone-format";
 
 function VerifyOtpContent() {
   const router = useRouter();
@@ -29,6 +33,38 @@ function VerifyOtpContent() {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // S7 (US-E10): a new code is sent from here, without retyping the number.
+  const [requestOtp, { loading: resending }] = useMutation<{
+    requestOtp?: { success: boolean; message?: string; otpCode?: string | null };
+  }>(REQUEST_OTP);
+  const [waitSeconds, setWaitSeconds] = useState(RESEND_SECONDS);
+  useEffect(() => {
+    if (waitSeconds <= 0) return;
+    const timer = setTimeout(() => setWaitSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [waitSeconds]);
+
+  const sendNewCode = async () => {
+    try {
+      const { data } = await requestOtp({
+        variables: phoneNumber
+          ? { phoneNumber, channel: "sms" }
+          : { email, channel: "email" },
+      });
+      const resp = data?.requestOtp;
+      if (resp?.success) {
+        toast.success(phoneNumber ? `A new code is on its way to ${formatKenyanPhone(phoneNumber)}.` : "A new code is on its way.");
+        if (resp.otpCode) toast.success(`Code: ${resp.otpCode}`, { duration: 10000 });
+        setOtp(["", "", "", "", "", ""]);
+        inputRefs.current[0]?.focus?.();
+        setWaitSeconds(RESEND_SECONDS);
+      } else {
+        toast.error(resp?.message || "We couldn't send a new code. Please try again.");
+      }
+    } catch {
+      toast.error("We couldn't send a new code. Check your connection and try again.");
+    }
+  };
 
   useEffect(() => {
     // Redirect if neither phone nor email is provided
@@ -45,6 +81,16 @@ function VerifyOtpContent() {
   }, []);
 
   const handleChange = (index: number, value: string) => {
+    // The phone may fill the whole code into one box (Android SMS autofill, US-E10).
+    const digits = value.replace(/\D/g, "");
+    if (digits.length > 1) {
+      const filled = [...otp];
+      digits.slice(0, 6 - index).split("").forEach((d, i) => { filled[index + i] = d; });
+      setOtp(filled);
+      inputRefs.current[Math.min(index + digits.length, 5)]?.focus?.();
+      if (filled.every((d) => d !== "")) handleSubmit(filled.join(""));
+      return;
+    }
     // Only allow digits
     if (value && !/^\d$/.test(value)) {
       return;
@@ -157,7 +203,7 @@ function VerifyOtpContent() {
             <CardTitle className="text-2xl">Verify Your Identity</CardTitle>
             <CardDescription>
               Enter the 6-digit code sent to{" "}
-              <span className="font-semibold">{phoneNumber || email}</span>
+              <span className="font-semibold">{phoneNumber ? formatKenyanPhone(phoneNumber) : email}</span>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -179,7 +225,9 @@ function VerifyOtpContent() {
                       }}
                       type="text"
                       inputMode="numeric"
-                      maxLength={1}
+                      autoComplete={index === 0 ? "one-time-code" : "off"}
+                      aria-label={`Digit ${index + 1} of 6`}
+                      maxLength={index === 0 ? 6 : 1}
                       value={digit}
                       onChange={(e) => handleChange(index, e.currentTarget.value)}
                       onKeyDown={(e) => handleKeyDown(index, e)}
@@ -212,12 +260,22 @@ function VerifyOtpContent() {
             <div className="mt-6 text-center">
               <Button
                 variant="link"
-                onClick={() => router.push("/login")}
-                disabled={isSubmitting}
+                onClick={sendNewCode}
+                disabled={isSubmitting || resending || waitSeconds > 0}
                 className="text-sm text-muted-foreground"
               >
-                Didn&apos;t receive code? Request new OTP
+                {waitSeconds > 0
+                  ? `Didn't get it? Send a new code in 0:${String(waitSeconds).padStart(2, "0")}`
+                  : resending
+                    ? "Sending a new code..."
+                    : "Didn't get it? Send a new code"}
               </Button>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Wrong number?{" "}
+                <button type="button" className="underline" onClick={() => router.push("/login")}>
+                  Change it
+                </button>
+              </p>
             </div>
           </CardContent>
         </Card>

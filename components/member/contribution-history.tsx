@@ -15,6 +15,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Empty } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, statusToVariant } from "@/components/ui/status-badge";
+import Link from "next/link";
+
+/** S7: the status in plain words, as the member would say it. */
+export function giftStatusLabel(status: string): string {
+  switch (status.toLowerCase()) {
+    case "completed":
+      return "Received";
+    case "pending":
+      return "Waiting for M-Pesa";
+    case "failed":
+      return "Not paid";
+    case "cancelled":
+      return "Cancelled";
+    default:
+      return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+}
+
+/** The church receipt of a gift (one payment may hold several lines; they share it or each has one). */
+function receiptOf(group: { contributions: { receiptNumber?: string | null }[] }): string | null {
+  return group.contributions.map((c) => c.receiptNumber).find((n): n is string => !!n) ?? null;
+}
+
+function ReceiptLink({ number }: { number: string | null }) {
+  if (!number) return null;
+  return (
+    <Link
+      href={`/receipts/${encodeURIComponent(number)}`}
+      onClick={(event) => event.stopPropagation()}
+      className="font-sans text-primary underline-offset-2 hover:underline"
+    >
+      View receipt
+    </Link>
+  );
+}
 import { ErrorState } from "@/components/ui/error-state";
 
 export interface Contribution {
@@ -23,6 +58,8 @@ export interface Contribution {
   status: string;
   transactionDate: string | null;
   contributionGroupId: string | null;
+  /** The church receipt (YYYYMMDD-NNNN), once issued. */
+  receiptNumber?: string | null;
   purposeName: string | null;
   routedGroupName: string | null;
   /** ADR-0026: paid by me for my child */
@@ -158,7 +195,7 @@ export function ContributionHistory({
                       </span>
                       <div className="flex items-center gap-2">
                         <StatusBadge variant={statusToVariant(rep.status)}>
-                          {rep.status}
+                          {giftStatusLabel(rep.status)}
                         </StatusBadge>
                         {group.isSplit && (
                           isExpanded
@@ -182,9 +219,12 @@ export function ContributionHistory({
                           : "Pending"}
                       </span>
                     </div>
-                    {rep.mpesaTransaction?.mpesaReceiptNumber && (
-                      <div className="text-xs font-mono text-muted-foreground">
-                        Receipt: {rep.mpesaTransaction.mpesaReceiptNumber}
+                    {(rep.mpesaTransaction?.mpesaReceiptNumber || receiptOf(group)) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                        {rep.mpesaTransaction?.mpesaReceiptNumber && (
+                          <span className="font-mono">M-Pesa {rep.mpesaTransaction.mpesaReceiptNumber}</span>
+                        )}
+                        <ReceiptLink number={receiptOf(group)} />
                       </div>
                     )}
                   </div>
@@ -248,12 +288,13 @@ export function ContributionHistory({
                         </td>
                         <td className="p-2 text-center">
                           <StatusBadge variant={statusToVariant(rep.status)}>
-                            {rep.status}
+                            {giftStatusLabel(rep.status)}
                           </StatusBadge>
                         </td>
                         <td className="p-2 text-sm font-mono">
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-2">
                             {rep.mpesaTransaction?.mpesaReceiptNumber || "-"}
+                            <ReceiptLink number={receiptOf(group)} />
                             {group.isSplit && (
                               isExpanded
                                 ? <ChevronDown className="h-3 w-3 text-muted-foreground" />

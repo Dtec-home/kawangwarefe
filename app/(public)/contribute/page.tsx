@@ -45,17 +45,13 @@ export default function ContributePage() {
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-3xl" />
         <div className="absolute -bottom-32 -left-32 w-64 h-64 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-3xl" />
 
-        <div className="relative container mx-auto px-4 py-12 md:py-16">
+        <div className="relative container mx-auto px-4 py-5 md:py-8">
           <div className="text-center space-y-3 animate-fade-in max-w-3xl mx-auto">
-            <div className="inline-block mb-2">
-              <span className="px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-xs font-semibold uppercase tracking-wider">
-                Secure Giving
-              </span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent tracking-tight">
+            <h1 className="text-2xl md:text-4xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent tracking-tight">
               Church Contribution Portal
             </h1>
-            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+            {/* S7: a compact header, so the form starts above the fold on a phone. */}
+            <p className="hidden sm:block text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
               Make your contribution securely via M-Pesa. Your generosity supports our ministry and community outreach programs.
             </p>
           </div>
@@ -78,7 +74,7 @@ export default function ContributePage() {
         </div>
       )}
 
-      <main className="container mx-auto px-4 py-8 md:py-12">
+      <main className="container mx-auto px-4 py-4 md:py-10">
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="flex justify-end">
             <ReplayTourButton
@@ -96,7 +92,7 @@ export default function ContributePage() {
             </Suspense>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 animate-slide-up">
+          <div className="hidden sm:grid sm:grid-cols-3 gap-3 animate-slide-up">
             <Card className="flex flex-col items-center gap-2 p-4 shadow-sm hover:bg-muted/60 transition-colors">
               <span className="text-2xl">🔒</span>
               <span className="font-semibold text-primary">Secure</span>

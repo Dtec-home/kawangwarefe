@@ -124,6 +124,7 @@ export const GET_MY_CONTRIBUTIONS = gql`
       notes
       isCompleted
       contributionGroupId
+      receiptNumber
       purposeName
       routedGroupName
       forChild

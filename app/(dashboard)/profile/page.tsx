@@ -10,7 +10,9 @@
 
 "use client";
 
-import { useMemo, useRef, useState, useEffect } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUrlTab } from "@/hooks/use-url-tab";
+import { Suspense, useMemo, useRef, useState, useEffect } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 
@@ -166,7 +168,15 @@ function eligibleGroupsFor(
   return allGroups;
 }
 
+const PROFILE_TABS = ["details", "totals"] as const;
+type ProfileTab = (typeof PROFILE_TABS)[number];
+
 function ProfileContent() {
+  const [tab, setTab] = useUrlTab<ProfileTab>(PROFILE_TABS, "details");
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash === "#contribution-totals") setTab("totals");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const router = useRouter();
   const { accessToken } = useAuth();
   const { data: meData, loading: meLoading, refetch: refetchMe } =
@@ -357,6 +367,123 @@ function ProfileContent() {
 
   return (
     <div className="max-w-2xl mx-auto py-6 space-y-6">
+      {/* S7: the totals have their own tab (?tab=totals; old #contribution-totals links open it too). */}
+      <Tabs value={tab} onValueChange={(value) => setTab(value as ProfileTab)} className="space-y-6">
+      <TabsList>
+        <TabsTrigger value="details">My details</TabsTrigger>
+        <TabsTrigger value="totals" data-tour="profile-totals">My totals</TabsTrigger>
+      </TabsList>
+      <TabsContent value="totals">
+      <Card id="contribution-totals" tabIndex={-1}>
+        <CardHeader>
+          <CardTitle className="text-base">My Contribution Breakdown</CardTitle>
+          <CardDescription>
+            Your completed totals by department, purpose, and group.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+        {statsLoading && !stats ? (
+          <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+            <Skeleton className="h-16 w-full rounded-md" />
+            <Skeleton className="h-16 w-full rounded-md" />
+          </div>
+        ) : stats ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md bg-muted/40 p-3">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Amount</p>
+                <p className="text-xl font-semibold">{stats.totalAmount}</p>
+              </div>
+              <div className="rounded-md bg-muted/40 p-3">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Contributions</p>
+                <p className="text-xl font-semibold">{stats.totalCount}</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {stats.byDepartment.length === 0 ? (
+                <Empty
+                  icon={UserRound}
+                  title="No contributions yet"
+                  description="No completed contributions found yet."
+                />
+              ) : (
+                stats.byDepartment.map((department) => (
+                  <Card key={department.department.id} className="gap-0 py-0 p-3 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium">{department.department.name}</p>
+                        <p className="text-xs text-muted-foreground">{department.department.code}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold">{department.totalAmount}</p>
+                        <p className="text-xs text-muted-foreground">{department.totalCount} contributions</p>
+                      </div>
+                    </div>
+
+                    {department.byPurpose.length > 0 && (
+                      <div>
+                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          By Purpose
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {department.byPurpose.map((purpose) => (
+                            <div key={purpose.purpose.id} className="rounded-md bg-muted/40 p-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-medium">{purpose.purpose.name}</p>
+                                  <p className="text-xs text-muted-foreground">{purpose.purpose.code}</p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="text-sm font-semibold">{purpose.totalAmount}</p>
+                                  <p className="text-xs text-muted-foreground">{purpose.totalCount} gifts</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {department.byGroup.length > 0 && (
+                      <div>
+                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          By Group
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {department.byGroup.map((groupItem, index) => (
+                            <div key={`${department.department.id}-${groupItem.group?.id ?? index}`} className="rounded-md bg-muted/40 p-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-medium">
+                                    {groupItem.group?.name ?? "Top-level"}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {groupItem.isTopLevel ? "No group routed" : "Member group routed"}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="text-sm font-semibold">{groupItem.totalAmount}</p>
+                                  <p className="text-xs text-muted-foreground">{groupItem.totalCount} gifts</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                ))
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Your contribution totals will appear here.</p>
+        )}
+        </CardContent>
+      </Card>
+      </TabsContent>
+      <TabsContent value="details" className="space-y-6">
       <Card>
         <CardHeader data-tour="profile-header">
           <CardTitle>My Profile</CardTitle>
@@ -445,114 +572,6 @@ function ProfileContent() {
             <MemberPhonesPanel memberId={me.id} mode="self" />
           </div>
 
-          <Card id="contribution-totals" data-tour="profile-totals" tabIndex={-1}>
-            <CardHeader>
-              <CardTitle className="text-base">My Contribution Breakdown</CardTitle>
-              <CardDescription>
-                Your completed totals by department, purpose, and group.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-            {statsLoading && !stats ? (
-              <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
-                <Skeleton className="h-16 w-full rounded-md" />
-                <Skeleton className="h-16 w-full rounded-md" />
-              </div>
-            ) : stats ? (
-              <>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-md bg-muted/40 p-3">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Amount</p>
-                    <p className="text-xl font-semibold">{stats.totalAmount}</p>
-                  </div>
-                  <div className="rounded-md bg-muted/40 p-3">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Total Contributions</p>
-                    <p className="text-xl font-semibold">{stats.totalCount}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {stats.byDepartment.length === 0 ? (
-                    <Empty
-                      icon={UserRound}
-                      title="No contributions yet"
-                      description="No completed contributions found yet."
-                    />
-                  ) : (
-                    stats.byDepartment.map((department) => (
-                      <Card key={department.department.id} className="gap-0 py-0 p-3 space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="font-medium">{department.department.name}</p>
-                            <p className="text-xs text-muted-foreground">{department.department.code}</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-semibold">{department.totalAmount}</p>
-                            <p className="text-xs text-muted-foreground">{department.totalCount} contributions</p>
-                          </div>
-                        </div>
-
-                        {department.byPurpose.length > 0 && (
-                          <div>
-                            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                              By Purpose
-                            </p>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {department.byPurpose.map((purpose) => (
-                                <div key={purpose.purpose.id} className="rounded-md bg-muted/40 p-3">
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                      <p className="text-sm font-medium">{purpose.purpose.name}</p>
-                                      <p className="text-xs text-muted-foreground">{purpose.purpose.code}</p>
-                                    </div>
-                                    <div className="text-right">
-                                      <p className="text-sm font-semibold">{purpose.totalAmount}</p>
-                                      <p className="text-xs text-muted-foreground">{purpose.totalCount} gifts</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {department.byGroup.length > 0 && (
-                          <div>
-                            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                              By Group
-                            </p>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {department.byGroup.map((groupItem, index) => (
-                                <div key={`${department.department.id}-${groupItem.group?.id ?? index}`} className="rounded-md bg-muted/40 p-3">
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                      <p className="text-sm font-medium">
-                                        {groupItem.group?.name ?? "Top-level"}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        {groupItem.isTopLevel ? "No group routed" : "Member group routed"}
-                                      </p>
-                                    </div>
-                                    <div className="text-right">
-                                      <p className="text-sm font-semibold">{groupItem.totalAmount}</p>
-                                      <p className="text-xs text-muted-foreground">{groupItem.totalCount} gifts</p>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </Card>
-                    ))
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">Your contribution totals will appear here.</p>
-            )}
-            </CardContent>
-          </Card>
 
           <div data-tour="profile-department">
             <Label htmlFor="department">Department</Label>
@@ -665,6 +684,8 @@ function ProfileContent() {
           </AlertDialog>
         </CardContent>
       </Card>
+      </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -673,7 +694,9 @@ export default function ProfilePage() {
   return (
     <ProtectedRoute>
       <MemberLayout>
-        <ProfileContent />
+        <Suspense>
+          <ProfileContent />
+        </Suspense>
       </MemberLayout>
     </ProtectedRoute>
   );

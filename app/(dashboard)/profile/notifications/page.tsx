@@ -42,7 +42,7 @@ import { ReplayTourButton } from "@/components/help/ReplayTourButton";
 import { WhatsAppTaggingCard } from "@/components/whatsapp-posts/whatsapp-tagging-card";
 
 function NotificationPreferencesContent() {
-  const { preferences, save } = useNotificationPreferences();
+  const { preferences, save, onServer } = useNotificationPreferences();
   const { start: startNotificationsTour, isReady: isNotificationsTourReady } = useTour({
     tourKey: "profile_notifications_v1",
     steps: PROFILE_NOTIFICATIONS_TOUR_CONFIG.steps || [],
@@ -63,11 +63,18 @@ function NotificationPreferencesContent() {
   >({
     resolver: zodResolver(notificationPreferencesSchema),
     defaultValues: preferences,
+    // S7: the server's answer replaces this phone's copy when it arrives.
+    values: preferences,
+    resetOptions: { keepDirtyValues: true },
   });
 
-  const onSubmit = (values: NotificationPreferences) => {
-    save(values);
-    toast.success("Saved on this phone");
+  const onSubmit = async (values: NotificationPreferences) => {
+    try {
+      const where = await save(values);
+      toast.success(where === "account" ? "Saved to your account" : "Saved on this phone");
+    } catch {
+      toast.error("Could not save your choices. Check your connection and try again.");
+    }
   };
 
   return (
@@ -86,16 +93,16 @@ function NotificationPreferencesContent() {
           </CardAction>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Hotfix lane H: nothing on the server reads these switches yet
-              (UI_REVAMP S7 saves them on the server). Say so plainly, so a
-              member doesn't think they turned off SMS or WhatsApp messages. */}
-          <Alert data-testid="notifications-device-only">
+          {/* S7: saved with the account (they follow the person to every
+              phone). Nothing that sends messages reads them yet, so say what
+              they do not change, and that receipts always come. */}
+          <Alert data-testid={onServer ? "notifications-on-account" : "notifications-device-only"}>
             <Info aria-hidden />
-            <AlertTitle>Saved on this phone only, for now</AlertTitle>
+            <AlertTitle>{onServer ? "Saved to your account" : "Saved on this phone only, for now"}</AlertTitle>
             <AlertDescription>
-              These switches don&apos;t yet change the SMS or WhatsApp messages
-              the church sends you, such as receipts. To stop those, please
-              ask the church office.
+              {onServer
+                ? "Your choices follow you to every phone you sign in on. Receipts for your gifts are always sent, whatever you choose here."
+                : "These switches don't yet change the SMS or WhatsApp messages the church sends you, such as receipts. To stop those, please ask the church office."}
             </AlertDescription>
           </Alert>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
