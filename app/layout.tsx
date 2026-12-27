@@ -127,6 +127,10 @@ export default function RootLayout({
           >
             Allons-y Ministry
           </a>
+          {" · "}
+          <a href="/privacy" className="font-medium text-foreground hover:underline">
+            Privacy Policy
+          </a>
         </footer>
         <Analytics />
         {/* Mandatory PWA update overlay — rendered outside auth/apollo context

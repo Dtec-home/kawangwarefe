@@ -106,3 +106,36 @@ test.describe("Sermons Page", () => {
     expect(hasVideos > 0 || hasEmptyOrLoading > 0).toBeTruthy();
   });
 });
+
+test.describe("Privacy Policy Page", () => {
+  test("is clearly labelled Privacy Policy, for Google Play", async ({ page }) => {
+    await page.goto("/privacy");
+    const h1 = page.locator("h1");
+    await expect(h1).toHaveCount(1);
+    await expect(h1).toHaveText("Privacy Policy");
+    await expect(page).toHaveTitle(/Privacy Policy/);
+  });
+
+  test("the app's link with a trailing slash also opens it", async ({ page }) => {
+    const res = await page.goto("/privacy/");
+    expect(res?.ok()).toBeTruthy();
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  });
+
+  test("account deletion section can be linked to", async ({ page }) => {
+    await page.goto("/privacy#delete-account");
+    const section = page.locator("#delete-account");
+    await expect(section.getByRole("heading", { name: "Delete your account and data" })).toBeVisible();
+    await expect(section.getByRole("link", { name: "admin@sdakawangware.org" })).toHaveAttribute(
+      "href",
+      "mailto:admin@sdakawangware.org"
+    );
+  });
+
+  test("footer on the home page links to it", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Privacy Policy" }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.locator("h1")).toHaveText("Privacy Policy");
+  });
+});
