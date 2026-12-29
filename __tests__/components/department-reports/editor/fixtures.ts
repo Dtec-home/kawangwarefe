@@ -89,6 +89,7 @@ export function report(overrides: Partial<DepartmentReport> = {}): DepartmentRep
     leaders: [{ __typename: "ReportLeader", name: "Dan Builder", roleTitle: "Department leader", phone: "254700000001", memberId: "9" }],
     items: [],
     inventoryItems: [],
+    ownMoney: [],
     missing: ALL_MISSING,
     progress: 4,
     canEdit: true,

@@ -53,6 +53,7 @@ export function makeReport(overrides: Partial<DepartmentReport> = {}): Departmen
     leaders: [],
     items: [],
     inventoryItems: [],
+    ownMoney: [],
     missing: [],
     progress: 8,
     canEdit: false,

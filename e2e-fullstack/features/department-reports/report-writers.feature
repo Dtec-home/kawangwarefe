@@ -19,12 +19,17 @@ Feature: A leader names a report writer who writes on the leader's behalf
     And I add the objectives "Repair the roof"
     And I add the achievement "Roof repaired in March" for the objective "Repair the roof"
     And I write the conclusion "Thank you to every giver."
+    And I add other money "in" of "5000" for "Camp fees"
+    And I add other money "out" of "1,500.50" for "Camp food"
     Then the report says it is saved
+    And the other money total says "3,499.50" is left
+    And the financial statement shows money in of "0"
     When I preview and submit the report
     Then the report shows the status "Submitted"
     When the pastor opens the "Building Fund" report from the tracker for "2026-2027"
     Then the report says "Prepared by Mary Wanjiku on behalf of Dan Builder (Building Fund leader)"
     And the downloaded Word report says "Prepared by Mary Wanjiku on behalf of Dan Builder (Building Fund leader)"
+    And the downloaded Word report lists the other money "Camp fees" and "Camp food"
     When I open the "Building Fund" report and approve it
     Then the tracker shows "Building Fund" as "Approved"
 
