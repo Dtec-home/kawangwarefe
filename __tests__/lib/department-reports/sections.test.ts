@@ -53,7 +53,7 @@ describe("DEFAULT_SECTION_SPECS", () => {
     expect(spec("challenges")).toMatchObject({ kind: "list", minItems: 0, maxItems: 15 });
     expect(spec("recommendations")).toMatchObject({ kind: "list", minItems: 0, maxItems: 15 });
     expect(spec("financial")).toMatchObject({ kind: "financial", title: "Financial Statement" });
-    expect(spec("inventory")).toMatchObject({ kind: "inventory", required: false, maxItems: 50, title: "Inventory" });
+    expect(spec("inventory")).toMatchObject({ kind: "inventory", required: false, maxItems: 200, title: "Inventory" });
     expect(spec("conclusion")).toMatchObject({ kind: "text", required: true, maxChars: 1000 });
   });
 });
@@ -82,10 +82,10 @@ describe("inventory (S1)", () => {
     expect(schema.safeParse([{ ...row, condition: "broken" }]).success).toBe(false);
   });
 
-  it("allows at most 50 items", () => {
-    expect(schema.safeParse(Array.from({ length: 50 }, () => row)).success).toBe(true);
-    const over = schema.safeParse(Array.from({ length: 51 }, () => row));
-    expect(over.error?.issues[0].message).toBe("No more than 50 items");
+  it("allows at most 200 items", () => {
+    expect(schema.safeParse(Array.from({ length: 200 }, () => row)).success).toBe(true);
+    const over = schema.safeParse(Array.from({ length: 201 }, () => row));
+    expect(over.error?.issues[0].message).toBe("No more than 200 items");
   });
 
   it("reads the saved rows in order as the section value", () => {
