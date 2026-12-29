@@ -95,10 +95,11 @@ describe("InventorySectionEditor", () => {
     expect(screen.getByLabelText("Inventory item 1 Quantity")).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("stops adding at the 50-item limit", () => {
-    setup(Array.from({ length: 50 }, (_, i) => row(`r${i}`, `Item ${i}`)));
-    expect(screen.getByRole("button", { name: "Add item" })).toBeDisabled();
-    expect(screen.getByText("An inventory can have at most 50 items.")).toBeInTheDocument();
+  it("stops adding at the 200-item limit", () => {
+    setup(Array.from({ length: 200 }, (_, i) => row(`r${i}`, `Item ${i}`)));
+    // By text: finding a role among 800 fields takes seconds in jsdom.
+    expect(screen.getByText("Add item").closest("button")).toBeDisabled();
+    expect(screen.getByText("An inventory can have at most 200 items.")).toBeInTheDocument();
   });
 });
 
