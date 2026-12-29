@@ -50,6 +50,8 @@ function legacyAdminSidebar(role: UserRoleInfo): NavGroup[] {
             { name: "Recent merges", href: "/admin/members/merges", icon: History, feature: "member-merge" },
             { name: "Import", href: "/admin/members/import", icon: Upload, feature: "members" },
             { name: "Families", href: "/admin/members/family-import", icon: Baby, feature: "family-links" },
+            // Added after the registry (Dec 2026).
+            { name: "Church roll", href: "/admin/members/church-roll", icon: BookOpen, feature: "members" },
           ],
         },
         { name: "Record giving", href: "/record", icon: NotebookPen, feature: "record" },
