@@ -32,6 +32,13 @@ import type {
 } from "@/lib/department-reports/types";
 import type { ReportDraftState } from "@/lib/department-reports/use-report-draft";
 
+import {
+  ownMoneyRowsFrom,
+  toOwnMoneyInputs,
+  unfinishedRows,
+  type OwnMoneyRow,
+} from "@/lib/department-reports/own-money";
+
 import { FinancialSectionEditor } from "./financial-section";
 import {
   adoptItemIds,
@@ -50,6 +57,7 @@ import {
   type LeaderRow,
 } from "./helpers";
 import { InventorySectionEditor } from "./inventory-section";
+import { OwnMoneySectionEditor } from "./own-money-section";
 import { LeadersSectionEditor } from "./leaders-section";
 import { ListSectionEditor, type ObjectiveOption } from "./list-section";
 import { PinnedComments, ReturnedBanner, openComments } from "./review-comments";
@@ -63,6 +71,7 @@ type DraftMap = {
   leaders: LeaderRow[];
   financial: FinancialDraft;
   inventory: InventoryRow[];
+  ownMoney: OwnMoneyRow[];
 } & Record<ListSectionKey, ItemRow[]>;
 
 export type EditorDraftApi = Pick<ReportDraftState, "saveSection" | "flush" | "status" | "hasUnsaved">;
@@ -139,6 +148,7 @@ export function ReportEditorView({
   };
   const leaderRows = drafts.leaders ?? leaderRowsFrom(report.leaders);
   const inventoryRows = drafts.inventory ?? inventoryRowsFrom(report.inventoryItems ?? []);
+  const ownMoneyRows = drafts.ownMoney ?? ownMoneyRowsFrom(report.ownMoney ?? []);
   const financial = drafts.financial ?? financialDraftFrom(report.financialNote, report.financial);
   const textValue = (key: "introduction" | "conclusion") => drafts[key] ?? report[key];
 
@@ -169,6 +179,10 @@ export function ReportEditorView({
   const setInventory = (rows: InventoryRow[]) => {
     setDrafts((d) => ({ ...d, inventory: rows }));
     draft.saveSection("inventory", toInventoryInputs(rows));
+  };
+  const setOwnMoney = (rows: OwnMoneyRow[]) => {
+    setDrafts((d) => ({ ...d, ownMoney: rows }));
+    draft.saveSection("ownMoney", toOwnMoneyInputs(rows, report.period));
   };
   const setFinancial = (value: FinancialDraft) => {
     setDrafts((d) => ({ ...d, financial: value }));
@@ -229,7 +243,11 @@ export function ReportEditorView({
 
   // ── Submit ────────────────────────────────────────────────────────────
   const waitingReason =
-    draft.status === "saving" || draft.hasUnsaved ? "Saving your latest changes… wait until everything is saved." : null;
+    unfinishedRows(ownMoneyRows, report.period).length > 0
+      ? "Finish or remove the rows marked “Not saved yet” under Other money, in the Financial Statement."
+      : draft.status === "saving" || draft.hasUnsaved
+        ? "Saving your latest changes… wait until everything is saved."
+        : null;
   const submit = async () => {
     await draft.flush();
     const error = await onSubmit();
@@ -286,13 +304,16 @@ export function ReportEditorView({
     );
   } else if (spec.kind === "financial") {
     body = (
-      <FinancialSectionEditor
-        spec={spec}
-        statement={report.financial}
-        value={financial}
-        onChange={setFinancial}
-        describedBy={hintId}
-      />
+      <div className="space-y-6">
+        <FinancialSectionEditor
+          spec={spec}
+          statement={report.financial}
+          value={financial}
+          onChange={setFinancial}
+          describedBy={hintId}
+        />
+        <OwnMoneySectionEditor period={report.period} rows={ownMoneyRows} onChange={setOwnMoney} />
+      </div>
     );
   }
 

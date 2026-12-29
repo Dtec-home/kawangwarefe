@@ -24,6 +24,7 @@ import type {
   ReportItemInput,
   ReportItemKind,
   ReportLeaderInput,
+  ReportOwnMoneyLineInput,
   ReportResponse,
   ReportSectionSpec,
   ReportingPeriod,
@@ -102,6 +103,15 @@ export const DEPARTMENT_REPORT_DRAFT_FIELDS = gql`
       item
       quantity
       condition
+      note
+    }
+    ownMoney {
+      id
+      order
+      date
+      direction
+      description
+      amount
       note
     }
     missing {
@@ -451,6 +461,19 @@ export const SAVE_REPORT_INVENTORY: TypedDocumentNode<
 > = gql`
   mutation SaveReportInventory($id: ID!, $items: [ReportInventoryItemInput!]!) {
     saveReportInventory(id: $id, items: $items) {
+      ${DRAFT_RESULT}
+    }
+  }
+  ${DEPARTMENT_REPORT_DRAFT_FIELDS}
+  ${REPORT_ERROR_FIELDS}
+`;
+
+export const SAVE_REPORT_OWN_MONEY: TypedDocumentNode<
+  { saveReportOwnMoney: DraftResult },
+  { id: string; lines: ReportOwnMoneyLineInput[] }
+> = gql`
+  mutation SaveReportOwnMoney($id: ID!, $lines: [ReportOwnMoneyLineInput!]!) {
+    saveReportOwnMoney(id: $id, lines: $lines) {
       ${DRAFT_RESULT}
     }
   }

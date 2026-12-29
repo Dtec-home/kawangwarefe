@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import type {
+  DraftKey,
   DepartmentReportDraft,
   FinancialNotesValue,
   ReportInventoryItemInput,
@@ -52,7 +53,7 @@ export const ITEM_KIND_BY_SECTION = {
 
 export type ListSectionKey = keyof typeof ITEM_KIND_BY_SECTION;
 
-export function isListSection(key: SectionKey): key is ListSectionKey {
+export function isListSection(key: DraftKey): key is ListSectionKey {
   return key in ITEM_KIND_BY_SECTION;
 }
 

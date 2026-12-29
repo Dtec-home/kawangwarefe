@@ -11,6 +11,7 @@
 
 import type { ReactNode } from "react";
 
+import { OwnMoneyTable } from "@/components/department-reports/own-money-table";
 import { FinancialTable } from "@/components/department-reports/editor/financial-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatKes } from "@/lib/receipts/format";
@@ -25,6 +26,7 @@ import type {
   DepartmentReport,
   ReportChildrenPaidFor,
   ReportInventoryItem,
+  ReportOwnMoneyLine,
   ReportItem,
   ReportSectionSpec,
 } from "@/lib/department-reports/types";
@@ -37,6 +39,7 @@ export type ReportPreviewData = Pick<
 > & {
   childrenPaidFor?: ReportChildrenPaidFor[];
   inventoryItems?: ReportInventoryItem[];
+  ownMoney?: ReportOwnMoneyLine[];
   /** ADR-0024: "Prepared by X on behalf of Y" once a writer has handed it in. */
   preparedLine?: string | null;
 };
@@ -184,6 +187,7 @@ function SectionBody({ spec, report }: { spec: ReportSectionSpec; report: Report
           {financial.frozen ? "Frozen on submission" : "From the treasurer's books"} as of {formatAsOf(financial.asOf)}
         </p>
         {report.financialNote.trim() ? <Paragraphs text={report.financialNote} /> : null}
+        {report.ownMoney?.length ? <OwnMoneyTable lines={report.ownMoney} /> : null}
         {report.childrenPaidFor?.length ? <ChildrenPaidForTable rows={report.childrenPaidFor} /> : null}
       </div>
     );

@@ -60,6 +60,11 @@ export type ReportErrorCode =
   | "invalid_quantity"
   | "quantity_too_large"
   | "invalid_condition"
+  | "own_money_too_many"
+  | "own_money_description_required"
+  | "own_money_invalid_amount"
+  | "own_money_invalid_direction"
+  | "own_money_date_outside_period"
   // Report writers (ADR-0024)
   | "leaderless_admin_only"
   | "writer_already_assigned"
@@ -134,6 +139,17 @@ export interface ReportInventoryItem {
   note: string;
 }
 
+/** Money the department handled itself. Never part of the figures from the church books. */
+export interface ReportOwnMoneyLine {
+  id: string;
+  order: number;
+  date: string;
+  direction: FinancialDirection;
+  description: string;
+  amount: string;
+  note: string;
+}
+
 export interface ReportLeader {
   name: string;
   roleTitle: string;
@@ -174,6 +190,7 @@ export interface DepartmentReportDraft {
   leaders: ReportLeader[];
   items: ReportItem[];
   inventoryItems: ReportInventoryItem[];
+  ownMoney: ReportOwnMoneyLine[];
   missing: MissingSection[];
   /** Required sections complete, 0..6. */
   progress: number;
@@ -308,6 +325,14 @@ export interface ReportInventoryItemInput {
   note?: string;
 }
 
+export interface ReportOwnMoneyLineInput {
+  date: string;
+  direction: FinancialDirection;
+  description: string;
+  amount: string;
+  note?: string;
+}
+
 export interface ReportLeaderInput {
   name: string;
   roleTitle: string;
@@ -344,6 +369,11 @@ export interface SectionValueMap {
   recommendations: ReportItemInput[];
   financial: FinancialNotesValue;
   inventory: ReportInventoryItemInput[];
+  /** Part of the Financial step, saved on its own. */
+  ownMoney: ReportOwnMoneyLineInput[];
 }
 
-export type SectionValue = SectionValueMap[SectionKey];
+/** What autosave tracks: each section, plus the department's own money. */
+export type DraftKey = keyof SectionValueMap;
+
+export type SectionValue = SectionValueMap[DraftKey];

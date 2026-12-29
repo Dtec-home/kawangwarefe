@@ -32,7 +32,7 @@ function draftFields(overrides: Record<string, unknown> = {}) {
     __typename: "DepartmentReport",
     id: "5", status: "draft", overdue: false, version: 1,
     introduction: "", conclusion: "", financialNote: "",
-    leaders: [], items: [], inventoryItems: [], missing: [], progress: 3,
+    leaders: [], items: [], inventoryItems: [], ownMoney: [], missing: [], progress: 3,
     canEdit: true, canSubmit: true, canReview: false, canReopen: false,
     ...overrides,
   };
