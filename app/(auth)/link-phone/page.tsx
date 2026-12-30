@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Phone, ArrowLeft } from "lucide-react";
 import { PHONE_PLACEHOLDER_9 } from "@/lib/phone/placeholders";
+import { RESEND_SECONDS, formatKenyanPhone } from "@/lib/auth/phone-format";
 
 function LinkPhoneContent() {
   const router = useRouter();
@@ -25,6 +26,10 @@ function LinkPhoneContent() {
   const { completeAuth } = useAuth();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // The number must be proved with a code sent to it before it is linked.
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [code, setCode] = useState("");
+  const [waitSeconds, setWaitSeconds] = useState(0);
   const [linkingToken, setLinkingToken] = useState<string | null>(null);
   const [email, setEmail] = useState<string>("");
 
@@ -44,6 +49,12 @@ function LinkPhoneContent() {
     }
   }, [router]);
 
+  useEffect(() => {
+    if (waitSeconds <= 0) return;
+    const timer = setTimeout(() => setWaitSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [waitSeconds]);
+
   const [checkAndLinkPhone] = useMutation<{
     checkAndLinkPhone: {
       success: boolean;
@@ -57,6 +68,8 @@ function LinkPhoneContent() {
       fullName?: string;
       needsRegistration?: boolean;
       registrationToken?: string;
+      needsPhoneCode?: boolean | null;
+      otpCode?: string | null;
     };
   }>(CHECK_AND_LINK_PHONE);
 
@@ -72,8 +85,8 @@ function LinkPhoneContent() {
     setPhoneNumber(value);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /** Without a code: ask for one to be sent. With one: finish linking. */
+  const submit = async (otpCode?: string) => {
     if (isSubmitting) return;
 
     if (phoneNumber.length !== 9) {
@@ -95,6 +108,7 @@ function LinkPhoneContent() {
         variables: {
           phoneNumber: fullPhone,
           linkingToken,
+          ...(otpCode ? { otpCode } : {}),
         },
       });
 
@@ -132,7 +146,15 @@ function LinkPhoneContent() {
         } else {
           toast.error("Failed to complete linking: session details missing");
         }
+      } else if (resp?.needsPhoneCode && !otpCode) {
+        setStep("code");
+        setCode("");
+        setWaitSeconds(RESEND_SECONDS);
+        toast.success(`We sent a code to ${formatKenyanPhone(fullPhone)}.`);
+        // Development servers only: the code comes back instead of an SMS.
+        if (resp.otpCode) toast.success(`Code: ${resp.otpCode}`, { duration: 10000 });
       } else {
+        setCode("");
         toast.error(resp?.message || "Failed to link phone number");
       }
     } catch (error) {
@@ -145,6 +167,24 @@ function LinkPhoneContent() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (step === "phone") {
+      void submit();
+    } else if (code.length === 6) {
+      void submit(code);
+    }
+  };
+
+  const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setCode(e.currentTarget.value.replaceAll(/\D/g, "").substring(0, 6));
+  };
+
+  const changeNumber = () => {
+    setStep("phone");
+    setCode("");
   };
 
   return (
@@ -194,43 +234,72 @@ function LinkPhoneContent() {
                 Link Phone Number
               </CardTitle>
               <CardDescription className="text-base px-2">
-                To secure your account, please enter your mobile number. This links your email <strong className="text-foreground">{email}</strong> to your member profile.
+                {step === "phone" ? (
+                  <>
+                    To secure your account, please enter your mobile number. This links your email <strong className="text-foreground">{email}</strong> to your member profile.
+                  </>
+                ) : (
+                  <>
+                    Enter the 6-digit code we sent to{" "}
+                    <strong className="text-foreground">{formatKenyanPhone(`254${phoneNumber}`)}</strong>
+                  </>
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="phoneNumber" className="text-base font-medium">Phone Number</Label>
-                  <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold">
-                      +254
+                {step === "phone" ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneNumber" className="text-base font-medium">Phone Number</Label>
+                    <div className="relative">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold">
+                        +254
+                      </div>
+                      <Input
+                        id="phoneNumber"
+                        type="tel"
+                        placeholder={PHONE_PLACEHOLDER_9}
+                        value={phoneNumber}
+                        onChange={handlePhoneChange}
+                        required
+                        disabled={isSubmitting}
+                        className="text-lg pl-16 h-12"
+                      />
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      Type your own 9-digit mobile number, starting with 7 or 1.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="phoneCode" className="text-base font-medium">Code from SMS</Label>
                     <Input
-                      id="phoneNumber"
-                      type="tel"
-                      placeholder={PHONE_PLACEHOLDER_9}
-                      value={phoneNumber}
-                      onChange={handlePhoneChange}
+                      id="phoneCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      value={code}
+                      onChange={handleCodeChange}
                       required
                       disabled={isSubmitting}
-                      className="text-lg pl-16 h-12"
+                      className="text-lg h-12 text-center tracking-[0.5em] font-semibold"
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Type your own 9-digit mobile number, starting with 7 or 1.
-                  </p>
-                </div>
+                )}
 
                 <Button
                   type="submit"
                   className="w-full h-11 text-base font-semibold"
-                  disabled={isSubmitting || phoneNumber.length !== 9}
+                  disabled={isSubmitting || (step === "phone" ? phoneNumber.length !== 9 : code.length !== 6)}
                 >
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Linking Account...
+                      {step === "phone" ? "Sending code..." : "Linking Account..."}
                     </>
+                  ) : step === "phone" ? (
+                    "Send Code"
                   ) : (
                     "Verify & Link Phone"
                   )}
@@ -238,9 +307,31 @@ function LinkPhoneContent() {
               </form>
 
               <div className="mt-6 text-center text-sm text-muted-foreground">
-                <p>
-                  Already have a linked account? Use the matching number to retrieve it automatically.
-                </p>
+                {step === "phone" ? (
+                  <p>
+                    Already a member? Use the number the church has for you. We will text it a code to check it is yours.
+                  </p>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => void submit()}
+                      disabled={isSubmitting || waitSeconds > 0}
+                      className="text-sm text-muted-foreground"
+                    >
+                      {waitSeconds > 0
+                        ? `Didn't get it? Send a new code in 0:${String(waitSeconds).padStart(2, "0")}`
+                        : "Didn't get it? Send a new code"}
+                    </Button>
+                    <p className="mt-1 text-xs">
+                      Wrong number?{" "}
+                      <button type="button" className="underline" onClick={changeNumber} disabled={isSubmitting}>
+                        Change it
+                      </button>
+                    </p>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
