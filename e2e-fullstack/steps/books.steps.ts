@@ -18,42 +18,38 @@ Given(
   },
 );
 
-/**
- * The expense dialog scrolls at every width (the dialog base no longer drops
- * its height cap on desktop), so the journeys use the default laptop screen;
- * "The expense form fits a laptop screen" in books.feature pins it.
- */
-
-async function openExpenseDialog(page: Page, backend: Backend) {
+async function openExpenseForm(page: Page, backend: Backend) {
   await dismissTours(backend, page, ["admin_expenses_v1"]);
   await page.goto("/admin/expenses");
-  await page.getByRole("button", { name: "Request Expense" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  return dialog;
+  await page.getByRole("link", { name: "Request Expense" }).first().click();
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
 }
 
 When(
   "the treasurer records a paid expense of {int} to {string} charged to the desk campaign",
   async ({ page, backend, world }, amount: number, payee: string) => {
-    const dialog = await openExpenseDialog(page, backend);
+    await openExpenseForm(page, backend);
+    const next = page.getByRole("button", { name: "Next", exact: true });
     await pickOption(page, "exp-fund", "Building Fund");
-    await page.locator("#exp-amount").fill(String(amount));
-    await page.locator("#exp-date").fill(nairobiToday());
-    await page.locator("#exp-payee").fill(payee);
-    await page.locator("#exp-description").fill(`${payee} bill`);
-    await expect(dialog.getByText("Charge to campaign")).toBeVisible();
+    await expect(page.getByText("Charge to campaign")).toBeVisible();
     await pickOption(page, "exp-campaign", new RegExp(`^${world.values[KEYS.campaignTitle]} · `));
     await expect(page.locator("#exp-campaign")).toContainText(world.values[KEYS.campaignTitle]);
+    await page.locator("#exp-description").fill(`${payee} bill`);
+    await next.click();
+    await page.locator("#exp-payee").fill(payee);
+    await page.locator("#exp-amount").fill(String(amount));
+    await page.locator("#exp-date").fill(nairobiToday());
+    await next.click();
     await page.locator("#exp-auto-approve").check();
-    await dialog.getByRole("button", { name: "Record Expense" }).click();
-    await expect(dialog).toHaveCount(0);
+    await next.click();
+    await page.getByRole("button", { name: "Record Expense" }).click();
+    await expect(page).toHaveURL(/\/admin\/expenses\/\d+$/);
   },
 );
 
 Then("the expenses list shows the bill to {string}", async ({ page }, payee: string) => {
-  // The desktop table (the phone-sized cards are hidden at this width).
-  const row = page.locator("tr").filter({ hasText: payee });
+  await page.goto("/admin/expenses");
+  const row = page.getByRole("list", { name: "Expenses" }).getByRole("listitem").filter({ hasText: payee });
   await expect(row).toBeVisible();
   await expect(row).toContainText(/approved/i);
 });
@@ -226,11 +222,9 @@ Then("the finance integrity job reports no campaign problems", async ({ world })
 
 When("the treasurer opens the expense form on a 1280 by 720 desktop screen", async ({ page, backend }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openExpenseDialog(page, backend);
+  await openExpenseForm(page, backend);
 });
 
-Then("the expense form's save button can be reached", async ({ page }) => {
-  const save = page.getByRole("dialog").getByRole("button", { name: "Submit Request" });
-  await save.scrollIntoViewIfNeeded().catch(() => undefined);
-  await expect(save).toBeInViewport();
+Then("the expense form's next button is on the screen without scrolling", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeInViewport({ ratio: 1 });
 });

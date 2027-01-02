@@ -54,9 +54,7 @@ Feature: A campaign's own books, from first gift to close-out
     Then the finance integrity job reports no campaign problems
     And no request left the machine
 
-  # Was @fixme (E2E-D REQUEST 1): the dialog base dropped its height cap on
-  # desktop; fixed in components/ui/dialog.tsx.
   Scenario: The expense form fits a laptop screen
     Given I am signed in as the treasurer
     When the treasurer opens the expense form on a 1280 by 720 desktop screen
-    Then the expense form's save button can be reached
+    Then the expense form's next button is on the screen without scrolling

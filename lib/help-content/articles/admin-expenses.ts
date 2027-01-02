@@ -7,27 +7,27 @@ export const ADMIN_EXPENSES_ARTICLE: HelpArticle = {
   roles: ["admin"],
   relatedRoute: "/admin/expenses",
   relatedTourKey: "admin_expenses_v1",
-  body: `The Expenses page (Admin → Expenses) lists money requested, approved, and paid out of church funds.
+  body: `The Expenses page (Admin → Expenses) lists money requested, approved, and paid out of church funds, 20 at a time. Press an expense to open it.
 
 **Requesting an expense**
-If you're staff or a department (category) admin, click "Request Expense" to open the request form: Fund, Amount (KES), Expense Date, Payee, Description, Payment Method, Reference Number, an optional Purpose, and an optional Attachment URL for a receipt/voucher link. There's also a Payout Channel section further down for choosing how the money should be paid out, with its own fields that appear depending on the channel you pick.
+If you're staff or a department (category) admin, press "Request Expense". The form has four short screens:
 
-Staff members additionally see a "Record as already approved" checkbox for logging money that's already been spent, skipping the normal approval step.
+1. What it is for: the fund, an optional purpose or campaign, and a description.
+2. Who and how much: the payee, the amount (KES) and the date.
+3. How to pay: by hand, or through KCB to a bank account or a mobile number, with an optional reference and a link to the receipt.
+4. Check: read it all once more, then submit.
 
-**Status badges**
-Each expense shows one status: Requested, Approved, Disbursing, Paid, or Voided. "Disbursing" shows a spinning icon and the page automatically refreshes every few seconds while any row is in that state, so you don't need to manually reload to see it update.
+Next and Back move between the screens, and nothing is saved until the last one. Staff also see "This money has already been spent" on the third screen, for logging a past payment without a second approval.
 
-**Accountability trail**
-Rows show who requested, approved, and/or paid the expense (and, if voided, the reason given), wherever that information is available.
+**Status**
+Each expense shows one status: Requested, Approved, Disbursing, Paid, or Voided. Press a status above the list to see only those. "Disbursing" means KCB has the payment; the page checks for the result every few seconds.
 
-**Row actions**
-The buttons shown per row — Approve, Mark Paid, Disburse via KCB, Edit, Cancel, or Void — depend on your role and that request's current status; not every button appears on every row. Disburse via KCB opens a confirmation dialog summarising the amount, payee, fund, payout channel, and beneficiary details before sending anything — nothing is sent until you confirm.
+**An expense's own screen**
+It shows the details, who requested, approved and paid it, and the last KCB attempt if there was one. The buttons (Approve, Mark Paid, Disburse via KCB, Edit, Void or Cancel request) depend on your role and the status. Approving, marking paid and disbursing all ask you to confirm first.
 
 **Editing and voiding**
-Edit is only available on a still-Requested expense, and the fund it's charged to can't be changed. Void (staff) or Cancel (your own pending request) both require typing a reason before confirming.
+Only an expense that is still Requested can be edited, and its fund can't be changed. Void (staff) or Cancel request (your own pending request) both need a reason.
 
 **Filtering**
-Use the Filters card to narrow the list by Fund, Status, or a From/To date range; Clear Filters resets them. The summary card above the filters totals the Approved + Paid amount for whatever's currently shown.
-
-NEEDS VERIFICATION: the exact rules for who can approve, mark paid, or disburse a given expense are enforced by the backend and aren't fully described in the visible UI — the buttons that appear for you are the authoritative guide to what you're allowed to do on a given row.`,
+Filters opens the fund and the From and To dates. The total above the list covers everything that matches, not only the page you are on.`,
 };

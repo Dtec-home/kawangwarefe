@@ -19,7 +19,7 @@ import userEvent from "@testing-library/user-event";
 import {
   PayoutChannelFields,
   isValidKenyanPhone,
-} from "@/app/(dashboard)/admin/expenses/payout-channel-fields";
+} from "@/components/expenses/payout-channel-fields";
 
 function renderFields(overrides: Partial<Parameters<typeof PayoutChannelFields>[0]> = {}) {
   const props = {
@@ -31,8 +31,6 @@ function renderFields(overrides: Partial<Parameters<typeof PayoutChannelFields>[
     beneficiaryPhoneNumber: "",
     setBeneficiaryPhoneNumber: vi.fn(),
     beneficiaryBankCode: "",
-    campaignId: null,
-    campaignTitle: null,
     setBeneficiaryBankCode: vi.fn(),
     ...overrides,
   };

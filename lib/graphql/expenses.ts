@@ -77,6 +77,29 @@ export const GET_EXPENSES = gql`
   }
 `;
 
+/** One expense, for its own screen. */
+export const GET_EXPENSE = gql`
+  query GetExpense($id: ID!) {
+    expense(id: $id) {
+      ${EXPENSE_FIELDS}
+    }
+  }
+`;
+
+/**
+ * Only what the list's totals and status counts need, for every expense that
+ * matches (the list itself is loaded a page at a time).
+ */
+export const GET_EXPENSE_TOTALS = gql`
+  query GetExpenseTotals($categoryId: ID, $startDate: String, $endDate: String, $limit: Int) {
+    expenses(categoryId: $categoryId, startDate: $startDate, endDate: $endDate, limit: $limit) {
+      id
+      amount
+      status
+    }
+  }
+`;
+
 /**
  * Funds (categories) with expense-tracking settings + live balances.
  */

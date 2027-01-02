@@ -91,10 +91,12 @@ Then("the department {string} is still active", async ({ page }, name: string) =
 });
 
 When("I request an expense without an amount", async ({ page }) => {
-  await page.getByRole("button", { name: "Request Expense" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.locator("#exp-payee").fill("Kenya Power");
-  await dialog.getByRole("button", { name: /^(Submit Request|Record Expense)$/ }).click();
+  await page.getByRole("link", { name: "Request Expense" }).first().click();
+  await page.locator("#exp-fund").click();
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.locator("#exp-payee").fill("Kenya Power");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 });
 
 Then("{string} is shown under the Amount field", async ({ page }, message: string) => {
