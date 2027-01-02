@@ -28,6 +28,9 @@ describe('middleware', () => {
     expect(location(middleware(request('/login?redirect=%2F%2Fevil.example.com', true)))).toBe(
       'http://localhost:3000/post-login'
     )
+    expect(location(middleware(request('/login?redirect=%2F%09%2Fevil.example.com', true)))).toBe(
+      'http://localhost:3000/post-login'
+    )
   })
 
   it('lets anonymous visitors see /login', () => {

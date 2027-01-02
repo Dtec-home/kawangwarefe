@@ -9,7 +9,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
 import { useAuth } from "@/lib/auth/auth-context";
-import { resolvePostLoginRedirect } from "@/lib/auth/post-login-redirect";
+import { resolvePostLoginRedirect, safeRedirectPath } from "@/lib/auth/post-login-redirect";
 import { REQUEST_OTP } from "@/lib/graphql/auth-mutations";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ function LoginContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Read redirect target from query params (set by middleware)
-  const explicitRedirect = searchParams.get("redirect");
+  const explicitRedirect = safeRedirectPath(searchParams.get("redirect"));
   const redirectTo = explicitRedirect || "/dashboard";
 
   // Already authenticated: go to the explicit target, else the role-based

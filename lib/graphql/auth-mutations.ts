@@ -116,11 +116,14 @@ export const LOGOUT = gql`
 `;
 
 /**
- * Check and link phone number
+ * Check and link phone number. Without `otpCode` the server texts a code to the
+ * number and answers `needsPhoneCode`; call again with the code to finish.
  */
 export const CHECK_AND_LINK_PHONE = gql`
-  mutation CheckAndLinkPhone($phoneNumber: String!, $linkingToken: String!) {
-    checkAndLinkPhone(phoneNumber: $phoneNumber, linkingToken: $linkingToken) {
+  mutation CheckAndLinkPhone($phoneNumber: String!, $linkingToken: String!, $otpCode: String) {
+    checkAndLinkPhone(phoneNumber: $phoneNumber, linkingToken: $linkingToken, otpCode: $otpCode) {
+      needsPhoneCode
+      otpCode
       success
       message
       accessToken

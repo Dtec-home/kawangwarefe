@@ -74,3 +74,27 @@ Then(
     expect(lines.join("\n")).not.toContain(absent);
   },
 );
+
+// ── The department's own money (inside the Financial Statement step) ─────
+
+When("I add other money {string} of {string} for {string}", async ({ page }, way: string, amount: string, what: string) => {
+  await goToSection(page, /Financial Statement/);
+  await page.getByRole("button", { name: "Add other money" }).click();
+  await page.getByLabel(/^Other money \d+ In or out$/).last().selectOption(way);
+  await page.getByLabel(/^Other money \d+ Description$/).last().fill(what);
+  await page.getByLabel(/^Other money \d+ Amount/).last().fill(amount);
+  await expect(page.getByText(/Not saved yet/)).toHaveCount(0);
+});
+
+Then("the other money total says {string} is left", async ({ page }, amount: string) => {
+  await expect(page.getByTestId("own-money-total")).toContainText(`${amount}`);
+});
+
+Then("the downloaded Word report lists the other money {string} and {string}", async ({ page }, a: string, b: string) => {
+  await page.goForward();
+  await expect(page.getByTestId("report-own-money")).toContainText(a);
+  const rows = docxTableRows(await downloadWord(page));
+  expect(rows.map((r) => r[1])).toEqual(expect.arrayContaining([a, b]));
+  expect(rows).toContainEqual(["", "Total", "5,000.00", "1,500.50", "Left: 3,499.50"]);
+  await page.goBack();
+});

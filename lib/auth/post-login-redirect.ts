@@ -1,7 +1,7 @@
 /**
  * Post-login landing page (T2.4 / RR-4).
  *
- * An explicit `redirect` target always wins. Otherwise a pure recorder
+ * An explicit `redirect` target wins when it is a path on this site. Otherwise a pure recorder
  * (recorder role, not staff) lands on `/record`, a pure clerk (clerk role and
  * nothing else that opens the admin area, R4) on `/admin/department-reports`,
  * everyone else on `/dashboard`.
@@ -67,7 +67,8 @@ export async function fetchIsPureRecorder(): Promise<boolean> {
 }
 
 export async function resolvePostLoginRedirect(explicitRedirect: string | null | undefined): Promise<string> {
-  if (explicitRedirect) return explicitRedirect;
+  const safeRedirect = safeRedirectPath(explicitRedirect);
+  if (safeRedirect) return safeRedirect;
   const landing = await fetchLanding();
   if (landing === "recorder") return RECORDER_LANDING;
   if (landing === "clerk") return CLERK_LANDING;
@@ -79,14 +80,29 @@ export const POST_LOGIN_PATH = "/post-login";
 
 const AUTH_ROUTES = ["/login", "/verify-otp", POST_LOGIN_PATH];
 
+// Only used to resolve paths; the value never leaves this module.
+const PARSE_ORIGIN = "https://this-site.invalid";
+
+// Browsers drop tabs and newlines from URLs and read "\\" as "/", so either can
+// turn something that looks like a path into another site's address.
+const UNSAFE_CHARACTERS = /[\u0000-\u001f\u007f\\]/;
+
 /**
- * A same-origin path that is safe to redirect to, or null. Rejects absolute
- * and protocol-relative URLs (open redirects) and the auth routes themselves
- * (redirect loops).
+ * A same-origin path that is safe to redirect to, or null. Rejects anything
+ * that could leave this site (open redirects) and the auth routes themselves
+ * (redirect loops). Returns the path as the browser will read it.
  */
 export function safeRedirectPath(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
-  const pathname = value.split(/[?#]/)[0];
-  if (AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return null;
-  return value;
+  if (!value || !value.startsWith("/") || UNSAFE_CHARACTERS.test(value)) return null;
+
+  let url: URL;
+  try {
+    url = new URL(value, PARSE_ORIGIN);
+  } catch {
+    return null;
+  }
+  // Resolving "/.//host" gives the path "//host", which is another site.
+  if (url.origin !== PARSE_ORIGIN || url.pathname.startsWith("//")) return null;
+  if (AUTH_ROUTES.some((route) => url.pathname === route || url.pathname.startsWith(`${route}/`))) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

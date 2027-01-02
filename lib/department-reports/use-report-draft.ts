@@ -27,6 +27,7 @@ import {
   SAVE_REPORT_INVENTORY,
   SAVE_REPORT_ITEMS,
   SAVE_REPORT_LEADERS,
+  SAVE_REPORT_OWN_MONEY,
   SAVE_REPORT_TEXT,
   isReportError,
 } from "@/lib/graphql/department-reports";
@@ -35,11 +36,12 @@ import type {
   DepartmentReport,
   DepartmentReportDraft,
   DepartmentReportResult,
+  DraftKey,
   FinancialNotesValue,
   ReportInventoryItemInput,
   ReportItemInput,
   ReportLeaderInput,
-  SectionKey,
+  ReportOwnMoneyLineInput,
   SectionValue,
   SectionValueMap,
 } from "@/lib/department-reports/types";
@@ -57,7 +59,7 @@ export interface ReportDraftState {
   report: DepartmentReport | null;
   loading: boolean;
   /** Queue a section's new value; it is saved after the debounce. */
-  saveSection: <K extends SectionKey>(key: K, value: SectionValueMap[K]) => void;
+  saveSection: <K extends DraftKey>(key: K, value: SectionValueMap[K]) => void;
   /** Save every pending section now. */
   flush: () => Promise<void>;
   status: AutosaveStatus;
@@ -93,6 +95,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   const [saveLeaders] = useMutation(SAVE_REPORT_LEADERS);
   const [saveFinancial] = useMutation(SAVE_REPORT_FINANCIAL_NOTES);
   const [saveInventory] = useMutation(SAVE_REPORT_INVENTORY);
+  const [saveOwnMoney] = useMutation(SAVE_REPORT_OWN_MONEY);
 
   const [status, setStatus] = useState<AutosaveStatus>("idle");
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
@@ -102,11 +105,11 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const idRef = useRef(reportId);
-  const pending = useRef(new Map<SectionKey, PendingEdit>());
-  const timers = useRef(new Map<SectionKey, ReturnType<typeof setTimeout>>());
-  const inFlight = useRef(new Set<SectionKey>());
-  const rerun = useRef(new Set<SectionKey>());
-  const attempts = useRef(new Map<SectionKey, number>());
+  const pending = useRef(new Map<DraftKey, PendingEdit>());
+  const timers = useRef(new Map<DraftKey, ReturnType<typeof setTimeout>>());
+  const inFlight = useRef(new Set<DraftKey>());
+  const rerun = useRef(new Set<DraftKey>());
+  const attempts = useRef(new Map<DraftKey, number>());
   const editCounter = useRef(0);
   const mounted = useRef(true);
 
@@ -119,7 +122,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   }, []);
 
   const send = useCallback(
-    async (key: SectionKey, value: SectionValue): Promise<DepartmentReportResult<DepartmentReportDraft> | undefined> => {
+    async (key: DraftKey, value: SectionValue): Promise<DepartmentReportResult<DepartmentReportDraft> | undefined> => {
       const id = idRef.current;
       if (!id) return undefined;
       if (isListSection(key)) {
@@ -136,6 +139,10 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
         const { data: d } = await saveInventory({ variables: { id, items: value as ReportInventoryItemInput[] } });
         return d?.saveReportInventory;
       }
+      if (key === "ownMoney") {
+        const { data: d } = await saveOwnMoney({ variables: { id, lines: value as ReportOwnMoneyLineInput[] } });
+        return d?.saveReportOwnMoney;
+      }
       if (key === "financial") {
         const notes = value as FinancialNotesValue;
         const { data: d } = await saveFinancial({ variables: { id, note: notes.note, lineNotes: notes.lineNotes } });
@@ -144,13 +151,13 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
       const { data: d } = await saveText({ variables: { id, section: key, text: value as string } });
       return d?.saveReportText;
     },
-    [saveText, saveItems, saveLeaders, saveFinancial, saveInventory],
+    [saveText, saveItems, saveLeaders, saveFinancial, saveInventory, saveOwnMoney],
   );
 
   // `run` and `schedule` call each other (retries), so both go through refs.
-  const runRef = useRef<(key: SectionKey) => Promise<void>>(async () => {});
+  const runRef = useRef<(key: DraftKey) => Promise<void>>(async () => {});
 
-  const schedule = useCallback((key: SectionKey, delay: number) => {
+  const schedule = useCallback((key: DraftKey, delay: number) => {
     const existing = timers.current.get(key);
     if (existing) clearTimeout(existing);
     timers.current.set(
@@ -163,7 +170,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   }, []);
 
   const run = useCallback(
-    async (key: SectionKey) => {
+    async (key: DraftKey) => {
       const entry = pending.current.get(key);
       if (!entry) return;
       if (inFlight.current.has(key)) {
@@ -237,7 +244,7 @@ export function useReportDraft(reportId: string | null | undefined): ReportDraft
   }, [run]);
 
   const saveSection = useCallback(
-    <K extends SectionKey>(key: K, value: SectionValueMap[K]) => {
+    <K extends DraftKey>(key: K, value: SectionValueMap[K]) => {
       editCounter.current += 1;
       pending.current.set(key, { value, edit: editCounter.current });
       attempts.current.delete(key);

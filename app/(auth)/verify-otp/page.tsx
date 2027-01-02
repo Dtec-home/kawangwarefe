@@ -9,7 +9,7 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
-import { resolvePostLoginRedirect } from "@/lib/auth/post-login-redirect";
+import { resolvePostLoginRedirect, safeRedirectPath } from "@/lib/auth/post-login-redirect";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ function VerifyOtpContent() {
   const phoneNumber = searchParams.get("phone") || "";
   const email = searchParams.get("email") || "";
   // Only an explicit ?redirect= overrides the role-based landing page (T2.4)
-  const explicitRedirect = searchParams.get("redirect");
+  const explicitRedirect = safeRedirectPath(searchParams.get("redirect"));
   const { login } = useAuth();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);

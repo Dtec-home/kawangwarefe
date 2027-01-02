@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import type {
+  DraftKey,
   DepartmentReportDraft,
   FinancialNotesValue,
   ReportInventoryItemInput,
@@ -52,7 +53,7 @@ export const ITEM_KIND_BY_SECTION = {
 
 export type ListSectionKey = keyof typeof ITEM_KIND_BY_SECTION;
 
-export function isListSection(key: SectionKey): key is ListSectionKey {
+export function isListSection(key: DraftKey): key is ListSectionKey {
   return key in ITEM_KIND_BY_SECTION;
 }
 
@@ -136,7 +137,7 @@ export const DEFAULT_SECTION_SPECS: readonly ReportSectionSpec[] = [
   { key: "challenges", number: 5, title: "Challenges", kind: "list", required: false, minItems: 0, maxItems: 15, maxChars: 500 },
   { key: "recommendations", number: 6, title: "Recommendations", kind: "list", required: false, minItems: 0, maxItems: 15, maxChars: 500 },
   { key: "financial", number: 7, title: "Financial Statement", kind: "financial", required: true, minItems: 0, maxItems: 0, maxChars: 1000 },
-  { key: "inventory", number: 8, title: "Inventory", kind: "inventory", required: false, minItems: 0, maxItems: 50, maxChars: 0 },
+  { key: "inventory", number: 8, title: "Inventory", kind: "inventory", required: false, minItems: 0, maxItems: 200, maxChars: 0 },
   { key: "conclusion", number: 9, title: "Conclusion", kind: "text", required: true, minItems: 0, maxItems: 0, maxChars: 1000 },
 ];
 
