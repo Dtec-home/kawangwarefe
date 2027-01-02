@@ -228,6 +228,9 @@ const ENTRIES: NavEntry[] = [
   { id: "settings.import-families", href: "/admin/members/family-import", label: { classic: "Families", new: "Import families" },
     icon: Baby, area: "settings", shell: "admin", group: { new: "Data tools" }, feature: "family-links",
     keywords: ["parents", "children"] },
+  { id: "settings.church-roll", href: "/admin/members/church-roll", label: { classic: "Church roll", new: "Church roll" },
+    icon: BookOpen, area: "settings", shell: "admin", group: { new: "Data tools" }, feature: "members",
+    keywords: ["membership", "clerk's list", "church members", "auditor", "receipts by sms"] },
 
   // ── Member area ────────────────────────────────────────────────────────
   { id: "member.dashboard", href: "/dashboard", label: { classic: "Dashboard", new: "Home" }, icon: LayoutDashboard,
@@ -364,6 +367,7 @@ export const CLASSIC_ADMIN_SIDEBAR: readonly ClassicSidebarGroupPlacement[] = [
           { id: "members.merges" },
           { id: "settings.import-members" },
           { id: "settings.import-families" },
+          { id: "settings.church-roll" },
         ],
       },
       { id: "record" },
