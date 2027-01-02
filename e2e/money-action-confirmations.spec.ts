@@ -81,6 +81,7 @@ async function mockGraphQL(page: Page, expense: ReturnType<typeof makeExpense>) 
       return respond({ data: { markExpensePaid: { success: true, message: "Marked as paid", expense: null } } });
     }
     if (q.includes("currentUserRole")) return respond({ data: { currentUserRole: roleResponse() } });
+    if (q.includes("GetExpense(")) return respond({ data: { expense } });
     if (q.includes("GetExpenses") || q.includes("expenses(")) return respond({ data: { expenses: [expense] } });
     if (q.includes("contributionCategories")) {
       return respond({ data: { contributionCategories: [{ id: "1", name: "Building Fund", code: "BUILD" }] } });
@@ -94,7 +95,7 @@ test.describe("Expenses — money actions ask first", () => {
   test("Approve asks, names the amount and payee, and sends nothing on Cancel", async ({ page }) => {
     await injectSession(page);
     const sent = await mockGraphQL(page, makeExpense());
-    await page.goto("/admin/expenses", { waitUntil: "networkidle" });
+    await page.goto("/admin/expenses/700", { waitUntil: "networkidle" });
 
     await page.getByRole("button", { name: "Approve" }).first().click();
     const dialog = page.getByRole("alertdialog");
@@ -113,7 +114,7 @@ test.describe("Expenses — money actions ask first", () => {
   test("Mark Paid asks first", async ({ page }) => {
     await injectSession(page);
     const sent = await mockGraphQL(page, makeExpense({ status: "approved", canApprove: false, canMarkPaid: true }));
-    await page.goto("/admin/expenses", { waitUntil: "networkidle" });
+    await page.goto("/admin/expenses/700", { waitUntil: "networkidle" });
 
     await page.getByRole("button", { name: "Mark Paid" }).first().click();
     const dialog = page.getByRole("alertdialog");

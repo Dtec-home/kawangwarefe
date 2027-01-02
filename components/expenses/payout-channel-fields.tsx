@@ -1,15 +1,11 @@
 /**
- * Payout channel + conditional beneficiary fields for KCB Buni disbursement.
- * Shared between the request and edit expense dialogs so the two forms can't
- * drift apart. Split out of page.tsx because Next.js's App Router forbids a
- * page.tsx file from having any named export beyond its reserved set
- * (default, metadata, generateStaticParams, etc.) — the route type-checker
- * rejects extra exports, so anything meant to be independently importable
- * (e.g. for component tests) has to live in a sibling file.
+ * How an expense is paid out through KCB: nothing, a bank account or a mobile
+ * number, with the details each one needs. Used by the expense form.
  */
 
 "use client";
 
+import { FieldError, fieldErrorProps } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,10 +15,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
  * string at the GraphQL boundary (Radix Select forbids an empty item value,
  * since "" is reserved to mean "clear the selection"). */
 export const PAYOUT_CHANNELS = [
-  { value: "manual", label: "Manual (record only, no electronic payout)" },
+  { value: "manual", label: "Manual (you pay it yourself)" },
   { value: "bank", label: "Bank transfer" },
   { value: "mobile_money", label: "Mobile money" },
 ];
+
+/** "0712 345 678", "+254712345678" and "712345678" all become 254712345678. Anything else is only trimmed. */
+export function normalizeKenyanPhone(phone: string): string {
+  const match = /^(?:\+?254|0)?([17]\d{8})$/.exec(phone.replace(/[\s-]/g, ""));
+  return match ? `254${match[1]}` : phone.trim();
+}
 
 /** 254XXXXXXXXX format, matching the phone format used elsewhere in the app. */
 export function isValidKenyanPhone(phone: string): boolean {
@@ -39,6 +41,7 @@ export function PayoutChannelFields({
   setBeneficiaryPhoneNumber,
   beneficiaryBankCode,
   setBeneficiaryBankCode,
+  errors = {},
 }: {
   idPrefix: string;
   payoutChannel: string;
@@ -49,13 +52,14 @@ export function PayoutChannelFields({
   setBeneficiaryPhoneNumber: (v: string) => void;
   beneficiaryBankCode: string;
   setBeneficiaryBankCode: (v: string) => void;
+  errors?: { account?: string; phone?: string };
 }) {
   return (
     <div className="space-y-4 rounded-md border border-border p-3">
       <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-payout-channel`}>Payout channel</Label>
         <Select value={payoutChannel} onValueChange={setPayoutChannel}>
-          <SelectTrigger id={`${idPrefix}-payout-channel`}>
+          <SelectTrigger id={`${idPrefix}-payout-channel`} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -65,9 +69,7 @@ export function PayoutChannelFields({
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          Bank transfer or mobile money enables paying this out electronically
-          via KCB once approved. Manual means you&apos;ll record the payment
-          yourself (cash/cheque) after paying it outside the app.
+          KCB sends bank transfers and mobile money once the expense is approved.
         </p>
       </div>
 
@@ -79,8 +81,11 @@ export function PayoutChannelFields({
               id={`${idPrefix}-beneficiary-account`}
               placeholder="e.g. 1234567890"
               value={beneficiaryAccountNumber}
+              inputMode="numeric"
               onChange={(e) => setBeneficiaryAccountNumber(e.target.value)}
+              {...fieldErrorProps(`${idPrefix}-beneficiary-account-error`, errors.account)}
             />
+            <FieldError id={`${idPrefix}-beneficiary-account-error`} message={errors.account} />
           </div>
           <div className="space-y-2">
             <Label htmlFor={`${idPrefix}-beneficiary-bank-code`}>Bank code (leave blank if KCB)</Label>
@@ -99,10 +104,14 @@ export function PayoutChannelFields({
           <Label htmlFor={`${idPrefix}-beneficiary-phone`}>Beneficiary phone number *</Label>
           <Input
             id={`${idPrefix}-beneficiary-phone`}
-            placeholder="254XXXXXXXXX"
+            type="tel"
+            inputMode="tel"
+            placeholder="07XX XXX XXX"
             value={beneficiaryPhoneNumber}
             onChange={(e) => setBeneficiaryPhoneNumber(e.target.value)}
+            {...fieldErrorProps(`${idPrefix}-beneficiary-phone-error`, errors.phone)}
           />
+          <FieldError id={`${idPrefix}-beneficiary-phone-error`} message={errors.phone} />
         </div>
       )}
     </div>

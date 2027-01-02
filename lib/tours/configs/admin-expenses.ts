@@ -3,8 +3,7 @@
  * Route: /admin/expenses
  *
  * Walks a staff/admin (or department admin) user through the expenses
- * list: the summary card, filters, and how status badges / row actions
- * work. Deliberately limited to observable UI mechanics — not the
+ * list: the total, the status and other filters, and opening an expense. Deliberately limited to observable UI mechanics — not the
  * underlying approval or KCB disbursement architecture.
  */
 
@@ -20,23 +19,23 @@ export const ADMIN_EXPENSES_TOUR_CONFIG = createTourConfig([
   },
   {
     element: '[data-tour="expenses-summary"]',
-    title: "Total Approved + Paid",
+    title: "Approved and paid",
     description:
-      "The KES amount and count of expenses matching your current filters that are Approved or Paid — money already committed out of the fund.",
+      "The total of the expenses you are looking at that are approved, being sent or paid: money already taken off the funds.",
     side: "bottom",
   },
   {
     element: '[data-tour="expenses-filters"]',
     title: "Filter Expenses",
     description:
-      "Narrow the list by fund, status (Requested, Approved, Paid, or Voided), or date range.",
+      "Press a status to see only those expenses. Filters opens the fund and the dates.",
     side: "bottom",
   },
   {
     element: '[data-tour="expenses-table"]',
-    title: "Status & Actions",
+    title: "Open an expense",
     description:
-      "Each row shows a status badge and an accountability trail (who requested, approved, or paid it). The buttons available — Approve, Mark Paid, Disburse via KCB, Edit, Cancel, or Void — change per row depending on your permissions and that request's current status.",
+      "Press a row to open that expense. Its screen shows who requested, approved and paid it, and the buttons you may use: Approve, Mark Paid, Disburse via KCB, Edit, Cancel or Void.",
     side: "top",
   },
 ]);
