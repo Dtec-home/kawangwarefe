@@ -24,6 +24,7 @@ import {
   APPLY_CHURCH_ROLL,
   CHURCH_ROLL_BATCH,
   CHURCH_ROLL_BATCHES,
+  LEAVE_OUT_NEW_PEOPLE,
   UNDO_CHURCH_ROLL,
   UPLOAD_CHURCH_ROLL,
   type RollRowState,
@@ -77,8 +78,9 @@ function UploadForm({ onUploaded }: { onUploaded: (batchId: string) => void }) {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         <p className="text-sm text-muted-foreground">
-          Headings in the first row: Full name, Phone, Phone 2, Roll number, Status. Only the name is required. Status
-          is Active, Transferred or Deceased; empty means Active.
+          The church records system&apos;s export works as it is. For any other list, put headings in the first row:
+          Full name, Phone, Phone 2, Roll number, Status. Only the name is required. Status is Active, Transferred or
+          Deceased; empty means Active.
         </p>
       </div>
       {error && (
@@ -102,6 +104,7 @@ function BatchReview({ batchId, onChanged }: { batchId: string; onChanged: () =>
   const [shown, setShown] = useState(PAGE);
   const [confirm, setConfirm] = useState<"apply" | "undo" | null>(null);
   const [apply, { loading: applying }] = useMutation(APPLY_CHURCH_ROLL);
+  const [leaveOutNew, { loading: leavingOut }] = useMutation(LEAVE_OUT_NEW_PEOPLE);
   const [undo, { loading: undoing }] = useMutation(UNDO_CHURCH_ROLL);
 
   if (error) return <p role="alert" className="text-sm text-destructive">{error.message}</p>;
@@ -147,6 +150,24 @@ function BatchReview({ batchId, onChanged }: { batchId: string; onChanged: () =>
       </div>
       {batch.status === "review" && counts.review > 0 && (
         <p className="text-sm">Decide every unclear row, or leave it out, before you apply.</p>
+      )}
+
+      {batch.status === "review" && counts.new > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+          <p className="text-sm">
+            {counts.new} not found here will be added as new people. Some may already be here under another name.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={leavingOut}
+            onClick={() =>
+              void run(leaveOutNew({ variables: { batchId } }).then((r) => r.data?.leaveOutNewChurchRollPeople))
+            }
+          >
+            Leave all {counts.new} out
+          </Button>
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show rows">

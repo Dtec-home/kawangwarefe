@@ -129,6 +129,15 @@ export const APPLY_CHURCH_ROLL: TypedDocumentNode<{ applyChurchRoll: Result }, {
   mutation ApplyChurchRoll($batchId: ID!) { applyChurchRoll(batchId: $batchId) { success message } }
 `;
 
+export const LEAVE_OUT_NEW_PEOPLE: TypedDocumentNode<
+  { leaveOutNewChurchRollPeople: Result },
+  { batchId: string }
+> = gql`
+  mutation LeaveOutNewChurchRollPeople($batchId: ID!) {
+    leaveOutNewChurchRollPeople(batchId: $batchId) { success message }
+  }
+`;
+
 export const UNDO_CHURCH_ROLL: TypedDocumentNode<{ undoChurchRoll: Result }, { batchId: string }> = gql`
   mutation UndoChurchRoll($batchId: ID!) { undoChurchRoll(batchId: $batchId) { success message } }
 `;

@@ -17,6 +17,7 @@ import {
   CHURCH_ROLL_PEOPLE,
   GIVER_MESSAGE_SETTINGS,
   GIVING_BY_CHURCH_MEMBERSHIP,
+  LEAVE_OUT_NEW_PEOPLE,
   RESOLVE_CHURCH_ROLL_ROW,
   SET_CHURCH_MEMBERSHIP,
   SET_RECEIPTS_TO_LOOKED_UP,
@@ -138,6 +139,24 @@ describe("ChurchRollWorkspace", () => {
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Applied: 1 marked as church members"));
     expect(await screen.findByRole("button", { name: "Undo this list" })).toBeInTheDocument();
+  });
+
+  it("leaves out everyone not found in one step", async () => {
+    const added = row({ id: "3", name: "Asha Mohamed", decision: "create", match: "new", person: null });
+    show(<ChurchRollWorkspace />, [
+      batches([summary]),
+      oneBatch(batch([row(), added])),
+      {
+        request: { query: LEAVE_OUT_NEW_PEOPLE, variables: { batchId: "5" } },
+        result: { data: { leaveOutNewChurchRollPeople: { success: true, message: "Saved: 1 people left out" } } },
+      },
+      oneBatch(batch([row(), { ...added, decision: "skip", state: "skipped" }])),
+      batches([summary]),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Leave all 1 out" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Saved: 1 people left out"));
+    expect(await screen.findByText(/1 ready \(0 new\)/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Leave all/ })).not.toBeInTheDocument();
   });
 
   it("encodes a large Excel file without running out of stack", async () => {

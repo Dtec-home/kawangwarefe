@@ -23,3 +23,15 @@ Feature: Tell church members apart from people who only give
     And the giving split has a line for "Church members"
     When I undo the church roll
     Then 0 people are church members
+
+  Scenario: The admin leaves out everyone who was not found
+    Given I am signed in as the admin
+    When I open the church roll
+    And I upload the clerk's list:
+      """
+      Full name,Phone,Roll number,Status
+      Mary Wanjiku,<mary>,R-1,Active
+      Asha Mohamed,0733000999,R-3,Active
+      """
+    And I leave out everyone not found
+    Then the church roll shows 2 people with 1 ready and 0 to decide

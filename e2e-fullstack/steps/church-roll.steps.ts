@@ -55,3 +55,8 @@ Then("{int} people are church members", async ({ page }, count: number) => {
 Then("the giving split has a line for {string}", async ({ page }, label: string) => {
   await expect(page.getByRole("cell", { name: label, exact: true })).toBeVisible();
 });
+
+When("I leave out everyone not found", async ({ page }) => {
+  await page.getByRole("button", { name: /^Leave all \d+ out$/ }).click();
+  await expect(summary(page)).toContainText("(0 new)");
+});
